@@ -527,7 +527,13 @@
 }
 
 .tx-stale {
-  padding: 4px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
   border-left: 3px solid var(--warn-mark);
   background: var(--warn-wash);
   color: var(--warn-ink);

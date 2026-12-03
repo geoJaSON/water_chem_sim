@@ -19,9 +19,11 @@ import { ExplainPanel } from './ExplainPanel';
 import { ImportNotice } from './ImportNotice';
 import {
   buildBoxConfig,
+  buildFlushingComparison,
   ownAtmosphereFrom,
   parseScenarioFile,
   parseSweep,
+  runKey,
   sameOptions,
   serializeScenario,
   STORAGE_KEY,
@@ -52,10 +54,6 @@ interface ImportInfo {
 function initialState(options: BuildContext['options']): RestoredState {
   return restoreState(readStored(STORAGE_KEY), options);
 }
-
-/** Identity of the inputs a run depends on (the name never matters; the comparison list only for comparisons). */
-const singleKey = (form: ScenarioForm, ctx: BuildContext) => JSON.stringify([{ ...form, name: '', sweep: '' }, ctx.options, ctx.atmosphere]);
-const sweepKey = (form: ScenarioForm, ctx: BuildContext) => JSON.stringify([{ ...form, name: '' }, ctx.options, ctx.atmosphere]);
 
 const FIELD_NAMES: Record<string, string> = {
   initial: 'Initial water',
@@ -102,6 +100,17 @@ function RunStatus({ state, what }: { state: RunnerState<RunMeta>; what: string 
   return null;
 }
 
+function ResultUpdate({ message, label, disabled, onUpdate }: { message: string; label: string; disabled: boolean; onUpdate: () => void }) {
+  return (
+    <div className="tx-stale">
+      <span role="status">{message}</span>
+      <button type="button" className="btn btn--small" onClick={onUpdate} disabled={disabled}>
+        {label}
+      </button>
+    </div>
+  );
+}
+
 export default function TimeExchangeModule() {
   const { options, atmosphere, activePreset, applyPreset, setOption, openSettings, setWorkingConditions } = useSettings();
   const ctx = useMemo<BuildContext>(() => ({ options, atmosphere: { xCO2: atmosphere.xCO2, pressureAtm: atmosphere.pressureAtm } }), [options, atmosphere]);
@@ -131,25 +140,16 @@ export default function TimeExchangeModule() {
   const startSingle = useCallback(
     (f: ScenarioForm) => {
       const b = buildBoxConfig(f, ctx);
-      if (b.config) single.run({ kind: 'single', config: b.config }, { key: singleKey(f, ctx) });
+      if (b.config) single.run({ kind: 'single', config: b.config }, { key: runKey(b.config) });
     },
     [ctx, single],
   );
-  const sweepFor = useCallback(
-    (f: ScenarioForm) => {
-      const sp = parseSweep(f.sweep);
-      if (sp.error) return { error: sp.error, config: null, values: [] as number[] };
-      const b = buildBoxConfig({ ...f, closed: false, residenceTime: String(sp.values[0]) }, ctx);
-      return { error: b.config ? null : 'Fix the highlighted inputs first.', config: b.config, values: sp.values };
-    },
-    [ctx],
-  );
   const startSweep = useCallback(
     (f: ScenarioForm) => {
-      const s = sweepFor(f);
-      if (s.config) sweep.run({ kind: 'sweep', config: s.config, residenceTimes: s.values }, { key: sweepKey(f, ctx) });
+      const s = buildFlushingComparison(f, ctx);
+      if (s.config) sweep.run({ kind: 'sweep', config: s.config, residenceTimes: s.values }, { key: runKey(s.config, s.values) });
     },
-    [ctx, sweep, sweepFor],
+    [sweep, ctx],
   );
 
   // run the restored or default scenario once when the tab first opens
@@ -219,9 +219,17 @@ export default function TimeExchangeModule() {
   const preset = findScenarioPreset(form.presetId);
   const singleOutcome: JobOutcome | null = single.state.outcome;
   const sweepOutcome: JobOutcome | null = sweep.state.outcome;
-  const singleStale = singleOutcome !== null && single.state.outcomeMeta?.key !== singleKey(form, ctx);
-  const sweepStale = sweepOutcome !== null && sweep.state.outcomeMeta?.key !== sweepKey(form, ctx);
-  const sweepCheck = useMemo(() => sweepFor(deferred), [sweepFor, deferred]);
+  const sweepCheck = useMemo(() => buildFlushingComparison(deferred, ctx), [deferred, ctx]);
+  const singleKey = useMemo(() => runKey(built.config), [built]);
+  const sweepKey = useMemo(() => runKey(sweepCheck.config, sweepCheck.values), [sweepCheck]);
+  const singleStale = singleOutcome !== null && single.state.outcomeMeta?.key !== singleKey;
+  const sweepStale = sweepOutcome !== null && sweep.state.outcomeMeta?.key !== sweepKey;
+  const timesChanged =
+    sweepOutcome?.kind === 'sweep' &&
+    (sweepCheck.values.length !== sweepOutcome.items.length || sweepOutcome.items.some((item, i) => item.residenceTime !== sweepCheck.values[i]));
+  const comparisonChange = timesChanged ? 'Flushing times changed.' : 'Comparison inputs changed.';
+  const singleRunning = single.state.status === 'running';
+  const sweepRunning = sweep.state.status === 'running';
   const sweepParse = parseSweep(form.sweep);
   const errorEntries = Object.entries(built.errors);
 
@@ -323,10 +331,10 @@ export default function TimeExchangeModule() {
 
           <section className="tx-card tx-runbar" aria-label="Run the model">
             <div className="tx-runbar__row">
-              <button type="button" className="btn btn--primary" disabled={!built.config || single.state.status === 'running'} onClick={() => startSingle(form)}>
-                {single.state.status === 'running' ? 'Running…' : 'Run'}
+              <button type="button" className="btn btn--primary" disabled={!built.config || singleRunning} onClick={() => startSingle(form)}>
+                {singleRunning ? 'Running scenario…' : 'Run scenario'}
               </button>
-              {single.state.status === 'running' ? (
+              {singleRunning ? (
                 <button type="button" className="btn btn--small" onClick={single.cancel}>
                   Cancel
                 </button>
@@ -350,26 +358,21 @@ export default function TimeExchangeModule() {
               <button
                 type="button"
                 className="btn"
-                disabled={!sweepCheck.config || sweep.state.status === 'running'}
+                disabled={!sweepCheck.config || sweepRunning}
                 onClick={() => startSweep(form)}
                 title="Run the current scenario at each residence time (flushed, same inflow and receiving water)"
               >
-                Run comparison
+                {sweepRunning ? 'Running comparison…' : 'Run comparison'}
               </button>
-              {sweep.state.status === 'running' ? (
+              {sweepRunning ? (
                 <button type="button" className="btn btn--small" onClick={sweep.cancel}>
                   Cancel
                 </button>
               ) : null}
               <span aria-live="polite">
-                {sweepParse.error ? <span className="field__error">{sweepParse.error}</span> : <RunStatus state={sweep.state} what="Comparison" />}
+                {sweepCheck.error ? <span className="field__error">{sweepCheck.error}</span> : <RunStatus state={sweep.state} what="Comparison" />}
               </span>
             </div>
-            {singleStale || sweepStale ? (
-              <p className="tx-stale" role="status">
-                Inputs or constants changed since the results below were computed: run again to update them.
-              </p>
-            ) : null}
           </section>
 
           {!built.config ? (
@@ -401,16 +404,36 @@ export default function TimeExchangeModule() {
           ) : null}
 
           {singleOutcome?.kind === 'single' ? (
-            <div className={singleStale || single.state.status === 'running' ? 'tx-isstale' : undefined} aria-busy={single.state.status === 'running'}>
-              <ResultsView outcome={singleOutcome} pHScale={singleOutcome.result.config.options.pHScale} />
-            </div>
-          ) : single.state.status !== 'running' ? (
+            <section aria-label="Scenario results">
+              {singleStale ? (
+                <ResultUpdate
+                  message={built.config ? 'Scenario inputs changed. Showing the previous run.' : 'Correct the scenario inputs to update these results.'}
+                  label={singleRunning ? 'Updating scenario…' : 'Update scenario'}
+                  disabled={!built.config || singleRunning}
+                  onUpdate={() => startSingle(form)}
+                />
+              ) : null}
+              <div className={singleStale || singleRunning ? 'tx-isstale' : undefined} aria-busy={singleRunning}>
+                <ResultsView outcome={singleOutcome} pHScale={singleOutcome.result.config.options.pHScale} />
+              </div>
+            </section>
+          ) : !singleRunning ? (
             <p className="tx-empty">Run the scenario to see the results.</p>
           ) : null}
 
           {sweepOutcome?.kind === 'sweep' ? (
-            <div className={sweepStale || sweep.state.status === 'running' ? 'tx-isstale' : undefined} aria-busy={sweep.state.status === 'running'}>
-              <SweepView outcome={sweepOutcome} />
+            <div>
+              {sweepStale ? (
+                <ResultUpdate
+                  message={sweepCheck.error ?? `${comparisonChange} Showing the previous comparison.`}
+                  label={sweepRunning ? 'Updating flushing comparison…' : 'Update flushing comparison'}
+                  disabled={!sweepCheck.config || sweepRunning}
+                  onUpdate={() => startSweep(form)}
+                />
+              ) : null}
+              <div className={sweepStale || sweepRunning ? 'tx-isstale' : undefined} aria-busy={sweepRunning}>
+                <SweepView outcome={sweepOutcome} />
+              </div>
             </div>
           ) : null}
 

@@ -320,6 +320,19 @@ export function parseSweep(text: string): { values: number[]; error: string | nu
   return { values: sorted, error: null };
 }
 
+/** The comparison always uses a flushed box, at its own residence times. */
+export function buildFlushingComparison(form: ScenarioForm, ctx: BuildContext) {
+  const { values, error } = parseSweep(form.sweep);
+  if (error) return { values, error, config: null };
+  const built = buildBoxConfig({ ...form, closed: false, residenceTime: String(values[0]) }, ctx);
+  return { values, error: built.problems[0] ?? Object.values(built.errors)[0] ?? null, config: built.config };
+}
+
+/** Compare the inputs sent to the model, so unused fields and equivalent number formats do not invalidate results. */
+export function runKey(config: BoxConfig | null, residenceTimes?: number[]): string {
+  return JSON.stringify([config, residenceTimes]);
+}
+
 /**
  * Convert the scenario form to a BoxConfig. Water pairs are solved with the engine here (main thread, a few solves);
  * the run itself happens in the worker.

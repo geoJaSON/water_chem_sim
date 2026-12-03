@@ -1,49 +1,46 @@
+import type { ReactNode } from 'react';
 import type { ParamType } from '../../../engine';
 import { PARAM_INFO, PARAM_ORDER, pairAllowed } from './model';
-
-/**
- * Choose the two known parameters. Exactly two are always selected: picking a third replaces the older choice
- * (or its incompatible partner: pCO2 and fCO2 cannot form a pair).
- */
-export function nextPair(pair: [ParamType, ParamType], pick: ParamType): [ParamType, ParamType] {
-  if (pair.includes(pick)) return pair;
-  const [older, newer] = pair;
-  if (!pairAllowed(newer, pick)) return [older, pick];
-  return [newer, pick];
-}
 
 export function PairPicker({
   pair,
   onChange,
-  idPrefix,
+  children,
 }: {
   pair: [ParamType, ParamType];
-  onChange: (pair: [ParamType, ParamType], added: ParamType | null) => void;
-  idPrefix: string;
+  onChange: (pair: [ParamType, ParamType], added: ParamType) => void;
+  children: (type: ParamType) => ReactNode;
 }) {
   return (
     <div className="pair">
-      <div className="pair__chips" role="group" aria-labelledby={`${idPrefix}-pair-label`}>
-        {PARAM_ORDER.map((p) => {
-          const selected = pair.includes(p);
-          return (
-            <button
-              key={p}
-              type="button"
-              className="chip"
-              aria-pressed={selected}
-              title={selected ? `${PARAM_INFO[p].long} is one of the known pair` : `Use ${PARAM_INFO[p].long} as a known parameter`}
-              onClick={() => {
-                if (selected) return;
-                onChange(nextPair(pair, p), p);
-              }}
-            >
-              {PARAM_INFO[p].short}
-            </button>
-          );
-        })}
-      </div>
-      <p className="field__hint">Pick any two. pCO₂ and fCO₂ cannot be paired: one follows from the other.</p>
+      {pair.map((type, slot) => {
+        const other = pair[1 - slot];
+        return (
+          <div className="pair__measurement" key={slot}>
+            <label className="field">
+              <span className="field__label">Measurement {slot + 1}</span>
+              <select
+                className="select"
+                value={type}
+                onChange={(event) => {
+                  const picked = event.target.value as ParamType;
+                  onChange(slot === 0 ? [picked, other] : [other, picked], picked);
+                }}
+              >
+                {PARAM_ORDER.map((candidate) => (
+                  <option key={candidate} value={candidate} disabled={!pairAllowed(candidate, other)} title={PARAM_INFO[candidate].long}>
+                    {PARAM_INFO[candidate].short}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {children(type)}
+          </div>
+        );
+      })}
+      {(pair.includes('pCO2') || pair.includes('fCO2')) && (
+        <p className="field__hint">pCO₂ and fCO₂ cannot be paired because one follows from the other.</p>
+      )}
     </div>
   );
 }

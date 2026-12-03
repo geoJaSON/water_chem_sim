@@ -56,8 +56,17 @@ function KeyReadout({
         {unit ? <span className="readout__unit"> {unit}</span> : null}
         {explain ? <Explain term={explain} /> : null}
       </div>
-      {outValue != null ? <div className="readout__out">at output: {outValue}</div> : null}
+      {outValue != null ? <div className="readout__out">At comparison conditions<br />{outValue}</div> : null}
     </div>
+  );
+}
+
+function ConditionHeading({ state, comparison = false, colSpan }: { state: CarbonateState; comparison?: boolean; colSpan?: number }) {
+  return (
+    <th scope={colSpan ? 'colgroup' : 'col'} colSpan={colSpan} className="n results-table__heading">
+      {comparison ? 'At comparison conditions' : 'At sample conditions'}
+      <span className="results-table__cond">{conditionsLabel(state)}</span>
+    </th>
   );
 }
 
@@ -82,14 +91,8 @@ function GroupTable({
       <thead>
         <tr>
           <th scope="col">Quantity</th>
-          <th scope="col" className="n">
-            Input <span className="results-table__cond">{conditionsLabel(input)}</span>
-          </th>
-          {output ? (
-            <th scope="col" className="n">
-              Output <span className="results-table__cond">{conditionsLabel(output)}</span>
-            </th>
-          ) : null}
+          <ConditionHeading state={input} />
+          {output && <ConditionHeading state={output} comparison />}
           <th scope="col">Unit</th>
         </tr>
       </thead>
@@ -130,7 +133,7 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
   // Notes on which formulation a seacarb option uses are information, not warnings: keep them out of the callout.
   const messages = [
     ...s.warnings.map((w) => ({ text: w, note: isConstantChoiceNote(w) })),
-    ...(o ? o.warnings.map((w) => ({ text: `Output conditions: ${w}`, note: isConstantChoiceNote(w) })) : []),
+    ...(o ? o.warnings.map((w) => ({ text: `At comparison conditions — ${w}`, note: isConstantChoiceNote(w) })) : []),
   ];
   const warnings = Array.from(new Set(messages.filter((m) => !m.note).map((m) => m.text)));
   const notes = Array.from(new Set(messages.filter((m) => m.note).map((m) => m.text)));
@@ -149,7 +152,7 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
 
   return (
     <section className="results" aria-label="Results">
-      <div className="readouts" role="group" aria-label="Key results at input conditions">
+      <div className="readouts" role="group" aria-label="Key results at sample conditions">
         <KeyReadout label={`pH, ${scale}`} value={f(s.pH, { decimals: 4 })} outValue={o ? f(o.pH, { decimals: 4 }) : undefined} explain="pHScales" />
         <KeyReadout label="pCO₂" unit="µatm" value={f(s.pCO2, { decimals: 1 })} outValue={o ? f(o.pCO2, { decimals: 1 }) : undefined} />
         <KeyReadout label="Ω aragonite" value={f(s.saturationAragonite, { decimals: 3 })} outValue={o ? f(o.saturationAragonite, { decimals: 3 }) : undefined} explain="omega" />
@@ -223,14 +226,8 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
               <thead>
                 <tr>
                   <th scope="col">Quantity</th>
-                  <th scope="col" className="n">
-                    Input <span className="results-table__cond">{conditionsLabel(s)}</span>
-                  </th>
-                  {o ? (
-                    <th scope="col" className="n">
-                      Output <span className="results-table__cond">{conditionsLabel(o)}</span>
-                    </th>
-                  ) : null}
+                  <ConditionHeading state={s} />
+                  {o && <ConditionHeading state={o} comparison />}
                   <th scope="col">Unit</th>
                 </tr>
               </thead>
@@ -332,28 +329,24 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
             <span className="group__meta">acid–base constants on the {scale}; KSO4 and KF on the free scale</span>
           </summary>
           <div className="group__body">
-            <table className="data-table results-table">
+            <table className="data-table results-table results-table--constants">
               <caption className="visually-hidden">Equilibrium constants</caption>
+              <colgroup span={1} />
+              <colgroup span={2} />
+              {o && <colgroup span={2} />}
+              <colgroup span={1} />
               <thead>
                 <tr>
-                  <th scope="col">Constant</th>
-                  <th scope="col" className="n">
-                    pK, input
-                  </th>
-                  <th scope="col" className="n">
-                    K, input
-                  </th>
-                  {o ? (
-                    <>
-                      <th scope="col" className="n">
-                        pK, output
-                      </th>
-                      <th scope="col" className="n">
-                        K, output
-                      </th>
-                    </>
-                  ) : null}
-                  <th scope="col">Unit</th>
+                  <th scope="col" rowSpan={2}>Constant</th>
+                  <ConditionHeading state={s} colSpan={2} />
+                  {o && <ConditionHeading state={o} comparison colSpan={2} />}
+                  <th scope="col" rowSpan={2}>Unit</th>
+                </tr>
+                <tr>
+                  <th scope="col" className="n">pK</th>
+                  <th scope="col" className="n">K</th>
+                  {o && <th scope="col" className="n">pK</th>}
+                  {o && <th scope="col" className="n">K</th>}
                 </tr>
               </thead>
               <tbody>

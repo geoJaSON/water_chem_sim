@@ -129,11 +129,20 @@ function Shell() {
         Skip to content
       </a>
       <header className="app-header">
-        <div className="app-header__id">
-          <h1 className="app-title">Water Chemistry Simulator</h1>
-          <p className="app-note">
-            Research and teaching tool – not authoritative; confirm publication numbers with PyCO2SYS or seacarb
-          </p>
+        <div className="app-header__brand">
+          <img
+            className="app-logo"
+            src={`${import.meta.env.BASE_URL}cv-carbon-logo.png`}
+            alt="CV Carbon"
+            width={873}
+            height={282}
+          />
+          <div className="app-header__id">
+            <h1 className="app-title">Water Chemistry Simulator</h1>
+            <p className="app-note">
+              Research and teaching tool – not authoritative; confirm publication numbers with PyCO2SYS or seacarb
+            </p>
+          </div>
         </div>
         <div className="app-header__tools">
           <SettingsSummary />

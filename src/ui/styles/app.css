@@ -33,6 +33,24 @@
   background: var(--surface);
 }
 
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The PNG carries its own transparent margin, so no padding here; in dark themes it sits on a light plate
+   (--logo-plate) so the navy "CV" stays legible. */
+.app-logo {
+  display: block;
+  flex: none;
+  height: 52px;
+  width: auto;
+  border-radius: var(--radius);
+  background: var(--logo-plate);
+}
+
 .app-header__id {
   min-width: 0;
 }
@@ -467,6 +485,14 @@
   .app-main {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .app-header__brand {
+    gap: 12px;
+  }
+
+  .app-logo {
+    height: 40px;
   }
 
   .inputs__grid--3 {

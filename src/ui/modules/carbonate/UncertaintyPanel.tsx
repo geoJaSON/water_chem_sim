@@ -139,7 +139,7 @@ export function UncertaintyPanel({ input, options }: { input: SystemInput | null
     const isOut = k.endsWith('_out');
     const name = isOut ? k.slice(0, -4) : k;
     const base = OUTPUT_LABELS[name];
-    const suffix = isOut ? ' (output conditions)' : '';
+    const suffix = isOut ? ' (comparison conditions)' : '';
     if (!base) return { label: k, unit: '' };
     if (name === 'pH') return { label: `pH, ${PH_SCALE_LABEL[options.pHScale]}${suffix}`, unit: '' };
     return { label: `${base.label}${suffix}`, unit: base.unit };

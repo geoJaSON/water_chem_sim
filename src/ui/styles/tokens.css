@@ -45,6 +45,9 @@
   --backdrop: rgba(12, 24, 31, 0.38);
   --shadow-overlay: 0 14px 36px rgba(20, 34, 41, 0.2), 0 2px 6px rgba(20, 34, 41, 0.08);
 
+  /* behind the CV Carbon logo: none on light surfaces; a light plate in dark themes */
+  --logo-plate: transparent;
+
   /* charts */
   --chart-surface: #fbfcfc;
   --chart-grid: #e2e8eb;
@@ -110,6 +113,7 @@
     --ok-wash: #15301f;
     --backdrop: rgba(3, 8, 11, 0.6);
     --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --logo-plate: #e7edef;
     --chart-surface: #13212a;
     --chart-grid: #213441;
     --chart-axis: #3d535e;
@@ -155,6 +159,7 @@
   --ok-wash: #15301f;
   --backdrop: rgba(3, 8, 11, 0.6);
   --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --logo-plate: #e7edef;
   --chart-surface: #13212a;
   --chart-grid: #213441;
   --chart-axis: #3d535e;

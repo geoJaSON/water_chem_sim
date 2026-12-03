@@ -48,8 +48,8 @@ export const FIELD_INFO: Record<Exclude<BatchField, ParamType>, FieldInfo> = {
   ammonia: { label: 'Ammonia', unit: 'µmol/kg', fallback: 0 },
   sulfide: { label: 'Sulfide', unit: 'µmol/kg', fallback: 0 },
   calcium: { label: 'Calcium (override)', unit: 'µmol/kg' },
-  outputTemperature: { label: 'Output temperature', unit: '°C' },
-  outputPressure: { label: 'Output pressure', unit: 'dbar', fallback: 0 },
+  outputTemperature: { label: 'Comparison temperature', unit: '°C' },
+  outputPressure: { label: 'Comparison pressure', unit: 'dbar', fallback: 0 },
 };
 
 export const CONDITION_FIELDS: Exclude<BatchField, ParamType>[] = [
@@ -79,8 +79,8 @@ const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
 export function guessField(header: string): BatchField | null {
   const n = norm(header);
   if (!n) return null;
-  if (n.startsWith('tempout') || n === 'tout' || n.startsWith('toutput')) return 'outputTemperature';
-  if (n.startsWith('presout') || n === 'pout' || n.startsWith('poutput')) return 'outputPressure';
+  if (/^(tempout|toutput|outputtemp|comparisontemp)/.test(n) || n === 'tout') return 'outputTemperature';
+  if (/^(presout|poutput|outputpres|comparisonpres)/.test(n) || n === 'pout') return 'outputPressure';
   if (n.startsWith('pco2')) return 'pCO2';
   if (n.startsWith('fco2')) return 'fCO2';
   if (n === 'ta' || n === 'at' || n.startsWith('alk') || n.startsWith('talk') || n.startsWith('totalalk') || n.startsWith('taumol')) return 'alkalinity';
@@ -306,9 +306,9 @@ export function buildRowInput(
   if (outputMapped) {
     const tOut = values.outputTemperature;
     if (tOut === undefined) return { error: 'Missing output temperature.' };
-    if (!(tOut > -273.15)) return { error: 'Output temperature must be above −273.15 °C.' };
+    if (!(tOut > -273.15)) return { error: 'Comparison temperature must be above −273.15 °C.' };
     const pOut = values.outputPressure ?? 0;
-    if (pOut < 0) return { error: 'Output pressure cannot be negative.' };
+    if (pOut < 0) return { error: 'Comparison pressure cannot be negative.' };
     output = { temperature: tOut, salinity: S, pressure: pOut };
   }
 

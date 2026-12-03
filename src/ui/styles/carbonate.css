@@ -35,10 +35,6 @@
   font-size: var(--fs-sm);
 }
 
-.carbonate__prefill {
-  margin-top: 8px;
-}
-
 /* inputs column */
 
 .inputs {
@@ -65,37 +61,22 @@
 
 .pair {
   display: grid;
-  gap: 5px;
+  gap: 12px;
 }
 
-.pair__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.pair__measurement {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.4fr);
+  align-items: start;
+  gap: 10px;
 }
 
-.chip {
-  min-width: 46px;
-  min-height: 28px;
-  padding: 3px 10px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--ink-2);
-  font: 600 var(--fs-sm) / 1.2 var(--font-ui);
-  cursor: pointer;
+.pair__measurement .mapping__row {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.chip:hover {
-  border-color: var(--ink-2);
-  color: var(--ink);
-}
-
-.chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  cursor: default;
+.pair__measurement .mapping__const {
+  grid-column: 1;
 }
 
 /* key readouts: the instrument display */
@@ -205,8 +186,13 @@
 
 .results__groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
+}
+
+.results__groups .group__body {
+  overflow-x: auto;
 }
 
 .results__aside {
@@ -227,6 +213,19 @@
 .results-table th.results-table__name {
   color: var(--ink);
   font-weight: 400;
+}
+
+.results-table th.results-table__heading {
+  white-space: normal;
+}
+
+.results-table--constants thead {
+  position: sticky;
+  top: 0;
+}
+
+.results-table--constants thead th {
+  position: static;
 }
 
 .results-table__cond {
@@ -451,5 +450,55 @@ progress {
   .batch__source,
   .batch__mapping {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inputs__optional > summary {
+  padding: 12px 0 0;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.inputs__optional[open] > summary {
+  padding-bottom: 12px;
+}
+
+.inputs__optional > summary span {
+  display: block;
+  margin-left: 1em;
+  font-weight: 400;
+}
+
+.inputs__live {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .inputs__live {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .inputs__live dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+
+  .inputs__live dt {
+    color: var(--ink-2);
+    font-size: var(--fs-xs);
+  }
+
+  .inputs__live dd {
+    margin: 0;
+    font: 500 var(--fs-xl) / 1.2 var(--font-instrument);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 }

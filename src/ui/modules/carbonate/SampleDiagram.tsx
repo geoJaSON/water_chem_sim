@@ -68,8 +68,8 @@ export function SampleDiagram({
             value={which}
             onChange={setWhich}
             options={[
-              { value: 'input', label: 'input conditions' },
-              { value: 'output', label: 'output conditions' },
+              { value: 'input', label: 'sample conditions' },
+              { value: 'output', label: 'comparison conditions' },
             ]}
           />
         </div>
@@ -88,7 +88,7 @@ export function SampleDiagram({
         height={420}
       />
       {!onPick ? (
-        <p className="field__hint sample-diagram__hint">To pick a sample on the diagram, choose TA and DIC as the known pair.</p>
+        <p className="field__hint sample-diagram__hint">To pick a sample on the diagram, select TA and DIC as the two measurements.</p>
       ) : null}
     </div>
   );

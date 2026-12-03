@@ -21,9 +21,11 @@ import { restoreState } from '../src/ui/modules/timeExchange/restore';
 import {
   BLANK_SCENARIO,
   buildBoxConfig,
+  buildFlushingComparison,
   newProcess,
   parseScenarioFile,
   parseSweep,
+  runKey,
   sanitizeScenario,
   serializeScenario,
   structuredCloneScenario,
@@ -113,6 +115,29 @@ function scenarioWithPulse(patch: Partial<ScenarioForm> = {}): ScenarioForm {
 }
 
 describe('building the box configuration', () => {
+  it('invalidates only the run affected by an edit', () => {
+    const form = scenarioWithPulse({ closed: false, residenceTime: '3', sweep: '2, 5' });
+    function keys(patch: Partial<ScenarioForm> = {}) {
+      const edited = { ...form, ...patch };
+      const single = buildBoxConfig(edited, CTX);
+      const sweep = buildFlushingComparison(edited, CTX);
+      return { single: runKey(single.config), sweep: runKey(sweep.config, sweep.values) };
+    }
+
+    const original = keys();
+    const times = keys({ sweep: '2, 7' });
+    expect(times.single).toBe(original.single);
+    expect(times.sweep).not.toBe(original.sweep);
+    const residence = keys({ residenceTime: '12' });
+    expect(residence.single).not.toBe(original.single);
+    expect(residence.sweep).toBe(original.sweep);
+    expect(keys({ sweep: '5.0 2 2', name: 'Renamed' })).toEqual(original);
+    const depth = keys({ depth: '4' });
+    expect(depth.single).not.toBe(original.single);
+    expect(depth.sweep).not.toBe(original.sweep);
+    expect(buildFlushingComparison({ ...form, sweep: '0' }, CTX).config).toBeNull();
+  });
+
   it('builds a configuration runBox accepts (closed and flushed)', () => {
     const closed = buildBoxConfig(scenarioWithPulse(), CTX);
     expect(closed.errors).toEqual({});

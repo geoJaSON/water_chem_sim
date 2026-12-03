@@ -6,7 +6,7 @@ import { readStored, writeStored } from '../../lib/storage';
 import { K1K2_INFO, PH_SCALE_LABEL } from '../../settings/optionInfo';
 import { useSettings } from '../../settings/SettingsContext';
 import { computeAirSea } from './airSea';
-import { FORM_STORAGE_KEY, PARAM_INFO, parseSample, sanitizeForm, type SampleForm } from './model';
+import { FORM_STORAGE_KEY, parseSample, sanitizeForm, type SampleForm } from './model';
 import { Results } from './Results';
 import { SampleDiagram } from './SampleDiagram';
 import { SampleInputs } from './SampleInputs';
@@ -23,7 +23,7 @@ function prefillValue(type: ParamType, s: CarbonateState): string | null {
 export function SingleSample() {
   const { options, atmosphere, activePreset, setWorkingConditions, openSettings } = useSettings();
   const [form, setForm] = useState<SampleForm>(() => sanitizeForm(readStored(FORM_STORAGE_KEY)));
-  const [prefillNote, setPrefillNote] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState<ParamType | null>(null);
 
   useEffect(() => {
     writeStored(FORM_STORAGE_KEY, form);
@@ -49,24 +49,26 @@ export function SingleSample() {
   );
 
   const update = (patch: Partial<SampleForm>) => {
-    setPrefillNote(null);
+    setPrefilled(null);
     setForm((f) => ({ ...f, ...patch }));
   };
   const setValue = (type: ParamType, value: string) => {
-    setPrefillNote(null);
+    setPrefilled(null);
     setForm((f) => ({ ...f, values: { ...f.values, [type]: value } }));
   };
-  const onPairChange = (pair: [ParamType, ParamType], added: ParamType | null) => {
-    const current = solved?.ok ? solved.value.input : null;
-    const pre = added && current ? prefillValue(added, current) : null;
-    setPrefillNote(pre && added ? `Filled ${PARAM_INFO[added].short} from the previous result, so the sample stays the same.` : null);
-    setForm((f) => ({ ...f, pair, values: pre && added ? { ...f.values, [added]: pre } : f.values }));
+  const onPairChange = (pair: [ParamType, ParamType], added: ParamType) => {
+    // The visible form can be ahead of the deferred readouts when changing a measurement just after typing.
+    const { input } = parseSample(form);
+    const previous = input && attempt(() => solve(input, options));
+    const value = previous?.ok ? prefillValue(added, previous.value.input) : null;
+    setPrefilled(value === null ? null : added);
+    setForm((f) => ({ ...f, pair, values: value === null ? f.values : { ...f.values, [added]: value } }));
   };
 
   const pairIsTaDic = form.pair.includes('alkalinity') && form.pair.includes('dic');
   const onPick = pairIsTaDic
     ? (ta: number, dic: number) => {
-        setPrefillNote(null);
+        setPrefilled(null);
         setForm((f) => ({ ...f, values: { ...f.values, alkalinity: ta.toFixed(1), dic: dic.toFixed(1) } }));
       }
     : undefined;
@@ -82,11 +84,12 @@ export function SingleSample() {
           update={update}
           setValue={setValue}
           onPairChange={onPairChange}
+          prefilled={prefilled}
           errors={parsed.errors}
           scale={options.pHScale}
           salinityCalcium={salinityCalcium}
+          liveSample={form === deferredForm && solved?.ok ? solved.value.input : null}
         />
-        {prefillNote ? <p className="field__hint carbonate__prefill">{prefillNote}</p> : null}
       </aside>
 
       <div className="carbonate__main">

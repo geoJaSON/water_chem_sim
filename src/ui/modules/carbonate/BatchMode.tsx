@@ -362,28 +362,25 @@ export function BatchMode() {
           ) : null}
           <div className="batch__mapping">
             <fieldset className="inputs__section">
-              <legend className="inputs__legend" id="bt-pair-label">
-                Known pair
-              </legend>
+              <legend className="inputs__legend">Known measurements</legend>
               <PairPicker
                 pair={pair}
                 onChange={(p) => {
                   setRematchNote(null);
                   setPair(p);
                 }}
-                idPrefix="bt"
-              />
-              {pair.map((p) => (
-                <MappingSelect
-                  key={p}
-                  field={p}
-                  choice={mapping[p]}
-                  columns={columns}
-                  required
-                  unit={p === 'pH' ? scale : paramUnit(p, options.pHScale)}
-                  onChange={(c) => setChoice(p, c)}
-                />
-              ))}
+              >
+                {(p) => (
+                  <MappingSelect
+                    field={p}
+                    choice={mapping[p]}
+                    columns={columns}
+                    required
+                    unit={p === 'pH' ? scale : paramUnit(p, options.pHScale)}
+                    onChange={(c) => setChoice(p, c)}
+                  />
+                )}
+              </PairPicker>
             </fieldset>
             <fieldset className="inputs__section">
               <legend className="inputs__legend">Conditions and nutrients</legend>
@@ -399,8 +396,8 @@ export function BatchMode() {
                 />
               ))}
               <p className="field__hint">
-                Mapping an output temperature solves every row again at that temperature (and output pressure, 0 if not
-                mapped), conserving TA, DIC and salinity.
+                Map a comparison temperature to calculate each sample at a second set of conditions. Comparison pressure
+                defaults to 0 dbar. TA, DIC and salinity stay the same.
               </p>
             </fieldset>
           </div>
@@ -499,9 +496,9 @@ export function BatchMode() {
                       <th scope="col" className="n">ψ</th>
                       {anyOutput ? (
                         <>
-                          <th scope="col" className="n">pH out</th>
-                          <th scope="col" className="n">pCO₂ out</th>
-                          <th scope="col" className="n">Ω ar out</th>
+                          <th scope="col" className="n">pH (comparison)</th>
+                          <th scope="col" className="n">pCO₂ (comparison)</th>
+                          <th scope="col" className="n">Ω ar (comparison)</th>
                         </>
                       ) : null}
                       <th scope="col">Status</th>
