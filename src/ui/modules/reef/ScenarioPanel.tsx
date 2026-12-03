@@ -123,7 +123,7 @@ export function PresetCard({
 }
 
 const SHELL_TO_C_LABEL: Record<ReefSwitches['shellToC'], string> = {
-  fodrie: 'Fodrie: 0.95 × 0.111',
+  fodrie: 'Fodrie data (Dryad workbook): 0.11',
   'whole-shell': 'Whole shell: 0.111',
   stoichiometric: 'Stoichiometric: 0.95 × 12.011/100.086',
 };
@@ -216,7 +216,10 @@ export function ModelSwitches({
                 </option>
               ))}
             </select>
-            <span className="field__hint">FOD p.3 uses 0.95 × 0.111; the stoichiometric C fraction of CaCO₃ is 0.120 (synthesis H6).</span>
+            <span className="field__hint">
+              The cored values use 0.11 g C per g CaCO₃ (the authors’ Dryad workbook), although FOD p.3 prints 0.95 × 0.111 = 0.1055; the other options rescale
+              them from 0.11. The stoichiometric C fraction of CaCO₃ is 0.120 (synthesis H6).
+            </span>
           </label>
         </>
       )}

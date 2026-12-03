@@ -841,11 +841,16 @@ function sumSulfurBuried(list: TermProcess[]): number {
   return s;
 }
 
-/** Correction of core inorganic C for the chosen shell-to-C factor (synthesis H6; FOD p.3 uses 0.95 × 0.111). */
+/**
+ * Shell-to-carbon factors, g C per g of carbonate (synthesis H6). 'fodrie' is the basis of the cored values: the
+ * authors' Dryad workbook takes 0.11 of the CaCO₃ mass of each core section (and of the planted cultch), although FOD
+ * p.3 prints 0.95 × 0.111 = 0.1055. The other options rescale the cored inorganic C from 0.11: 'whole-shell' 0.111
+ * (FOD p.3: shell is ≈11.1% inorganic C) and 'stoichiometric' 0.95 × 12.011/100.086 = 0.114 (shell 95% CaCO₃).
+ */
 export function shellToCFactor(id: ReefScenario['switches']['shellToC']): number {
   switch (id) {
     case 'fodrie':
-      return 0.95 * 0.111;
+      return 0.11;
     case 'whole-shell':
       return 0.111;
     case 'stoichiometric':
@@ -864,7 +869,7 @@ export function shellToCFactor(id: ReefScenario['switches']['shellToC']): number
  */
 function buildCore(s: ReefScenario, v: ReefValues, months: ReefMonth[], w: number[], warnings: string[]): Built {
   const corr = shellToCFactor(s.switches.shellToC) / shellToCFactor('fodrie');
-  const toMol = corr * MOL_C_PER_M2_PER_MG_C_PER_HA; // Mg C ha⁻¹ (Fodrie's shell-to-C basis) → mol C m⁻²
+  const toMol = corr * MOL_C_PER_M2_PER_MG_C_PER_HA; // Mg C ha⁻¹ (the cores' 0.11 shell-to-C basis) → mol C m⁻²
   const bInorg = v.B_inorg * toMol; // mol C m⁻² yr⁻¹
   const bOrg = v.B_org * MOL_C_PER_M2_PER_MG_C_PER_HA;
   const yearFrac = months.map((mo) => mo.days / YEAR_DAYS);

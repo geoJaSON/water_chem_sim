@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { atmosphericPCO2, stateFromTADIC } from '../src/engine';
 import { CONSTANT_PRESETS } from '../src/engine/presets';
 import { engineConditions, engineNutrients, getProcess, makeWaterState } from '../src/processes';
-import { fodrieReefs } from '../src/data/fodrie2017';
+import { FODRIE_CONSTANTS, FODRIE_SETTINGS, fodrieReefs } from '../src/data/fodrie2017';
 import {
   activeParamIds,
   authigenicCarbonateValue,
@@ -39,6 +39,7 @@ import {
   runReefBoxes,
   runReefModel,
   scenarioEngineOptions,
+  shellToCFactor,
   tomasettiSiteStatistics,
   withOverrides,
   type ReefScenario,
@@ -382,13 +383,48 @@ describe('presets', () => {
     expect(activeParamIds(reefPreset('tomasetti2023-sr1'))).not.toContain('NO3_amb');
   });
 
-  it('Fodrie readings vs the FOD p.6 text: losses on 2 of 3 subtidal and 6 of 9 fringing reefs, and the conflict is flagged', () => {
+  it('Dryad values vs the FOD p.6 text: losses on 2 of 3 subtidal and 7 of 9 fringing reefs (the text’s 3 and 8 count the sinks), flagged', () => {
     const losses = (st: 'subtidal' | 'fringing') => fodrieReefs(st).filter((r) => r.bInorg < 0).length;
+    const sinks = (st: 'subtidal' | 'fringing') => fodrieReefs(st).filter((r) => fodrieFlux(r.bInorg, r.bOrg) < 0).length;
     expect([losses('subtidal'), fodrieReefs('subtidal').length]).toEqual([2, 3]);
-    expect([losses('fringing'), fodrieReefs('fringing').length]).toEqual([6, 9]);
+    expect([losses('fringing'), fodrieReefs('fringing').length]).toEqual([7, 9]);
+    expect([sinks('subtidal'), sinks('fringing')]).toEqual([3, 8]);
+    const gains = fodrieReefs('subtidal', 'fringing')
+      .filter((r) => r.bInorg >= 0)
+      .map((r) => `${r.id} +${r.bInorg.toFixed(2)}`);
+    expect(gains).toEqual(['SF9 +0.44', 'SM2 +4.03', 'SM3 +0.19']);
     for (const id of ['fodrie2017-intertidal', 'fodrie2017-subtidal', 'fodrie2017-fringing', 'team-template']) {
-      expect(reefPreset(id).flags.some((f) => f.includes('8 of 9 fringing reefs') && f.includes('Text and figure disagree'))).toBe(true);
+      const flag = reefPreset(id).flags.find((f) => f.startsWith('FOD p.6 text: net inorganic C fell on 3 of 3 subtidal and 8 of 9 fringing reefs'));
+      expect(flag).toBeDefined();
+      expect(flag).toContain('show 2 of 3 and 7 of 9');
+      expect(flag).toContain('numbers of net-sink reefs (F < 0)');
     }
+  });
+
+  it('Dryad per-reef records: rates are stock ÷ age, ages 10–14 yr, densities for 11 of 19 reefs, SM6 flagged on the fringing presets', () => {
+    const reefs = fodrieReefs('intertidal', 'subtidal', 'fringing');
+    expect(reefs).toHaveLength(19);
+    for (const r of reefs) {
+      expect(r.provenance).toBe('R');
+      expect(r.bInorg).toBe(r.inorgNetStock / r.ageYears);
+      expect(r.bOrg).toBe(r.orgStock / r.ageYears);
+      expect(r.yearBuilt === 1997 ? [13, 14] : [10, 11]).toContain(r.ageYears);
+    }
+    expect([FODRIE_CONSTANTS.reefAgeYears.min, FODRIE_CONSTANTS.reefAgeYears.max]).toEqual([10, 14]);
+    expect(reefs.filter((r) => r.density !== undefined).map((r) => r.id)).toEqual(['SF1', 'SF4', 'SF6', 'SF7', 'SM1', 'SM2', 'SM3', 'SM6', 'SM7', 'SM8', 'SM9']);
+    // the printed densities: 874 ± 159 (intertidal, 4 reefs) and 111 ± 19 (the 7 counted fringing reefs; no subtidal counts)
+    expect(FODRIE_SETTINGS.subtidal.densityPer025m2.counted).toBe(0);
+    const dens = fodrieReefs('fringing').flatMap((r) => (r.density === undefined ? [] : [r.density]));
+    expect(dens.reduce((a, b) => a + b, 0) / dens.length).toBeCloseTo(111.29, 2);
+    for (const id of ['fodrie2017-fringing', 'team-template']) {
+      expect(reefPreset(id).flags.some((f) => f.startsWith('SM6 is listed as built in 2000'))).toBe(true);
+      expect(reefPreset(id).flags.some((f) => f.startsWith('SM7: the Dryad workbook’s inorganic-C total'))).toBe(true);
+    }
+    for (const id of ['fodrie2017-intertidal', 'fodrie2017-subtidal']) expect(reefPreset(id).flags.some((f) => f.startsWith('SM6') || f.startsWith('SM7'))).toBe(false);
+    // SM7 as archived (its top 5-cm section, 26.53 Mg C ha⁻¹, is outside the workbook's inorganic sum) and with it
+    const sm7 = fodrieReefs('fringing').find((r) => r.id === 'SM7')!;
+    expect(sm7.bInorg).toBeCloseTo(-1.8629, 4);
+    expect((sm7.inorgNetStock + 26.5294) / sm7.ageYears).toBeCloseTo(0.1779, 4);
   });
 
   it('signed ψ in the f_diss note follows the app convention (+ψ = uptake credit)', () => {
@@ -526,6 +562,30 @@ describe('core mode: the shell turnover behind the net change (new shell G_core 
     }
   });
 
+  it('the shell-to-C switch rescales the cored inorganic C from the Dryad workbook’s 0.11; the default leaves it as cored', () => {
+    expect(shellToCFactor('fodrie')).toBe(0.11);
+    const s = reefPreset('fodrie2017-fringing');
+    expect(s.switches.shellToC).toBe('fodrie');
+    const at = (shellToC: ReefScenario['switches']['shellToC']) =>
+      runReefModel({
+        scenario: { ...fixedScenario(s, { B_inorg: 2, B_org: 0.5, L_core: 3 }), switches: { ...s.switches, shellToC } },
+        options: scenarioEngineOptions(s),
+        atmosphere: ATM,
+      });
+    const cored = at('fodrie');
+    // as cored: new shell G_core = B_inorg + L_core = 5 Mg C ha⁻¹ yr⁻¹, shell lost 3
+    expect(cored.L1.grossCalcification).toBeCloseTo(5 * MOL_C_PER_M2_PER_MG_C_PER_HA, 9);
+    expect(cored.L1.shellLoss).toBeCloseTo(3 * MOL_C_PER_M2_PER_MG_C_PER_HA, 9);
+    for (const id of ['whole-shell', 'stoichiometric'] as const) {
+      const r = at(id);
+      expect(r.L1.grossCalcification / cored.L1.grossCalcification).toBeCloseTo(shellToCFactor(id) / 0.11, 12);
+      expect(r.L1.shellLoss / cored.L1.shellLoss).toBeCloseTo(shellToCFactor(id) / 0.11, 12);
+    }
+    // 0.111 / 0.11 and 0.114 / 0.11 (FOD p.3 prints 0.95 × 0.111 = 0.1055, which the cores do not use)
+    expect(shellToCFactor('whole-shell') / 0.11).toBeCloseTo(1.0091, 4);
+    expect(shellToCFactor('stoichiometric') / 0.11).toBeCloseTo(1.0364, 4);
+  });
+
   it('L_core below max(0, −B_inorg) is raised to it with a warning (no new shell retained)', () => {
     const s = reefPreset('fodrie2017-fringing');
     const opts = scenarioEngineOptions(s);
@@ -543,8 +603,13 @@ describe('core mode: the shell turnover behind the net change (new shell G_core 
     expect(plantedCultchLossRate(3, 14)).toBeCloseTo(7.05, 2);
     expect(plantedCultchLossRate(10, 14)).toBeCloseTo(4.56, 2);
     expect(CULTCH_LOSS_RATE_MAX).toBe(plantedCultchLossRate(3, 14));
-    // never more than the planted cultch over the older reef age
-    expect(CULTCH_LOSS_RATE_MAX).toBeLessThan(102.8 / 14);
+    // never more than the planted cultch over the oldest reef age (14 yr, the Dryad per-reef ages are 10–14 yr) …
+    expect(CULTCH_LOSS_RATE_MAX).toBeLessThan(102.8 / FODRIE_CONSTANTS.reefAgeYears.max);
+    // … and inside every reef's own cap, above every reef's net loss (the floor max(0, −B_inorg))
+    for (const r of fodrieReefs('intertidal', 'subtidal', 'fringing')) {
+      expect(CULTCH_LOSS_RATE_MAX).toBeLessThanOrEqual(plantedCultchLossRate(3, r.ageYears));
+      expect(CULTCH_LOSS_RATE_MAX).toBeGreaterThan(-r.bInorg);
+    }
     for (const id of ['fodrie2017-intertidal', 'fodrie2017-subtidal', 'fodrie2017-fringing', 'team-template']) {
       const p = getParam(reefPreset(id).params, 'L_core');
       expect(p.status).toBe('MA');

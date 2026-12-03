@@ -368,9 +368,9 @@ binary round-off (for example 3.42 − 2 × 1.82 against −0.21 ± 0.01).
 
 **Where the expected values come from.**
 
-- Published values ([P] printed, [F] read from a figure) are used as printed, with the synthesis tolerance. Where a
-  value is printed with fewer digits than that tolerance, the tolerance is half its last digit (8.03 cannot be checked
-  to ±0.001); the note says so.
+- Published values ([P] printed, [F] read from a figure, [R] raw data archived by the authors, such as Fodrie's Dryad
+  workbook) are used as printed, with the synthesis tolerance. Where a value is printed with fewer digits than that
+  tolerance, the tolerance is half its last digit (8.03 cannot be checked to ±0.001); the note says so.
 - Values that the synthesis computed with seacarb ([C]) or an extractor derived ([D]) are replaced by a PyCO2SYS
   1.8.3.4 recomputation with the same constants, as the synthesis requires before [C] values are frozen.
   `validation/pyco2sys_extra.py` writes them to `validation/fixtures/pyco2sys_extra_targets.json`; the note keeps
@@ -422,7 +422,7 @@ Riley (1979) assumed".
 |---|---|---|---|---|---|
 | E4 | Allometric calcification and live-shell stock through the reef model (allometry input, M = 0.0007·H^2.4, CaCO₃ = 0.95·ΔM): per-oyster growth from the Fig. 1 heights (SR1, SR2) and the first QR year, the QR areal rate, live-shell stocks at the Table 1 heights, dM/dH from a 0.001 mm growth step | reef | R | 9 | CRIT G8-17, G3-1, G8-27; ext:critique M4 |
 | E16a–e, g, i | Critique reconciliation: TA drawdown rate, residence time needed, ΔTA at realistic currents, slack-water residence, tidal-prism current; OLS/RMA/inverse-OLS slopes of the 18 Tomasetti pairs, two-vector decomposition, single-point deletions; salinity correction | reef | R | 3 + 4 + 2 + 2 + 1 + 12 + 2 = 26 | CRIT G4-1, G5a-1 to G5a-5; ext:critique E4, E7–E9, E14 |
-| E18 | Fodrie et al. (2017) bookkeeping: F per setting and reef, disturbance scenario, break-even dissolution 0.445/0.485/0.398 (±0.001), shell-to-C factors, t-CIs of the setting means, ψ sweep | reef | R | 25 | FOD p.3, p.5–6; ext:reef_carbon A3c, A6 |
+| E18 | Fodrie et al. (2017) bookkeeping: F per setting (means of the Dryad per-reef values against the printed 7.1, −1.0, −1.3) and per reef (SF4, SF7, SM6 against the F column of the authors' Dryad workbook, ±0.0001), disturbance scenario, break-even dissolution 0.445/0.485/0.398 (±0.001), shell-to-C factors (the cores' 0.11 basis from the workbook; the stoichiometric 0.114), t-CIs of the setting means, ψ sweep | reef | R | 25 | FOD p.3, p.5–6; Dryad doi:10.5061/dryad.7nd95; ext:reef_carbon A3b, A3c, A6 |
 | E19 | Waldbusser et al. (2013) Chesapeake TA budget: closure, calcification shares (to half the last printed digit), TA regeneration (also with the model's k_diss as a fraction of the standing stock), sea-level method, allometry, shell decay constants (the −ln(1 − f) cohort conversion is shown, not used) | reef | R | 14 | WAL p.898–899; ext:reef_carbon B3c, B6 |
 | E20 | Chen et al. (2025) mesocosm ledger: CIM_F ratios, TA drop implied by shell growth, implied control CIM, break-even burial with computed ψ | reef | R | 24 | CHEN p.5 Table 1; ext:bivalve_debate C3, C6, C7 |
 | E21 | Moore et al. (2023) conversions (gross stored carbon) | reef | R | 9 | MOO p.7, p.9, p.11 |
@@ -493,6 +493,10 @@ Recomputed values used as expected values (PyCO2SYS; synthesis in brackets): E2 
     check is replaced by an independent one: s against the central difference 2/(DIC(TA + 1) − DIC(TA − 1)), with DIC
     re-solved at constant pCO2 (relative 1e-4; observed ≤ 2.2e-9). Together with the finite-step ψ = 2β − 1 check and
     the PyCO2SYS values of β, s and ψ, this tests all three quantities.
+11. E18: the inputs are the exact per-reef values of Fodrie's Dryad workbook (no longer Fig. 3b readings), so the
+    per-reef F is checked against the workbook's own F column to ±0.0001 (stocks are stored to 0.0001 Mg C ha⁻¹) and the
+    ψ-sweep values of synthesis D2 (two decimals) to half their last digit, ±0.005, instead of the synthesis' ±0.05. The
+    setting means keep ±0.05 against the printed 7.1, −1.0 and −1.3 (half their last digit).
 
 ### Reproducing
 

@@ -183,11 +183,18 @@ function E18(): TargetCheck[] {
   const printed = { intertidal: 7.1, subtidal: -1.0, fringing: -1.3 };
   for (const st of settings) {
     const s = fodrieSettingStatistics(fodrieReefs(st));
-    out.push(check(`F, ${st} (mean of per-reef readings, ψ 0.6)`, printed[st], fodrieFlux(s.meanBInorg, s.meanBOrg), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹', 'inputs read from Fig. 3b [F]'));
+    out.push(
+      check(`F, ${st} (mean of per-reef values, ψ 0.6)`, printed[st], fodrieFlux(s.meanBInorg, s.meanBOrg), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹', 'per-reef Dryad values [R]; printed to 0.1, checked to half its last digit'),
+    );
   }
-  out.push(check('F (21.8, 2.6)', 10.5, fodrieFlux(21.8, 2.6), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('F (6.5, 0.86)', 3.0, fodrieFlux(6.5, 0.86), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('F (−4.0, 0.25)', -2.65, fodrieFlux(-4.0, 0.25), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
+  // per-reef F against the F column of Fodrie's own workbook (Dryad, sheet 'Restor Summ .6 Correct')
+  const workbookF: Record<string, number> = { SF4: 10.44756, SF7: 3.01644, SM6: -2.66354 };
+  for (const [id, F] of Object.entries(workbookF)) {
+    const r = fodrieReefs('intertidal', 'subtidal', 'fringing').find((x) => x.id === id)!;
+    out.push(
+      check(`F, reef ${id} (${r.bInorg.toFixed(2)}, ${r.bOrg.toFixed(3)})`, F, fodrieFlux(r.bInorg, r.bOrg), 1e-4, 'abs', 'Mg C ha⁻¹ yr⁻¹', 'F column of the Dryad workbook [R]; stocks rounded to 0.0001 Mg C ha⁻¹'),
+    );
+  }
   const d = FODRIE_DISTURBANCE;
   out.push(check('disturbance, all shell dissolves', -4.6e8, fodrieDisturbance(d.organicC.mean, d.inorganicC.mean, 1), 0.05e8, 'abs', 'Mg C', 'printed −4.61×10⁸'));
   out.push(check('disturbance, no shell dissolves', 3.71e8, fodrieDisturbance(d.organicC.mean, d.inorganicC.mean, 0), 1e-6, 'abs', 'Mg C'));
@@ -196,7 +203,17 @@ function E18(): TargetCheck[] {
   out.push(check('break-even dissolution (mean)', 0.445, fodrieBreakEvenDissolution(d.organicC.mean, d.inorganicC.mean), 0.001, 'abs', '–', beNote));
   out.push(check('break-even dissolution (upper)', 0.485, fodrieBreakEvenDissolution(d.organicC.upper, d.inorganicC.upper), 0.001, 'abs', '–', beNote));
   out.push(check('break-even dissolution (lower)', 0.398, fodrieBreakEvenDissolution(d.organicC.lower, d.inorganicC.lower), 0.001, 'abs', '–', beNote));
-  out.push(check('shell-to-C factor used by Fodrie (0.95 × 0.111)', 0.1055, shellToCFactor('fodrie'), 0.0001));
+  out.push(
+    check(
+      'shell-to-C basis of the cored values (Dryad workbook: 0.11 of the CaCO₃ mass)',
+      0.11,
+      shellToCFactor('fodrie'),
+      0.0001,
+      'abs',
+      undefined,
+      'Dryad workbook (cultch 10,278.44 g C ÷ 93,440.36 g shell m⁻²); FOD p.3 prints 0.95 × 0.111 = 0.1055',
+    ),
+  );
   out.push(check('stoichiometric shell-to-C factor (0.95 × 12.011/100.086)', 0.114, shellToCFactor('stoichiometric'), 0.0005));
   // t-based CIs of the mean from the printed s.e. (synthesis H2)
   const tci = (st: (typeof settings)[number]) => tIntervalFromSE(FODRIE_SETTINGS[st].F.mean, FODRIE_SETTINGS[st].F.se, FODRIE_SETTINGS[st].n);
@@ -204,16 +221,18 @@ function E18(): TargetCheck[] {
   out.push(check('t-CI of the mean, intertidal, upper', 10.0, tci('intertidal')[1], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
   out.push(check('t-CI of the mean, subtidal, lower', -2.7, tci('subtidal')[0], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
   out.push(check('t-CI of the mean, subtidal, upper (includes 0)', 0.7, tci('subtidal')[1], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('t-CI of the mean, fringing, lower', -2.2, tci('fringing')[0], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('t-CI of the mean, fringing, upper (excludes 0)', -0.4, tci('fringing')[1], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  // ψ sweep (synthesis D2 [C])
+  const seNote = 'from the printed s.e. 0.4; the Dryad SD gives 0.46 (the workbook divides by √10 with n = 9) and a t-CI of −2.40 to −0.28';
+  out.push(check('t-CI of the mean, fringing, lower', -2.2, tci('fringing')[0], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹', seNote));
+  out.push(check('t-CI of the mean, fringing, upper (excludes 0)', -0.4, tci('fringing')[1], 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹', seNote));
+  // ψ sweep (synthesis D2 [C], from the Dryad setting means, printed to 0.01)
   const it = fodrieSettingStatistics(fodrieReefs('intertidal'));
   const sub = fodrieSettingStatistics(fodrieReefs('subtidal'));
   const fr = fodrieSettingStatistics(fodrieReefs('fringing'));
-  out.push(check('intertidal mean F at ψ 0.68', 8.32, fodrieFlux(it.meanBInorg, it.meanBOrg, 0.68), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('intertidal mean F at ψ 0.82', 10.44, fodrieFlux(it.meanBInorg, it.meanBOrg, 0.82), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('subtidal mean F at ψ 0.82', -1.09, fodrieFlux(sub.meanBInorg, sub.meanBOrg, 0.82), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
-  out.push(check('fringing mean F at ψ 0.82', -1.48, fodrieFlux(fr.meanBInorg, fr.meanBOrg, 0.82), 0.05, 'abs', 'Mg C ha⁻¹ yr⁻¹'));
+  const sweepNote = 'synthesis D2 [C] from the Dryad setting means, printed to 0.01 (± half its last digit)';
+  out.push(check('intertidal mean F at ψ 0.68', 8.28, fodrieFlux(it.meanBInorg, it.meanBOrg, 0.68), 0.005, 'abs', 'Mg C ha⁻¹ yr⁻¹', sweepNote));
+  out.push(check('intertidal mean F at ψ 0.82', 10.41, fodrieFlux(it.meanBInorg, it.meanBOrg, 0.82), 0.005, 'abs', 'Mg C ha⁻¹ yr⁻¹', sweepNote));
+  out.push(check('subtidal mean F at ψ 0.82', -1.08, fodrieFlux(sub.meanBInorg, sub.meanBOrg, 0.82), 0.005, 'abs', 'Mg C ha⁻¹ yr⁻¹', sweepNote));
+  out.push(check('fringing mean F at ψ 0.82', -1.55, fodrieFlux(fr.meanBInorg, fr.meanBOrg, 0.82), 0.005, 'abs', 'Mg C ha⁻¹ yr⁻¹', sweepNote));
   out.push(check('ψ used by Fodrie', 0.6, FODRIE_CONSTANTS.psi, 0));
   return out;
 }
@@ -371,16 +390,18 @@ function identityFodrieCore(): TargetCheck[] {
     params: withOverrides(s0.params, { f_diss: fixed(1), f_shell_cf_diss: fixed(0), f_cf: fixed(0), p_OC: fixed(1) }),
   };
   const out: TargetCheck[] = [];
-  for (const reefId of ['I-1', 'S-1', 'F-1']) {
+  for (const reefId of ['SF4', 'SF10', 'SM6']) {
     const reef = fodrieReefs('intertidal', 'subtidal', 'fringing').find((x) => x.id === reefId)!;
     const r = runReefModel({ scenario: s, options: scenarioEngineOptions(s), atmosphere: ATM, values: { B_inorg: reef.bInorg, B_org: reef.bOrg }, psiOverride: 0.6 });
     const F = fodrieFlux(reef.bInorg, reef.bOrg, 0.6);
     out.push(check(`core ledger with Fodrie's assumptions = −F (reef ${reefId})`, -F * MOL_C_PER_M2_PER_MG_C_PER_HA, r.psiOverride!.atmospheric.L4, 1e-9, 'rel', 'mol C m⁻² yr⁻¹'));
   }
   // at f_diss = 1 the shell turnover behind the net change drops out month by month (computed, seasonal ψ)
-  const f1 = fodrieReefs('fringing').find((x) => x.id === 'F-1')!;
+  const f1 = fodrieReefs('fringing').find((x) => x.id === 'SM6')!;
   const L4At = (L_core: number) => runReefModel({ scenario: s, options: scenarioEngineOptions(s), atmosphere: ATM, values: { B_inorg: f1.bInorg, B_org: f1.bOrg, L_core }, detail: false }).atmospheric.L4;
-  out.push(check('core ledger at f_diss 1 does not depend on L_core (reef F-1, L_core 14 vs 4, computed ψ)', L4At(-f1.bInorg), L4At(14), 1e-9, 'rel', 'mol C m⁻² yr⁻¹'));
+  out.push(
+    check(`core ledger at f_diss 1 does not depend on L_core (reef SM6, L_core 14 vs ${(-f1.bInorg).toFixed(2)}, computed ψ)`, L4At(-f1.bInorg), L4At(14), 1e-9, 'rel', 'mol C m⁻² yr⁻¹'),
+  );
   return out;
 }
 
@@ -488,9 +509,10 @@ export const REEF_TARGETS: ValidationTarget[] = [
   {
     id: 'E18',
     title: 'Fodrie et al. 2017 bookkeeping',
-    source: 'FOD p.3, p.5–6; ext:reef_carbon A3c, A6 V-F1 to V-F7; synthesis E18, D2, H2',
+    source: 'FOD p.3, p.5–6; Dryad doi:10.5061/dryad.7nd95; ext:reef_carbon A3b, A3c, A6 V-F1 to V-F7; synthesis E18, D2, H2',
     status: 'R',
-    description: 'F = 0.6·B_inorg − B_org per setting and reef, disturbance scenario and break-even dissolution, shell-to-C factors, t-CIs of the setting means, ψ sweep.',
+    description:
+      'F = 0.6·B_inorg − B_org per setting (against the printed means) and per reef (against the F column of the Dryad workbook), disturbance scenario and break-even dissolution, shell-to-C factors, t-CIs of the setting means, ψ sweep.',
     module: 'reef',
     run: E18,
   },

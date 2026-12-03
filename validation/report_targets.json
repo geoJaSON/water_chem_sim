@@ -1,6 +1,6 @@
 {
  "generatedBy": "tests/targets.test.ts",
- "generatedAt": "2026-12-03T00:02:51.515Z",
+ "generatedAt": "2026-12-03T01:49:52.817Z",
  "rules": "Status R (reproduced) and P (published, constants unstated) must pass every check; status X (cross-check / diagnostic) is not a pass/fail target: its failing checks are reported, not failures of the suite. Tolerances are inclusive.",
  "summary": {
   "targets": 45,
@@ -82,7 +82,7 @@
    "source": "Tomasetti et al. (2023) Glob. Change Biol. 29:6572–6590, Table 5, p.11 (6582); docs/SCIENCE_SYNTHESIS.md E1 (tolerances ext:tomasetti A6 M1.1)",
    "description": "Inputs: TA, DIC, S and T of the 27 samples as printed; P = 0; no nutrients. Constants: preset \"As Tomasetti et al. (2023), CO2SYS-style\" (Millero 2010 K1, K2 as CO2SYS computes them, Dickson 1990 KSO₄, Dickson & Riley 1979 KF, Lee et al. 2010 boron, Mucci 1983 Ksp, Ca from S). Expected: the printed outputs. Tolerances: pH ±0.006; pCO₂ ±0.1 µatm or ±0.01 % (the larger); CO₃²⁻ ±0.06 µmol/kg; Ω ±0.006.",
    "error": null,
-   "elapsedMs": 7.4,
+   "elapsedMs": 8,
    "passed": 109,
    "failed": 0,
    "checks": [
@@ -1160,7 +1160,7 @@
    "source": "Tomasetti et al. (2023) p.14 (Ω_cal < 1 in 4 samples); team critique CRIT G5b-6a, G2-6, G7-5a, G5b-5 (ext:critique M1-V2–V4); ψ range ext:tomasetti A3.5, ext:critique §5 [D]; docs/SCIENCE_SYNTHESIS.md E1",
    "description": "Same 27 samples and constants as E1. Counts and ranges over all samples; pH_NBS from pH_SWS with the Takahashi et al. (1982) activity coefficient (as PyCO2SYS, which the critique used). Ranges printed to the shown digits; ψ is the in-situ value (pCO₂ held at the sample value), not ψ at atmospheric pCO₂.",
    "error": null,
-   "elapsedMs": 1.4,
+   "elapsedMs": 1.6,
    "passed": 18,
    "failed": 0,
    "checks": [
@@ -1344,7 +1344,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md E1 table, columns Ω_ar [D] (ext:critique M1-V1, seacarb 3.4.3), RF [D] (ext:tomasetti A3.5), ψ in situ [D] (ext:critique M1-V1, seacarb psi())",
    "description": "Same samples and constants as E1. Expected: the synthesis' derived values (computed by extractors, not published). Tolerance: half the last digit plus the documented seacarb convention differences (docs/VALIDATION.md, seacarb causes): seacarb's Ω is 2.25e-4 higher (Ca atomic weight 40.078 vs 40.087) and up to 1e-4 higher with b = \"l10\" (boron coefficient rounding); seacarb psi() always uses Uppström boron (≤ 0.001 in ψ here, ext:critique §5).",
    "error": null,
-   "elapsedMs": 1.2,
+   "elapsedMs": 1.3,
    "passed": 81,
    "failed": 0,
    "checks": [
@@ -2115,7 +2115,7 @@
    "source": "Team critique CRIT G5a-12 (ext:critique M1-V5); docs/SCIENCE_SYNTHESIS.md E2",
    "description": "The 27 Table 5 samples (constants as E1) solved again from the same TA and DIC with total silicate 20 and total phosphate 2 µmol/kg (Tomasetti et al. measured no nutrients); mean of (with − without) over the samples.",
    "error": null,
-   "elapsedMs": 4.6,
+   "elapsedMs": 7.6,
    "passed": 2,
    "failed": 0,
    "checks": [
@@ -2149,7 +2149,7 @@
    "source": "ext:tomasetti A6 M2.3 [D]; docs/SCIENCE_SYNTHESIS.md E3 ([C] 7.721 / 894.8 / 2.30); SR1 printed in T23 Table 5 p.11",
    "description": "Start: SC (TA 2146.1, DIC 1996.69, S 29.60, T 24.986). Process lab: CaCO₃ precipitation ×41.15 (registry vector −2, −1), evaluated at SC S and T; then C-only aerobic respiration ×45.21 (TA-neutral) evaluated at SR1 S 29.68, T 24.708. Constants as E1. Ω is evaluated with Ca from salinity, as in the source (the note gives Ω with the 41.15 µmol/kg Ca removed). O₂ starts at 200 µmol/kg (it does not enter the carbonate chemistry). Tolerances ±0.002 pH, ±0.5 µatm, ±0.01 Ω.",
    "error": null,
-   "elapsedMs": 1.3,
+   "elapsedMs": 1.4,
    "passed": 10,
    "failed": 0,
    "checks": [
@@ -2262,7 +2262,7 @@
    "source": "Pernet et al. (2025) Rev. Aquaculture 17:e12954, p.12 Table A1 and Appendix A; docs/SCIENCE_SYNTHESIS.md E5",
    "description": "15 °C, S 35, P 0; seacarb default constants (Pernet does not state its constants; seacarb 3.3.3 is cited). Printed states (TA, DIC) = (2300, 2080), (2100, 1980), (2100, 1909), (2500, 2180), (2500, 2250) solved as printed. Process path: CaCO₃ precipitation or dissolution ×100 from (2300, 2080), then closed-system re-equilibration with air at 397 µatm (taken as pCO₂; Pernet does not say how xCO₂ was converted); ψ re-equilibrates to the initial water's own pCO₂ (its definition). Tolerances: pH ±0.005; pCO₂ ±1.5 µatm (open rows have rounded DIC); species and DIC ±1 µmol/kg; ψ to the printed 2 decimals.",
    "error": null,
-   "elapsedMs": 1.6,
+   "elapsedMs": 1.5,
    "passed": 27,
    "failed": 0,
    "checks": [
@@ -2547,7 +2547,7 @@
    "source": "Pernet et al. (2025) p.2 and p.4; docs/SCIENCE_SYNTHESIS.md E6 (ext:bivalve_debate A-3, V-A2, V-A3)",
    "description": "15 °C, S 35, seacarb default constants. (a) pH_T 8.1 with DIC 2000 (fractions do not depend on DIC). (b) TA 2300 at pCO₂ 280 and 420 µatm (Pernet gives ppm; taken as µatm, as in the synthesis). \"Anthropogenic share\" = 1 − HCO₃⁻(280)/HCO₃⁻(420). Tolerance ±0.1 percentage point, widened to half the last digit where Pernet prints whole percentages.",
    "error": null,
-   "elapsedMs": 0.4,
+   "elapsedMs": 1.6,
    "passed": 8,
    "failed": 0,
    "checks": [
@@ -2642,7 +2642,7 @@
    "source": "Hooper et al. (2025) Front. Clim. 7:1528951, p.4 Table 1; docs/SCIENCE_SYNTHESIS.md E7 (H16: the \"pCO₂\" column is fCO₂)",
    "description": "S 35.03, 12.53 °C, P 0; inflow TA 2325.17, DIC 2095.78; outflow TA 2325.17, DIC 209.58; seacarb default constants (Hooper does not state them; seacarb 3.3.0 is cited; Lee 2010 boron would not reproduce: pH 8.0968). The printed \"pCO₂\" is compared with fCO₂. Tolerances: pH ±0.005 (inflow), ±0.006 (outflow); outflow HCO₃⁻ ±0.06; other species ±0.1 %; fCO₂ ±0.5 %.",
    "error": null,
-   "elapsedMs": 0.3,
+   "elapsedMs": 0.2,
    "passed": 8,
    "failed": 0,
    "checks": [
@@ -2737,7 +2737,7 @@
    "source": "Hooper et al. (2025) p.6 Table 2; docs/SCIENCE_SYNTHESIS.md E8 and B6 rule 1",
    "description": "Process lab mixing by mass: 1 kg of outflow (DIC 209.58) with DF kg of ambient L4 water (DIC 2095.78), DF = 0.1, 1, 10, 100, 1000; TA 2325.17 in both. Expected: the printed DIC (exact to its last digit); TA unchanged; the DIC deficit per kg of discharge (1886.2 µmol) conserved at every DF.",
    "error": null,
-   "elapsedMs": 0.6,
+   "elapsedMs": 0.2,
    "passed": 15,
    "failed": 0,
    "checks": [
@@ -2902,7 +2902,7 @@
    "source": "Hooper et al. (2025) p.6 Fig. 4 [F] (digitised, ext:cdr_mrv B3); threshold DFs ext:cdr_mrv D2 [D]; docs/SCIENCE_SYNTHESIS.md E9",
    "description": "Mixtures of E8 (process lab mixing) solved with seacarb default constants, no gas exchange. Peak CO₃²⁻ and Ω by golden-section search over DF; threshold DFs by bisection. Figure-read values ±2 % (pH read from the figure ±0.02: 2 % of a pH value would be ±0.17); threshold DFs [D] are replaced by the PyCO2SYS recomputation (±2 %).",
    "error": null,
-   "elapsedMs": 4.1,
+   "elapsedMs": 3.2,
    "passed": 16,
    "failed": 0,
    "checks": [
@@ -3073,7 +3073,7 @@
    "source": "Halloran et al. (2025) Front. Clim. 7:1487138, p.4 Fig. 2 [F] (digitised, ext:cdr_mrv A3b); docs/SCIENCE_SYNTHESIS.md E10",
    "description": "Halloran's inputs are not stated: Hooper's L4 annual mean is the stand-in (seacarb default constants). OAE: process \"alkalinity addition (NaOH)\" at constant DIC until pH_T = 9.5, then closed-system re-equilibration with air at the natural pCO₂. DOCCS: process \"DIC removal\" at constant TA to pH_T 9.5, then re-equilibration. Ratios relative to the natural water. Figure-digitised ratios ±4 %; the synthesis [C] amounts are replaced by PyCO2SYS (±4 %, the synthesis tolerance).",
    "error": null,
-   "elapsedMs": 0.7,
+   "elapsedMs": 0.6,
    "passed": 16,
    "failed": 0,
    "checks": [
@@ -3238,7 +3238,7 @@
    "source": "Zeebe (2012) Annu. Rev. Earth Planet. Sci. 40:141–165, p.145 [5], p.152 [12], p.153 [13]; docs/SCIENCE_SYNTHESIS.md E11 and H28",
    "description": "Inputs as printed (P = 0, 1 atm; S = 35 for V4–V7, p.145 and p.153). His \"ppmv\" is read as pCO₂ in µatm. Zeebe does not state his constants (his sidebar uses Mojica Prieto & Millero pK*, which fit his own examples worse: V2 pCO₂ 286.8, H28). Tolerances: pH ±0.01, pCO₂ ±5 µatm, CO₃²⁻ ±2 µmol/kg, Ω ±0.1 (V6, V7: see note). Constants: CO2SYS / PyCO2SYS defaults (Lueker 2000, Dickson 1990 KSO₄, Dickson & Riley 1979 KF, Uppström 1974 boron).",
    "error": null,
-   "elapsedMs": 4.1,
+   "elapsedMs": 0.7,
    "passed": 11,
    "failed": 0,
    "checks": [
@@ -3358,7 +3358,7 @@
    "source": "Zeebe (2012) Annu. Rev. Earth Planet. Sci. 40:141–165, p.145 [5], p.152 [12], p.153 [13]; docs/SCIENCE_SYNTHESIS.md E11 and H28",
    "description": "Inputs as printed (P = 0, 1 atm; S = 35 for V4–V7, p.145 and p.153). His \"ppmv\" is read as pCO₂ in µatm. Zeebe does not state his constants (his sidebar uses Mojica Prieto & Millero pK*, which fit his own examples worse: V2 pCO₂ 286.8, H28). Tolerances: pH ±0.01, pCO₂ ±5 µatm, CO₃²⁻ ±2 µmol/kg, Ω ±0.1 (V6, V7: see note). Constants: seacarb defaults with k1k2 = \"m10\" (native total-scale Millero 2010 fit; Perez & Fraga KF, Uppström boron), the variant the synthesis used for its \"Millero 2010\" [C] values. PyCO2SYS has no equivalent, so the notes give the synthesis [C] values.",
    "error": null,
-   "elapsedMs": 0.9,
+   "elapsedMs": 0.5,
    "passed": 11,
    "failed": 0,
    "checks": [
@@ -3478,7 +3478,7 @@
    "source": "Zeebe (2012) Annu. Rev. Earth Planet. Sci. 40:141–165, p.145 [5], p.152 [12], p.153 [13]; docs/SCIENCE_SYNTHESIS.md E11 and H28",
    "description": "Inputs as printed (P = 0, 1 atm; S = 35 for V4–V7, p.145 and p.153). His \"ppmv\" is read as pCO₂ in µatm. Zeebe does not state his constants (his sidebar uses Mojica Prieto & Millero pK*, which fit his own examples worse: V2 pCO₂ 286.8, H28). Tolerances: pH ±0.01, pCO₂ ±5 µatm, CO₃²⁻ ±2 µmol/kg, Ω ±0.1 (V6, V7: see note). Constants: CO2SYS defaults with Millero (2010) K1, K2 (PyCO2SYS opt_k_carbonic 14). This variant gives about 1.2 % higher pCO₂ than seacarb's native fit (H27); both are within the tolerances.",
    "error": null,
-   "elapsedMs": 0.4,
+   "elapsedMs": 0.3,
    "passed": 11,
    "failed": 0,
    "checks": [
@@ -3669,7 +3669,7 @@
    "source": "Zeebe (2012) p.146 [6]; docs/SCIENCE_SYNTHESIS.md E12 and H7; borate-free value ext:chem_fundamentals §3e item 3 [D]",
    "description": "DIC 2000, pH_T 8.2, 15 °C, S 35 with CO2SYS default constants (Lueker 2000): TA from the engine, then 1 µmol/kg of the process \"CaCO₃ precipitation\" (−2 TA, −1 DIC) in a closed system. Δ[CO₂*] ≈ 0.03 µmol per µmol (Zeebe; ±0.003). A result near 0.044 means borate is missing from TA. ψ at the same state shows the CO₂ released after re-equilibration (~21× larger).",
    "error": null,
-   "elapsedMs": 0.5,
+   "elapsedMs": 0.4,
    "passed": 4,
    "failed": 0,
    "checks": [
@@ -3957,7 +3957,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md H27 and G2 item 2; ext:critique §5 item 2 (seacarb 3.4.3); E13 ([C] SC-mean values with the native fit)",
    "description": "The 27 Table 5 samples with preset \"As Tomasetti et al. (2023), seacarb 'm10'\" minus preset \"As Tomasetti et al. (2023), CO2SYS-style\" (same KSO₄, KF and boron; only the K1, K2 fit differs): ranges of ΔpH_T, ΔpCO₂ and ΔΩ_calcite. Expected: the seacarb computation of the critique extraction (no PyCO2SYS equivalent). Tolerances: half the last printed digit, doubled for pH (seacarb's general convention differences, ≤ 3e-5 pH). Also β, s and ψ of the SC-mean water at 420 µatm with the native fit (±0.002).",
    "error": null,
-   "elapsedMs": 3.4,
+   "elapsedMs": 3.9,
    "passed": 9,
    "failed": 0,
    "checks": [
@@ -4352,7 +4352,7 @@
    "source": "Team critique CRIT G2-3, G2-5, G6a-9, G7-5a/b, G5b-8 (ext:critique M1-V6 to V13, PyCO2SYS); docs/SCIENCE_SYNTHESIS.md E15",
    "description": "Constants as E1 (CO2SYS-style M10, Lee boron). Vectors applied at constant S 28.8, T 25 to TA 2100 starting at pH_T 7.4, 7.8, 8.1: (ΔTA, ΔDIC) = (−34, 0), (−34, −17), (−35.6, −9.8), (−33.1, −14.2). Then TA 2100, S 29, T 25 at given pCO₂ or pH; NBS ↔ total with the Takahashi fH (PyCO2SYS convention). Tolerances ±0.001 pH and ±0.01 Ω, widened to half the last printed digit.",
    "error": null,
-   "elapsedMs": 5.4,
+   "elapsedMs": 1,
    "passed": 27,
    "failed": 0,
    "checks": [
@@ -4630,7 +4630,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md E17 (MAR p.14; MOO p.2, 6; PER p.12–13; CHEN p.6 Fig. 4; T23 p.13; ext:biomineralization D2, D5; ext:ecosystem D4; ext:cdr_mrv D1); Wolf-Gladrow et al. (2007)",
    "description": "Registry vectors per mol of extent and textbook reactions recomputed from the species table (explicit conservative TA). Exact algebra: tolerance 1e-12. (a) Marin (Ca²⁺ + HCO₃⁻ → CaCO₃ + H⁺) and Moore (Ca²⁺ + 2HCO₃⁻ → CaCO₃ + CO₂ + H₂O) give (−2, −1); a metabolic-C route (C-only respiration then calcification) equals the vector sum. (b) Redfield 106:16:1. (c) organic N → NH₄⁺ → NO₃⁻ → N₂. (d) sulfate reduction + sulfide oxidation = aerobic respiration. (e) OH⁻, DOCCS, mixing.",
    "error": null,
-   "elapsedMs": 2,
+   "elapsedMs": 1,
    "passed": 21,
    "failed": 0,
    "checks": [
@@ -4842,7 +4842,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md E22 and B1 (ext:ecosystem D4 item 1; He et al. 2024 Eq. 1 units error, H21)",
    "description": "The process-lab flux function is run on a water whose T and S are solved so that the engine gives K₀ = 0.03 exactly and EOS-80 gives ρ = 1025 exactly; the air is 420 ppm at 1 atm and the water fCO₂ is set 100 µatm below it. Expected: SI form F = k·K₀·ρ·ΔfCO₂ = 7.38 mmol m⁻² d⁻¹ INTO the water (+); conventional form 0.24·k·K₀·ΔpCO₂ = 7.20 (implicitly ρ = 1000); ratio ρ/1000. He et al. (2024) Eq. 1 as printed would give 7380 (not reproduced).",
    "error": null,
-   "elapsedMs": 4.6,
+   "elapsedMs": 0.8,
    "passed": 6,
    "failed": 0,
    "checks": [
@@ -5058,7 +5058,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md E24 and B3 ([C]); team critique slow-down factors CRIT G5b-5, ext:critique §6 M3 [D]",
    "description": "TA 2100, S 29, 25 °C, seacarb defaults; DIC at each pCO₂ from the engine. Process-lab equilibrationTimescale with h = 2 m and k = 2 and 5 cm/h. B = DIC/(RF·[CO₂*]) is the slow-down relative to a non-reacting gas (τ_O₂ = h/k). Also the SC mean at 420 µatm (CO2SYS-style M10) and L4 rows of synthesis B3. Tolerance ±3 % (synthesis).",
    "error": null,
-   "elapsedMs": 0.7,
+   "elapsedMs": 0.6,
    "passed": 17,
    "failed": 0,
    "checks": [
@@ -5235,7 +5235,7 @@
    "source": "docs/SCIENCE_SYNTHESIS.md E24, B2 and B3 ([C]); box model src/models/box.ts",
    "description": "Module 3 box: TA 2100, S 29, 25 °C, seacarb defaults, closed (no flushing), depth 2 m, fixed k₆₀₀ chosen so that k = 2 cm/h at the water's Schmidt number, air at 1 atm with xCO₂ giving pCO₂ = 400, 1000 or 2000 µatm. Start: equilibrium DIC + 0.5 µmol/kg; the time at which the excess falls to 1/e of its start is interpolated from the output (step 0.25 d). Expected: τ from the PyCO2SYS linear time constant (synthesis 62.8 / 18.5 / 8.5 d); ±3 %.",
    "error": null,
-   "elapsedMs": 226.6,
+   "elapsedMs": 169.6,
    "passed": 9,
    "failed": 0,
    "checks": [
@@ -5422,7 +5422,7 @@
    "source": "Chen et al. (2025) PNAS 122:e2504004122, p.2 and p.7; docs/SCIENCE_SYNTHESIS.md E26 and D3 ([C])",
    "description": "TA 2750, DIC 2455, S 29.0, 25.9 °C, seacarb defaults. pCO₂ above 420 µatm means the water releases CO₂ (consistent with the observed efflux on 8 Jun). The measured pH ≈ 8.03 (NBS-type electrode) is ~0.15 below the computed pH_NBS: a data-quality question, not a validation failure. Expected values: PyCO2SYS (synthesis [C] in the notes).",
    "error": null,
-   "elapsedMs": 0.6,
+   "elapsedMs": 0.3,
    "passed": 6,
    "failed": 0,
    "checks": [
@@ -5495,7 +5495,7 @@
    "source": "CRIT G8-17, G3-1, G8-27; ext:critique M4; synthesis E4",
    "description": "The model’s \"allometry\" calcification input with M = 0.0007·H^2.4 and CaCO₃ = 0.95·ΔM: per-oyster growth from the Fig. 1 heights (SR1, SR2) and the first QR year, the QR areal rate, the live-shell stocks at the Table 1 heights and dM/dH from a 0.001-mm growth step.",
    "error": null,
-   "elapsedMs": 52.7,
+   "elapsedMs": 42.7,
    "passed": 9,
    "failed": 0,
    "checks": [
@@ -5696,7 +5696,7 @@
    "source": "CRIT G4-1, L186; synthesis E16(c)",
    "description": "ΔTA = rate × L/u over 5 m at 20 cm s⁻¹ (annual rate) and 2 cm s⁻¹ (summer ×2).",
    "error": null,
-   "elapsedMs": 0.1,
+   "elapsedMs": 0,
    "passed": 2,
    "failed": 0,
    "checks": [
@@ -5786,7 +5786,7 @@
    "source": "CRIT G5a-1 to G5a-5; ext:critique E4; synthesis E16(g), (h)",
    "description": "OLS, RMA and inverse-OLS slopes of the 18 reef − control pairs of T23 Table 5; two-vector decomposition SDs and covariance; single-point deletions.",
    "error": null,
-   "elapsedMs": 7.3,
+   "elapsedMs": 7.1,
    "passed": 12,
    "failed": 0,
    "checks": [
@@ -5933,69 +5933,72 @@
    "title": "Fodrie et al. 2017 bookkeeping",
    "module": "reef",
    "status": "R",
-   "source": "FOD p.3, p.5–6; ext:reef_carbon A3c, A6 V-F1 to V-F7; synthesis E18, D2, H2",
-   "description": "F = 0.6·B_inorg − B_org per setting and reef, disturbance scenario and break-even dissolution, shell-to-C factors, t-CIs of the setting means, ψ sweep.",
+   "source": "FOD p.3, p.5–6; Dryad doi:10.5061/dryad.7nd95; ext:reef_carbon A3b, A3c, A6 V-F1 to V-F7; synthesis E18, D2, H2",
+   "description": "F = 0.6·B_inorg − B_org per setting (against the printed means) and per reef (against the F column of the Dryad workbook), disturbance scenario and break-even dissolution, shell-to-C factors, t-CIs of the setting means, ψ sweep.",
    "error": null,
-   "elapsedMs": 1.8,
+   "elapsedMs": 1.1,
    "passed": 25,
    "failed": 0,
    "checks": [
     {
-     "quantity": "F, intertidal (mean of per-reef readings, ψ 0.6)",
+     "quantity": "F, intertidal (mean of per-reef values, ψ 0.6)",
      "expected": 7.1,
-     "actual": 7.105714285714283,
+     "actual": 7.069511571285855,
      "tolerance": 0.05,
      "mode": "abs",
      "pass": true,
      "unit": "Mg C ha⁻¹ yr⁻¹",
-     "note": "inputs read from Fig. 3b [F]"
+     "note": "per-reef Dryad values [R]; printed to 0.1, checked to half its last digit"
     },
     {
-     "quantity": "F, subtidal (mean of per-reef readings, ψ 0.6)",
+     "quantity": "F, subtidal (mean of per-reef values, ψ 0.6)",
      "expected": -1,
-     "actual": -1.04,
+     "actual": -1.0367942424242425,
      "tolerance": 0.05,
      "mode": "abs",
      "pass": true,
      "unit": "Mg C ha⁻¹ yr⁻¹",
-     "note": "inputs read from Fig. 3b [F]"
+     "note": "per-reef Dryad values [R]; printed to 0.1, checked to half its last digit"
     },
     {
-     "quantity": "F, fringing (mean of per-reef readings, ψ 0.6)",
+     "quantity": "F, fringing (mean of per-reef values, ψ 0.6)",
      "expected": -1.3,
-     "actual": -1.2833333333333334,
+     "actual": -1.3382922377622377,
      "tolerance": 0.05,
      "mode": "abs",
      "pass": true,
      "unit": "Mg C ha⁻¹ yr⁻¹",
-     "note": "inputs read from Fig. 3b [F]"
+     "note": "per-reef Dryad values [R]; printed to 0.1, checked to half its last digit"
     },
     {
-     "quantity": "F (21.8, 2.6)",
-     "expected": 10.5,
-     "actual": 10.48,
-     "tolerance": 0.05,
+     "quantity": "F, reef SF4 (21.77, 2.615)",
+     "expected": 10.44756,
+     "actual": 10.447563076923075,
+     "tolerance": 0.0001,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "F column of the Dryad workbook [R]; stocks rounded to 0.0001 Mg C ha⁻¹"
     },
     {
-     "quantity": "F (6.5, 0.86)",
-     "expected": 3,
-     "actual": 3.04,
-     "tolerance": 0.05,
+     "quantity": "F, reef SF7 (6.49, 0.878)",
+     "expected": 3.01644,
+     "actual": 3.016441538461539,
+     "tolerance": 0.0001,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "F column of the Dryad workbook [R]; stocks rounded to 0.0001 Mg C ha⁻¹"
     },
     {
-     "quantity": "F (−4.0, 0.25)",
-     "expected": -2.65,
-     "actual": -2.65,
-     "tolerance": 0.05,
+     "quantity": "F, reef SM6 (-4.02, 0.253)",
+     "expected": -2.66354,
+     "actual": -2.6635436363636367,
+     "tolerance": 0.0001,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "F column of the Dryad workbook [R]; stocks rounded to 0.0001 Mg C ha⁻¹"
     },
     {
      "quantity": "disturbance, all shell dissolves",
@@ -6056,12 +6059,13 @@
      "note": "[D] from FOD p.6 (C_org / (0.6·C_inorg)); synthesis E18 0.445/0.485/0.398 (earlier versions printed 0.45/0.49/0.40)"
     },
     {
-     "quantity": "shell-to-C factor used by Fodrie (0.95 × 0.111)",
-     "expected": 0.1055,
-     "actual": 0.10545,
+     "quantity": "shell-to-C basis of the cored values (Dryad workbook: 0.11 of the CaCO₃ mass)",
+     "expected": 0.11,
+     "actual": 0.11,
      "tolerance": 0.0001,
      "mode": "abs",
-     "pass": true
+     "pass": true,
+     "note": "Dryad workbook (cultch 10,278.44 g C ÷ 93,440.36 g shell m⁻²); FOD p.3 prints 0.95 × 0.111 = 0.1055"
     },
     {
      "quantity": "stoichiometric shell-to-C factor (0.95 × 12.011/100.086)",
@@ -6114,7 +6118,8 @@
      "tolerance": 0.05,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "from the printed s.e. 0.4; the Dryad SD gives 0.46 (the workbook divides by √10 with n = 9) and a t-CI of −2.40 to −0.28"
     },
     {
      "quantity": "t-CI of the mean, fringing, upper (excludes 0)",
@@ -6123,43 +6128,48 @@
      "tolerance": 0.05,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "from the printed s.e. 0.4; the Dryad SD gives 0.46 (the workbook divides by √10 with n = 9) and a t-CI of −2.40 to −0.28"
     },
     {
      "quantity": "intertidal mean F at ψ 0.68",
-     "expected": 8.32,
-     "actual": 8.322857142857142,
-     "tolerance": 0.05,
+     "expected": 8.28,
+     "actual": 8.283813495647209,
+     "tolerance": 0.005,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "synthesis D2 [C] from the Dryad setting means, printed to 0.01 (± half its last digit)"
     },
     {
      "quantity": "intertidal mean F at ψ 0.82",
-     "expected": 10.44,
-     "actual": 10.45285714285714,
-     "tolerance": 0.05,
+     "expected": 10.41,
+     "actual": 10.408841863279577,
+     "tolerance": 0.005,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "synthesis D2 [C] from the Dryad setting means, printed to 0.01 (± half its last digit)"
     },
     {
      "quantity": "subtidal mean F at ψ 0.82",
-     "expected": -1.09,
-     "actual": -1.0913333333333333,
-     "tolerance": 0.05,
+     "expected": -1.08,
+     "actual": -1.0814062424242425,
+     "tolerance": 0.005,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "synthesis D2 [C] from the Dryad setting means, printed to 0.01 (± half its last digit)"
     },
     {
      "quantity": "fringing mean F at ψ 0.82",
-     "expected": -1.48,
-     "actual": -1.4813333333333336,
-     "tolerance": 0.05,
+     "expected": -1.55,
+     "actual": -1.552071803085803,
+     "tolerance": 0.005,
      "mode": "abs",
      "pass": true,
-     "unit": "Mg C ha⁻¹ yr⁻¹"
+     "unit": "Mg C ha⁻¹ yr⁻¹",
+     "note": "synthesis D2 [C] from the Dryad setting means, printed to 0.01 (± half its last digit)"
     },
     {
      "quantity": "ψ used by Fodrie",
@@ -6180,7 +6190,7 @@
    "source": "WAL p.898–899 [5–6] Fig. 3; ext:reef_carbon B3c, B6 V-W1 to V-W5; synthesis E19",
    "description": "Budget closure, calcification shares of the sink (to half the last printed digit), TA regeneration (also with the model’s default k_diss as a fraction of the standing stock), sea-level method, allometry, shell decay constants (half-life rates; the −ln(1 − f) cohort conversion is shown but is not the model convention).",
    "error": null,
-   "elapsedMs": 2,
+   "elapsedMs": 1.5,
    "passed": 14,
    "failed": 0,
    "checks": [
@@ -6327,7 +6337,7 @@
    "source": "CHEN p.5 Table 1; ext:bivalve_debate C3, C6, C7; synthesis E20, F17",
    "description": "CIM_F ratios from Table 1, the TA drop implied by shell growth (diagnostic X), implied control CIM, and the break-even burial fraction with ψ computed for Chen water at 420 µatm.",
    "error": null,
-   "elapsedMs": 0.6,
+   "elapsedMs": 0.9,
    "passed": 24,
    "failed": 0,
    "checks": [
@@ -6650,7 +6660,7 @@
    "source": "REEF_MODEL.md §4, §9",
    "description": "Shinnecock SR1 preset (lag 45 d): each month’s T_eq and DIC_eq against an independent re-solve (T at mid-month + lag; DIC at ambient TA in equilibrium with the moist-air pCO₂ at T_eq), and ψ = 2β − 1 against the engine’s full-solve ψ at that state (TA, DIC_eq, T_eq, S, nutrients).",
    "error": null,
-   "elapsedMs": 4.7,
+   "elapsedMs": 4.9,
    "passed": 36,
    "failed": 0,
    "checks": [
@@ -6977,7 +6987,7 @@
    "source": "REEF_MODEL.md §9",
    "description": "With no incremental burial, no additional respiration, no anaerobic pathways, no macroalgae and no user flux, the committed exchange is the ψ-weighted incremental net calcification (reef − control: the counterfactual dissolution of imported cultch counts as a control loss), month by month.",
    "error": null,
-   "elapsedMs": 3.7,
+   "elapsedMs": 3.2,
    "passed": 1,
    "failed": 0,
    "checks": [
@@ -7001,7 +7011,7 @@
    "source": "REEF_MODEL.md §9; synthesis B6",
    "description": "Carbon and explicit-conservative TA closure of the incremental ledger; ledger terms = reef box − control box. L3 + L5 = L4 and L5b + L6 = L5 are bookkeeping identities (they hold by construction) and are listed for completeness.",
    "error": null,
-   "elapsedMs": 9.4,
+   "elapsedMs": 8.7,
    "passed": 15,
    "failed": 0,
    "checks": [
@@ -7054,9 +7064,9 @@
     },
     {
      "quantity": "fodrie2017-fringing: L3 + L5 = L4 (bookkeeping identity)",
-     "expected": -7.496319552477395,
-     "actual": -7.496319552477398,
-     "tolerance": 7.496319552477394e-12,
+     "expected": -7.003878086732632,
+     "actual": -7.003878086732631,
+     "tolerance": 7.003878086732632e-12,
      "mode": "abs",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹",
@@ -7064,9 +7074,9 @@
     },
     {
      "quantity": "fodrie2017-fringing: L5b + L6 = L5 (bookkeeping identity)",
-     "expected": -1.1717791688853412,
-     "actual": -1.171779168885341,
-     "tolerance": 1.1717791688853412e-12,
+     "expected": -1.0993903833976872,
+     "actual": -1.0993903833976872,
+     "tolerance": 1.0993903833976873e-12,
      "mode": "abs",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹",
@@ -7075,8 +7085,8 @@
     {
      "quantity": "fodrie2017-fringing: carbon conservation residual",
      "expected": 0,
-     "actual": -5.773159728050814e-15,
-     "tolerance": 7.188723376668515e-10,
+     "actual": -8.881784197001252e-16,
+     "tolerance": 6.591559968748304e-10,
      "mode": "abs",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹"
@@ -7085,7 +7095,7 @@
      "quantity": "fodrie2017-fringing: TA conservation residual (explicit conservative TA)",
      "expected": 0,
      "actual": 0,
-     "tolerance": 7.188723376668515e-10,
+     "tolerance": 6.591559968748304e-10,
      "mode": "abs",
      "pass": true,
      "unit": "mol m⁻² yr⁻¹"
@@ -7093,8 +7103,8 @@
     {
      "quantity": "fodrie2017-fringing: terms = reef box − control box",
      "expected": 0,
-     "actual": 0,
-     "tolerance": 7.188723376668515e-10,
+     "actual": 3.552713678800501e-15,
+     "tolerance": 6.591559968748304e-10,
      "mode": "abs",
      "pass": true,
      "unit": "mol m⁻² yr⁻¹"
@@ -7157,41 +7167,41 @@
    "source": "FOD p.3; REEF_MODEL.md §2",
    "description": "Core mode with f_diss = 1, f_cf,shell = 0, f_cf = 0, permanence 1, CH₂O organic matter and ψ fixed at 0.6: committed L4 = −F (sign flipped to the app convention); and at f_diss = 1 the shell turnover behind the net change (L_core, G_core) drops out (computed ψ).",
    "error": null,
-   "elapsedMs": 35.8,
+   "elapsedMs": 9.8,
    "passed": 4,
    "failed": 0,
    "checks": [
     {
-     "quantity": "core ledger with Fodrie's assumptions = −F (reef I-1)",
-     "expected": -87.25335109482975,
-     "actual": -87.25335109482978,
+     "quantity": "core ledger with Fodrie's assumptions = −F (reef SF4)",
+     "expected": -86.98329095764778,
+     "actual": -86.9832909576478,
      "tolerance": 1e-9,
      "mode": "rel",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹"
     },
     {
-     "quantity": "core ledger with Fodrie's assumptions = −F (reef S-1)",
-     "expected": 14.070435434185331,
-     "actual": 14.070435434185335,
+     "quantity": "core ledger with Fodrie's assumptions = −F (reef SF10)",
+     "expected": 14.184179653499445,
+     "actual": 14.184179653499447,
      "tolerance": 1e-9,
      "mode": "rel",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹"
     },
     {
-     "quantity": "core ledger with Fodrie's assumptions = −F (reef F-1)",
-     "expected": 22.063108816917826,
-     "actual": 22.063108816917833,
+     "quantity": "core ledger with Fodrie's assumptions = −F (reef SM6)",
+     "expected": 22.175869089698086,
+     "actual": 22.17586908969809,
      "tolerance": 1e-9,
      "mode": "rel",
      "pass": true,
      "unit": "mol C m⁻² yr⁻¹"
     },
     {
-     "quantity": "core ledger at f_diss 1 does not depend on L_core (reef F-1, L_core 14 vs 4, computed ψ)",
-     "expected": 27.462766323213188,
-     "actual": 27.462766323213188,
+     "quantity": "core ledger at f_diss 1 does not depend on L_core (reef SM6, L_core 14 vs 4.02, computed ψ)",
+     "expected": 27.598941474452563,
+     "actual": 27.598941474452563,
      "tolerance": 1e-9,
      "mode": "rel",
      "pass": true,
@@ -7208,7 +7218,7 @@
    "source": "REEF_MODEL.md §4, §9",
    "description": "Reef and control boxes (runBox) for a diluted Shinnecock reef in equilibrium water at constant temperature, year 2 of a 2-year run, against the linear ledger.",
    "error": null,
-   "elapsedMs": 541.7,
+   "elapsedMs": 485.9,
    "passed": 3,
    "failed": 0,
    "checks": [
@@ -7253,7 +7263,7 @@
    "source": "REEF_MODEL.md §6, §9",
    "description": "Two 40-draw runs with the same seed give identical outputs; no draw fails.",
    "error": null,
-   "elapsedMs": 104.5,
+   "elapsedMs": 110.8,
    "passed": 2,
    "failed": 0,
    "checks": [

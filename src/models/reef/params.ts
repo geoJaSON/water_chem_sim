@@ -1,7 +1,8 @@
 /**
  * Reef-model parameter registry (Module 4): typed parameter objects, distributions and their quantile/sampling
  * functions, and the base registry with every value and range from docs/SCIENCE_SYNTHESIS.md section C (source =
- * document key + page, as in the synthesis; [D] = derived, [F] = read from a figure).
+ * document key + page, as in the synthesis; [D] = derived, [F] = read from a figure, [R] = raw data archived by the
+ * authors, e.g. Fodrie's Dryad workbook).
  *
  * Status: WS = well supported, SS = single study / secondary / analogue, MA = MISSING in the corpus (an explicit,
  * wide, user-set range; the deterministic value of an MA parameter is the median of that range unless a source gives
@@ -253,10 +254,12 @@ export function plantedCultchLossRate(halfLifeYears: number, ageYears: number, c
 
 /**
  * Upper end of the shell loss a core can hide behind its net change (L_core, core mode) [D]: planted cultch decaying at
- * WAL's shortest shell half-life (3 yr, WAL p.896) over the older reef age, 14 yr (FOD p.2: built 1997 or 2000, cored
- * 2011) → 7.05 Mg C ha⁻¹ yr⁻¹. Over 11 yr the same decay gives 8.61, but 10 of the 19 reefs are 14 yr old (FOD p.2) and
- * per-reef ages are not in the corpus; at 14 yr even losing all 102.8 Mg C ha⁻¹ is only 7.34 per year. The slowest
- * case (t½ 10 yr over 14 yr) is 4.56.
+ * WAL's shortest shell half-life (3 yr, WAL p.896) over the oldest reef age, 14 yr → 7.05 Mg C ha⁻¹ yr⁻¹. The per-reef
+ * ages of the Dryad workbook [R] are 14 yr (5 reefs), 13 (5), 11 (8) and 10 (1); the same decay gives 7.52, 8.61 and
+ * 9.26 over the younger ages, so 7.05 is the smallest per-reef cap and 0–7.05 stays inside every reef's. At 14 yr even
+ * losing all 102.8 Mg C ha⁻¹ is only 7.34 per year; the slowest case (t½ 10 yr over 14 yr) is 4.56. Per-reef caps
+ * would raise the bound for the younger reefs (docs/literature/reef_carbon.md D3); the range is kept at 0–7.05 for every
+ * reef pending the team's review.
  */
 export const CULTCH_LOSS_RATE_MAX = plantedCultchLossRate(WAL_SHELL_HALF_LIFE_YEARS.min, FODRIE_CONSTANTS.reefAgeYears.max);
 
@@ -485,19 +488,19 @@ export function baseParams(): ReefParam[] {
     },
     {
       id: 'B_inorg', symbol: 'B_inorg', label: 'Net inorganic C accumulation (core)', unit: 'Mg C ha⁻¹ yr⁻¹', group: 'sediment', value: 0, dist: { kind: 'fixed' },
-      status: 'SS', source: 'FOD p.5 Fig. 3b [F] (per-reef readings, ext:reef_carbon A3b)',
+      status: 'SS', source: 'FOD Fig. 3b data: per-reef values of the Dryad workbook doi:10.5061/dryad.7nd95 [R] (ext:reef_carbon A3b)',
       note: 'Core-accounting mode only. Net change = new shell retained (G_core) − shell lost (L_core); the shell lost dissolves for the fraction f_diss. With f_diss = 1 and f_cf,shell = 0 the ledger is Fodrie’s netting ψ·B_inorg (> 0: a release; < 0: an uptake credit).',
     },
     {
       id: 'B_org', symbol: 'B_org', label: 'Organic C accumulation (core)', unit: 'Mg C ha⁻¹ yr⁻¹', group: 'sediment', value: 0, dist: { kind: 'fixed' },
-      status: 'SS', source: 'FOD p.5 Fig. 3b [F] (per-reef readings, ext:reef_carbon A3b)',
+      status: 'SS', source: 'FOD Fig. 3b data: per-reef values of the Dryad workbook doi:10.5061/dryad.7nd95 [R] (ext:reef_carbon A3b)',
       note: 'Core-accounting mode only. Credited × (1 − f_cf) in L4 and × permanence in L7 (Fodrie implicitly uses f_cf = 0, permanence 1).',
     },
     {
       id: 'L_core', symbol: 'L_core', label: 'Shell lost behind the net change (core)', unit: 'Mg C ha⁻¹ yr⁻¹', group: 'sediment',
       dist: { kind: 'uniform', min: 0, max: CULTCH_LOSS_RATE_MAX }, status: 'MA',
       source:
-        'MISSING: FOD reports only the net change between construction (cultch) and coring (new growth + cultch) (FOD p.3, p.6: cultch dissolution "slightly outpaced shell production and burial"). Range [D]: 0 (cultch that does not decay) to the average loss of the 102.8 Mg C ha⁻¹ of planted cultch at WAL’s 3-yr shell half-life over 14 yr, 7.05 Mg C ha⁻¹ yr⁻¹ (8.61 over 11 yr; at 14 yr losing all of it is 7.34) (FOD p.2, p.6; WAL p.896 [3]; ext:reef_carbon D3)',
+        'MISSING: FOD reports only the net change between construction (cultch) and coring (new growth + cultch) (FOD p.3, p.6: cultch dissolution "slightly outpaced shell production and burial"). Range [D]: 0 (cultch that does not decay) to the average loss of the 102.8 Mg C ha⁻¹ of planted cultch at WAL’s 3-yr shell half-life over 14 yr, the oldest reef age, 7.05 Mg C ha⁻¹ yr⁻¹ (over the younger per-reef ages of the Dryad workbook, 13, 11 and 10 yr [R], the same decay gives 7.52, 8.61 and 9.26; at 14 yr losing all of it is 7.34) (FOD p.2, p.6; WAL p.896 [3]; Dryad doi:10.5061/dryad.7nd95; ext:reef_carbon D3)',
       note:
         'Core-accounting mode only. Shell lost between construction and coring (planted cultch, plus any new shell lost), in the units and shell-to-C basis of B_inorg. The new shell retained in the cores is G_core = B_inorg + L_core, booked as calcification (a release); the shell lost dissolves for the fraction f_diss (an uptake) and the rest is physical export. Values below max(0, −B_inorg) are raised to it with a warning (a reef that lost net inorganic C lost at least that much). If the gross new shell is known (e.g. from oyster growth), enter L_core = G_core − B_inorg. No effect at f_diss = 1 with f_cf,shell = 0 (Fodrie’s netting).',
       min: 0,

@@ -289,7 +289,7 @@ export const MISSING_INPUTS: readonly { area: string; items: string }[] = [
   {
     area: 'Supplementary material not in the corpus',
     items:
-      'Fodrie ESM table S1 and Dryad doi:10.5061/dryad.7nd95; Tomasetti Dryad doi:10.5061/dryad.37pvmcvrq; Waldbusser Appendix A1; Unzueta SI; Chen SI; Hooper SI; He et al. 2024 SI; Sharifian SI.',
+      'Tomasetti Dryad doi:10.5061/dryad.37pvmcvrq; Waldbusser Appendix A1; Unzueta SI; Chen SI; Hooper SI; He et al. 2024 SI; Sharifian SI.',
   },
   { area: 'Independent cross-check', items: 'PyCO2SYS runs of every synthesis [C] value (the engine itself is validated against PyCO2SYS and seacarb; see the Validation tab).' },
 ];
@@ -336,6 +336,7 @@ export const MISSING_PARAMETERS: readonly { symbol: string; name: string; units:
 export const TAGS: readonly { tag: string; meaning: string }[] = [
   { tag: '[P]', meaning: 'Printed in the source (text, table or equation).' },
   { tag: '[F]', meaning: 'Read from a figure; approximate.' },
+  { tag: '[R]', meaning: 'Raw data archived by the authors (e.g. Fodrie et al. 2017 on Dryad); exact.' },
   { tag: '[D]', meaning: 'Derived by an extractor from printed numbers.' },
   { tag: '[C]', meaning: 'Computed in the synthesis with seacarb; this tab recomputes such values live with the engine.' },
   { tag: '[S]', meaning: 'Standard stoichiometry from element and charge balance.' },
