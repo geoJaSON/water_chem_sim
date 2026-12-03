@@ -1,0 +1,986 @@
+{
+ "meta": {
+  "generator": "validation/pyco2sys_extra.py",
+  "PyCO2SYS": "1.8.3.4",
+  "numpy": "2.5.5",
+  "python": "3.13.12",
+  "units": "\u00b5mol/kg, \u00b5atm, \u00b0C, dbar (hydrostatic), atm (barometric); constants mol/kg on the row's pH scale (KSO4, KF free scale)",
+  "sets": {
+   "co2sys_m10_lee": {
+    "opt_k_carbonic": 14,
+    "opt_k_bisulfate": 1,
+    "opt_k_fluoride": 1,
+    "opt_total_borate": 2,
+    "opt_pH_scale": 1
+   },
+   "seacarb_default": {
+    "opt_k_carbonic": 10,
+    "opt_k_bisulfate": 1,
+    "opt_k_fluoride": 2,
+    "opt_total_borate": 1,
+    "opt_pH_scale": 1
+   },
+   "co2sys_default": {
+    "opt_k_carbonic": 10,
+    "opt_k_bisulfate": 1,
+    "opt_k_fluoride": 1,
+    "opt_total_borate": 1,
+    "opt_pH_scale": 1
+   },
+   "co2sys_m10_uppstrom": {
+    "opt_k_carbonic": 14,
+    "opt_k_bisulfate": 1,
+    "opt_k_fluoride": 1,
+    "opt_total_borate": 1,
+    "opt_pH_scale": 1
+   },
+   "co2sys_mp2002": {
+    "opt_k_carbonic": 11,
+    "opt_k_bisulfate": 1,
+    "opt_k_fluoride": 1,
+    "opt_total_borate": 1,
+    "opt_pH_scale": 1
+   }
+  }
+ },
+ "E1": {
+  "set": "co2sys_m10_lee",
+  "rows": [
+   {
+    "event": "7/16 08:30",
+    "site": "SC",
+    "alkalinity": 2138.7,
+    "dic": 2053.5,
+    "salinity": 28.95,
+    "temperature": 25.828,
+    "pH_total": 7.641826230870608,
+    "pCO2": 1140.9272558361693,
+    "carbonate": 81.68726098193571,
+    "saturation_calcite": 2.067067951500581,
+    "saturation_aragonite": 1.344270906905568,
+    "revelle_factor": 15.727365631641018,
+    "psi": 0.8291374010383707,
+    "pH_nbs_minus_total": 0.144051531644509,
+    "nutrients_pH_total": 7.63457070941857,
+    "nutrients_saturation_calcite": 2.0336172840546745
+   },
+   {
+    "event": "7/16 08:30",
+    "site": "SR1",
+    "alkalinity": 2082.4,
+    "dic": 2031.2,
+    "salinity": 28.81,
+    "temperature": 26.093,
+    "pH_total": 7.534397107860156,
+    "pCO2": 1454.3371309575712,
+    "carbonate": 63.75980264305648,
+    "saturation_calcite": 1.6163746850721632,
+    "saturation_aragonite": 1.051465767806934,
+    "revelle_factor": 16.765645124575908,
+    "psi": 0.8601859240034431,
+    "pH_nbs_minus_total": 0.14467250771415507,
+    "nutrients_pH_total": 7.526721581621191,
+    "nutrients_saturation_calcite": 1.5883554450081654
+   },
+   {
+    "event": "7/16 08:30",
+    "site": "SR2",
+    "alkalinity": 2076.1,
+    "dic": 2020.21,
+    "salinity": 28.82,
+    "temperature": 26.056,
+    "pH_total": 7.550609283696605,
+    "pCO2": 1392.528322380494,
+    "carbonate": 65.72635063274471,
+    "saturation_calcite": 1.6659247688360395,
+    "saturation_aragonite": 1.08361881649534,
+    "revelle_factor": 16.61904250940895,
+    "psi": 0.8556830125638104,
+    "pH_nbs_minus_total": 0.1445935235234046,
+    "nutrients_pH_total": 7.54293941152198,
+    "nutrients_saturation_calcite": 1.6371221403275522
+   },
+   {
+    "event": "7/16 14:45",
+    "site": "SC",
+    "alkalinity": 2022.3,
+    "dic": 1800.66,
+    "salinity": 29.45,
+    "temperature": 27.261,
+    "pH_total": 7.977455905135478,
+    "pCO2": 445.1430431687201,
+    "carbonate": 158.34525569630577,
+    "saturation_calcite": 4.0072193117128885,
+    "saturation_aragonite": 2.621932956813742,
+    "revelle_factor": 10.517887094395169,
+    "psi": 0.6740324363607675,
+    "pH_nbs_minus_total": 0.14645603973368804,
+    "nutrients_pH_total": 7.971454264048306,
+    "nutrients_saturation_calcite": 3.956623651428153
+   },
+   {
+    "event": "7/16 14:45",
+    "site": "SR1",
+    "alkalinity": 2023.3,
+    "dic": 1817.25,
+    "salinity": 29.47,
+    "temperature": 27.149,
+    "pH_total": 7.94491310913797,
+    "pCO2": 486.8373544104682,
+    "carbonate": 148.64661909381974,
+    "saturation_calcite": 3.7599645059986706,
+    "saturation_aragonite": 2.459478367699561,
+    "revelle_factor": 10.929577414978736,
+    "psi": 0.6911832272089629,
+    "pH_nbs_minus_total": 0.14622092143447585,
+    "nutrients_pH_total": 7.938791086808703,
+    "nutrients_saturation_calcite": 3.7111936274680106
+   },
+   {
+    "event": "7/16 14:45",
+    "site": "SR2",
+    "alkalinity": 2027.5,
+    "dic": 1821.82,
+    "salinity": 29.63,
+    "temperature": 26.786,
+    "pH_total": 7.946638299514779,
+    "pCO2": 485.0426704919258,
+    "carbonate": 148.27833639007935,
+    "saturation_calcite": 3.742022114922733,
+    "saturation_aragonite": 2.446374136175043,
+    "revelle_factor": 10.95473507866067,
+    "psi": 0.6922378908372702,
+    "pH_nbs_minus_total": 0.14538548045190325,
+    "nutrients_pH_total": 7.940528407399362,
+    "nutrients_saturation_calcite": 3.693557807718878
+   },
+   {
+    "event": "7/26 17:30",
+    "site": "SC",
+    "alkalinity": 2106.7,
+    "dic": 1888.73,
+    "salinity": 28.8,
+    "temperature": 27.712,
+    "pH_total": 7.958594581337594,
+    "pCO2": 491.99606017203376,
+    "carbonate": 159.7869973007881,
+    "saturation_calcite": 4.070440632784747,
+    "saturation_aragonite": 2.6607952397042487,
+    "revelle_factor": 10.899917173528523,
+    "psi": 0.6858855715313248,
+    "pH_nbs_minus_total": 0.14780545896563968,
+    "nutrients_pH_total": 7.952666273965057,
+    "nutrients_saturation_calcite": 4.019471934125401
+   },
+   {
+    "event": "7/26 17:30",
+    "site": "SR1",
+    "alkalinity": 2071.1,
+    "dic": 1858.17,
+    "salinity": 28.78,
+    "temperature": 27.763,
+    "pH_total": 7.952792851783028,
+    "pCO2": 491.1770076433647,
+    "carbonate": 155.47037034651572,
+    "saturation_calcite": 3.9617410680745015,
+    "saturation_aragonite": 2.5899567194112905,
+    "revelle_factor": 10.91763024047577,
+    "psi": 0.6877729461226854,
+    "pH_nbs_minus_total": 0.1479183955246901,
+    "nutrients_pH_total": 7.946767586597088,
+    "nutrients_saturation_calcite": 3.911271243467861
+   },
+   {
+    "event": "7/26 17:30",
+    "site": "SR2",
+    "alkalinity": 2060.5,
+    "dic": 1874.5,
+    "salinity": 28.74,
+    "temperature": 27.796,
+    "pH_total": 7.894282256060643,
+    "pCO2": 572.6005808675078,
+    "carbonate": 138.418488722651,
+    "saturation_calcite": 3.528724430490297,
+    "saturation_aragonite": 2.3067690534679572,
+    "revelle_factor": 11.65198009977221,
+    "psi": 0.7159427565190801,
+    "pH_nbs_minus_total": 0.1480103542578508,
+    "nutrients_pH_total": 7.888005077676717,
+    "nutrients_saturation_calcite": 3.481354635688792
+   },
+   {
+    "event": "7/27 02:30",
+    "site": "SC",
+    "alkalinity": 2146.1,
+    "dic": 1996.69,
+    "salinity": 29.6,
+    "temperature": 24.986,
+    "pH_total": 7.823916385856377,
+    "pCO2": 713.582164345227,
+    "carbonate": 117.22354513058528,
+    "saturation_calcite": 2.9449299187352196,
+    "saturation_aragonite": 1.914779693961302,
+    "revelle_factor": 13.212044351793308,
+    "psi": 0.7634438544269921,
+    "pH_nbs_minus_total": 0.14188126073021223,
+    "nutrients_pH_total": 7.81743785018858,
+    "nutrients_saturation_calcite": 2.9033951137827843
+   },
+   {
+    "event": "7/27 02:30",
+    "site": "SR1",
+    "alkalinity": 2063.8,
+    "dic": 2000.75,
+    "salinity": 29.68,
+    "temperature": 24.708,
+    "pH_total": 7.583176030623037,
+    "pCO2": 1264.4395919344133,
+    "carbonate": 68.11252427051937,
+    "saturation_calcite": 1.7089171776208711,
+    "saturation_aragonite": 1.110532677076808,
+    "revelle_factor": 16.363850640993284,
+    "psi": 0.8490848689213102,
+    "pH_nbs_minus_total": 0.14127001396057892,
+    "nutrients_pH_total": 7.57554665730584,
+    "nutrients_saturation_calcite": 1.6796025858247532
+   },
+   {
+    "event": "7/27 02:30",
+    "site": "SR2",
+    "alkalinity": 2094,
+    "dic": 1994.97,
+    "salinity": 29.53,
+    "temperature": 24.757,
+    "pH_total": 7.694847951827583,
+    "pCO2": 970.2932172731812,
+    "carbonate": 87.19060253867625,
+    "saturation_calcite": 2.1903416708869154,
+    "saturation_aragonite": 1.4228660696674755,
+    "revelle_factor": 15.065520219816564,
+    "psi": 0.8138204490363208,
+    "pH_nbs_minus_total": 0.14149575985754304,
+    "nutrients_pH_total": 7.687657030425018,
+    "nutrients_saturation_calcite": 2.1554073634608564
+   },
+   {
+    "event": "7/27 06:15",
+    "site": "SC",
+    "alkalinity": 2161.3,
+    "dic": 2143.25,
+    "salinity": 29.04,
+    "temperature": 24.8,
+    "pH_total": 7.435801547641641,
+    "pCO2": 1912.9858826213774,
+    "carbonate": 51.52149724248714,
+    "saturation_calcite": 1.2992537320552178,
+    "saturation_aragonite": 0.8426763800870458,
+    "revelle_factor": 17.527977317386878,
+    "psi": 0.8899609341926074,
+    "pH_nbs_minus_total": 0.1420002587575926,
+    "nutrients_pH_total": 7.4283405949891135,
+    "nutrients_saturation_calcite": 1.2770672174323554
+   },
+   {
+    "event": "7/27 06:15",
+    "site": "SR1",
+    "alkalinity": 2122,
+    "dic": 2133.53,
+    "salinity": 28.76,
+    "temperature": 23.964,
+    "pH_total": 7.347270814104996,
+    "pCO2": 2323.6686338886484,
+    "carbonate": 40.270218041452324,
+    "saturation_calcite": 1.015483789415476,
+    "saturation_aragonite": 0.6563993249427239,
+    "revelle_factor": 17.353310771688335,
+    "psi": 0.9111709844547258,
+    "pH_nbs_minus_total": 0.1406489087162459,
+    "nutrients_pH_total": 7.339958188823198,
+    "nutrients_saturation_calcite": 0.9982885775366536
+   },
+   {
+    "event": "7/27 06:15",
+    "site": "SR2",
+    "alkalinity": 2095.1,
+    "dic": 2101.67,
+    "salinity": 28.94,
+    "temperature": 24.117,
+    "pH_total": 7.3596146907903295,
+    "pCO2": 2225.656171903614,
+    "carbonate": 41.220428556599714,
+    "saturation_calcite": 1.0384539068356888,
+    "saturation_aragonite": 0.6719719152476105,
+    "revelle_factor": 17.366622184087014,
+    "psi": 0.9077812865869865,
+    "pH_nbs_minus_total": 0.14078024140935508,
+    "nutrients_pH_total": 7.352171618852583,
+    "nutrients_saturation_calcite": 1.020590148488937
+   },
+   {
+    "event": "8/10 05:15",
+    "site": "SC",
+    "alkalinity": 2106.4,
+    "dic": 2094.48,
+    "salinity": 28.58,
+    "temperature": 23.62,
+    "pH_total": 7.432961549968119,
+    "pCO2": 1874.079104917617,
+    "carbonate": 47.455294096424794,
+    "saturation_calcite": 1.1972247488870833,
+    "saturation_aragonite": 0.7726216991260645,
+    "revelle_factor": 17.676592937762997,
+    "psi": 0.8953382785603952,
+    "pH_nbs_minus_total": 0.14015959322255256,
+    "nutrients_pH_total": 7.425290516528895,
+    "nutrients_saturation_calcite": 1.1761614715119064
+   },
+   {
+    "event": "8/10 05:15",
+    "site": "SR1",
+    "alkalinity": 2105,
+    "dic": 2141.64,
+    "salinity": 28.29,
+    "temperature": 23.242,
+    "pH_total": 7.274650481682569,
+    "pCO2": 2742.8189967163967,
+    "carbonate": 32.85629058027087,
+    "saturation_calcite": 0.8298888171420716,
+    "saturation_aragonite": 0.534427209986329,
+    "revelle_factor": 16.700516823571064,
+    "psi": 0.9263624561728223,
+    "pH_nbs_minus_total": 0.13971371646560904,
+    "nutrients_pH_total": 7.267714714277756,
+    "nutrients_saturation_calcite": 0.8164227456282712
+   },
+   {
+    "event": "8/10 05:15",
+    "site": "SR2",
+    "alkalinity": 2103.3,
+    "dic": 2115.95,
+    "salinity": 28.98,
+    "temperature": 23.679,
+    "pH_total": 7.344034095261275,
+    "pCO2": 2315.3568755479664,
+    "carbonate": 39.424361311126056,
+    "saturation_calcite": 0.9918343762986599,
+    "saturation_aragonite": 0.6411044388895665,
+    "revelle_factor": 17.2971268309656,
+    "psi": 0.9119606747624349,
+    "pH_nbs_minus_total": 0.1399094341699758,
+    "nutrients_pH_total": 7.3366929696645755,
+    "nutrients_saturation_calcite": 0.9749647421187277
+   },
+   {
+    "event": "8/11 05:15",
+    "site": "SC",
+    "alkalinity": 2095.7,
+    "dic": 2077.61,
+    "salinity": 28.25,
+    "temperature": 24.6,
+    "pH_total": 7.445425187345545,
+    "pCO2": 1819.1673647206017,
+    "carbonate": 49.814631049805826,
+    "saturation_calcite": 1.2630545283174235,
+    "saturation_aragonite": 0.8163570112684186,
+    "revelle_factor": 17.600172171814542,
+    "psi": 0.8900570877499276,
+    "pH_nbs_minus_total": 0.14229268267049466,
+    "nutrients_pH_total": 7.437691285703062,
+    "nutrients_saturation_calcite": 1.2407082004574037
+   },
+   {
+    "event": "8/11 05:15",
+    "site": "SR1",
+    "alkalinity": 2090.9,
+    "dic": 2067.77,
+    "salinity": 28.23,
+    "temperature": 24.577,
+    "pH_total": 7.463417958206064,
+    "pCO2": 1737.1093483803716,
+    "carbonate": 51.61231702479178,
+    "saturation_calcite": 1.3087502190019231,
+    "saturation_aragonite": 0.8457720635870775,
+    "revelle_factor": 17.56721172599521,
+    "psi": 0.8860299982153064,
+    "pH_nbs_minus_total": 0.14226644246697884,
+    "nutrients_pH_total": 7.4556411614604325,
+    "nutrients_saturation_calcite": 1.285514561139518
+   },
+   {
+    "event": "8/11 05:15",
+    "site": "SR2",
+    "alkalinity": 2100.3,
+    "dic": 2089.06,
+    "salinity": 28.37,
+    "temperature": 24.503,
+    "pH_total": 7.421732906868243,
+    "pCO2": 1929.21489596193,
+    "carbonate": 47.3837496803714,
+    "saturation_calcite": 1.2000242508416918,
+    "saturation_aragonite": 0.7757546957408173,
+    "revelle_factor": 17.604095061585145,
+    "psi": 0.8953315241720985,
+    "pH_nbs_minus_total": 0.14200800508672629,
+    "nutrients_pH_total": 7.414068587570985,
+    "nutrients_saturation_calcite": 1.1789249498733851
+   },
+   {
+    "event": "8/20 13:45",
+    "site": "SC",
+    "alkalinity": 2108.1,
+    "dic": 2007.18,
+    "salinity": 29.26,
+    "temperature": 26.717,
+    "pH_total": 7.675488581847783,
+    "pCO2": 1031.894499407367,
+    "carbonate": 89.39841021423588,
+    "saturation_calcite": 2.2623136964340227,
+    "saturation_aragonite": 1.476797724834693,
+    "revelle_factor": 14.930624046935627,
+    "psi": 0.8113798441952145,
+    "pH_nbs_minus_total": 0.14553270818733033,
+    "nutrients_pH_total": 7.668375901357898,
+    "nutrients_saturation_calcite": 2.2266473223922105
+   },
+   {
+    "event": "8/20 13:45",
+    "site": "SR1",
+    "alkalinity": 2072,
+    "dic": 1963.6,
+    "salinity": 28.42,
+    "temperature": 27.883,
+    "pH_total": 7.694548313097881,
+    "pCO2": 974.0036028372085,
+    "carbonate": 93.26354815749515,
+    "saturation_calcite": 2.3844185602025356,
+    "saturation_aragonite": 1.557265244607873,
+    "revelle_factor": 14.535049533500795,
+    "psi": 0.8012097625995291,
+    "pH_nbs_minus_total": 0.1484004768047491,
+    "nutrients_pH_total": 7.687406568138357,
+    "nutrients_saturation_calcite": 2.346820461066948
+   },
+   {
+    "event": "8/20 13:45",
+    "site": "SR2",
+    "alkalinity": 2075,
+    "dic": 1982.19,
+    "salinity": 29.03,
+    "temperature": 26.787,
+    "pH_total": 7.6558531412356485,
+    "pCO2": 1069.2617844036365,
+    "carbonate": 84.27447653741663,
+    "saturation_calcite": 2.1369741466908354,
+    "saturation_aragonite": 1.394131691250466,
+    "revelle_factor": 15.183394721725248,
+    "psi": 0.8183505007758574,
+    "pH_nbs_minus_total": 0.14584337132309155,
+    "nutrients_pH_total": 7.648555099141545,
+    "nutrients_saturation_calcite": 2.1023166635180224
+   },
+   {
+    "event": "9/10 06:15",
+    "site": "SC",
+    "alkalinity": 1998.7,
+    "dic": 2028.56,
+    "salinity": 27.27,
+    "temperature": 22.218,
+    "pH_total": 7.308694142127044,
+    "pCO2": 2403.091603388207,
+    "carbonate": 31.732536888288255,
+    "saturation_calcite": 0.8053109376955199,
+    "saturation_aragonite": 0.515110975973346,
+    "revelle_factor": 17.036987738708113,
+    "psi": 0.9247576877191606,
+    "pH_nbs_minus_total": 0.1387759728430975,
+    "nutrients_pH_total": 7.301215258694406,
+    "nutrients_saturation_calcite": 0.7912569487565244
+   },
+   {
+    "event": "9/10 06:15",
+    "site": "SR1",
+    "alkalinity": 1986.2,
+    "dic": 1982.92,
+    "salinity": 27.94,
+    "temperature": 21.704,
+    "pH_total": 7.428479816732975,
+    "pCO2": 1778.7153841567597,
+    "carbonate": 40.890558004587994,
+    "saturation_calcite": 1.0315551786150108,
+    "saturation_aragonite": 0.660668570488489,
+    "revelle_factor": 17.795719735050042,
+    "psi": 0.9030273330927421,
+    "pH_nbs_minus_total": 0.13719740962950322,
+    "nutrients_pH_total": 7.420371868347443,
+    "nutrients_saturation_calcite": 1.0123136913779658
+   },
+   {
+    "event": "9/10 06:15",
+    "site": "SR2",
+    "alkalinity": 1972.7,
+    "dic": 1981.97,
+    "salinity": 28,
+    "temperature": 21.849,
+    "pH_total": 7.379281014919379,
+    "pCO2": 1989.8221535527687,
+    "carbonate": 36.691966547175774,
+    "saturation_calcite": 0.925561812948813,
+    "saturation_aragonite": 0.5931474087562543,
+    "revelle_factor": 17.550398492021152,
+    "psi": 0.9118452031705193,
+    "pH_nbs_minus_total": 0.13740537668609765,
+    "nutrients_pH_total": 7.371330961167771,
+    "nutrients_saturation_calcite": 0.9085407482661119
+   }
+  ]
+ },
+ "E2": {
+  "set": "co2sys_m10_lee",
+  "mean_dpH": -0.007140481623663615,
+  "mean_dOmegaCalcite": -0.030602209485065843
+ },
+ "E3": {
+  "set": "co2sys_m10_lee",
+  "afterCalcification": {
+   "pH_total": 7.720760412989118,
+   "pCO2": 894.8602775184684,
+   "saturation_calcite": 2.296541312404214
+  },
+  "afterRespiration": {
+   "pH_total": 7.583176030623036,
+   "pCO2": 1264.4395919344186,
+   "saturation_calcite": 1.7089171776208647
+  }
+ },
+ "E5": {
+  "set": "seacarb_default",
+  "states": [
+   {
+    "pH_total": 8.04909309587171,
+    "pCO2": 397.31679030863273,
+    "bicarbonate": 1906.5564295704244,
+    "carbonate": 158.61413634833633
+   },
+   {
+    "pH_total": 7.832920963758976,
+    "pCO2": 638.3235143682559,
+    "bicarbonate": 1862.00763103414,
+    "carbonate": 94.16761071319272
+   },
+   {
+    "pH_total": 8.013139402463233,
+    "pCO2": 398.2939535928709,
+    "bicarbonate": 1759.3926187211703,
+    "carbonate": 134.7414755989475
+   },
+   {
+    "pH_total": 8.20199983394026,
+    "pCO2": 284.2877669639675,
+    "bicarbonate": 1939.8924632812782,
+    "carbonate": 229.49679284097112
+   },
+   {
+    "pH_total": 8.081294499273168,
+    "pCO2": 396.9476958966321,
+    "bicarbonate": 2051.386222070619,
+    "carbonate": 183.79811991143904
+   }
+  ],
+  "dicOpen397": [
+   1908.4679225997768,
+   2250.026211899283
+  ],
+  "initialPCO2": 397.31679030863273,
+  "psiFiniteAtInitialPCO2": 0.7140159654003264,
+  "psiFiniteAt397": 0.7153207740022322,
+  "psiInstantaneous": 0.7078297268240556
+ },
+ "E6": {
+  "set": "seacarb_default",
+  "fractionHCO3_pH81": 0.9087124052737429,
+  "fractionCO3_pH81": 0.08500130393563253,
+  "fractionCO2_pH81": 0.0062862907906246395,
+  "hco3Share280": 0.8949761746211407,
+  "hco3Share420": 0.919550402296301,
+  "co2Rise": 0.5000000000000102,
+  "hco3Rise": 0.06678385549378163,
+  "anthropogenicHCO3Share": 0.06260298667799902
+ },
+ "E7": {
+  "set": "seacarb_default",
+  "inflow": {
+   "pH_total": 8.10256355542845,
+   "bicarbonate": 1917.6601558456016,
+   "carbonate": 164.13065453566654,
+   "pCO2": 347.3243864088798,
+   "fCO2": 346.0300832349381,
+   "saturation_calcite": 3.9088689666958074,
+   "saturation_aragonite": 2.497762159134031
+  },
+  "outflow": {
+   "pH_total": 10.907513097397407,
+   "bicarbonate": 3.7679327713141566,
+   "carbonate": 205.81202415872116,
+   "pCO2": 0.0010693435045146262,
+   "fCO2": 0.0010653585994918678,
+   "saturation_calcite": 4.901535526576799,
+   "saturation_aragonite": 3.1320747930528876
+  }
+ },
+ "E9": {
+  "set": "seacarb_default",
+  "dfAtPeak": 0.6947122497017879,
+  "peakCarbonate": 818.7821195765015,
+  "peakOmegaCalcite": 19.499782211631363,
+  "peakOmegaAragonite": 12.460335338572136,
+  "atDF9_9": {
+   "pH_total": 8.39558207371154,
+   "carbonate": 275.7499412641767,
+   "bicarbonate": 1640.8876777791977,
+   "pCO2": 151.36447809035067
+  },
+  "dfPH9": 1.9403837817413325,
+  "dfPCO2_100": 5.976186326200144,
+  "dfDIC500": 0.1819925052325431,
+  "dfDIC1300": 1.3702530850235375,
+  "dfCO3Within10pct": 71.26361173723754
+ },
+ "E10": {
+  "set": "seacarb_default",
+  "naturalPCO2": 347.3243864088798,
+  "oaeDeltaTA": 1610.2008678737811,
+  "oaeReleaseHCO3Ratio": 0.3483253174433035,
+  "oaeReleaseCO3Ratio": 8.698041714498995,
+  "oaeEqDICRatio": 1.6372830878824747,
+  "oaeEqHCO3Ratio": 1.570864659373552,
+  "oaeEqCO3Ratio": 2.467615778068782,
+  "oaeEqPH": 8.298702324670066,
+  "oaeUptake": 1335.605149922333,
+  "oaeUptakePerTA": 0.8294649298543462,
+  "doccsRemoved": 957.8299951103336,
+  "doccsRemovedFraction": 0.45702792998803954,
+  "doccsDICRatio": 0.5429720700119605,
+  "doccsHCO3Ratio": 0.1891309186497637,
+  "doccsCO3Ratio": 4.722793714771901,
+  "doccsEqDICRatio": 0.9999999999999998
+ },
+ "E11": {
+  "lueker": {
+   "V2": {
+    "pCO2": 280.34468991814765,
+    "xCO2": 285.04679168179405,
+    "pH_total": 8.173416427420175,
+    "carbonate": 198.40105169296,
+    "saturation_calcite": 4.728987433735494
+   },
+   "V3": {
+    "pCO2": 199.9319357012968,
+    "xCO2": 202.6800514087245,
+    "pH_total": 8.30241178662957,
+    "carbonate": 238.84913093642044,
+    "saturation_calcite": 5.6524104104750075
+   },
+   "V3overV2Omega": 1.1952686467618903,
+   "V4": {
+    "omegaPCO2Reading": 1.074358791143066,
+    "omegaXCO2Reading": 1.0928164588741835
+   },
+   "V5": {
+    "omegaPCO2Reading": 4.446188805911435,
+    "omegaXCO2Reading": 4.517344916477735
+   },
+   "V6": {
+    "omegaPCO2Reading": 6.043283474965406,
+    "omegaXCO2Reading": 5.943594109166224
+   },
+   "V7": {
+    "omegaPCO2Reading": 4.53055458472818,
+    "omegaXCO2Reading": 4.434241472496183
+   },
+   "V8": {
+    "alkalinity": 2300.6567411289457,
+    "dCO2perCaCO3": 0.030088284740667604,
+    "psi": 0.6311319016983448,
+    "dCO2perCaCO3NoBorate": 0.042947207384152364
+   }
+  },
+  "millero2010": {
+   "V2": {
+    "pCO2": 283.7664717664489,
+    "xCO2": 288.5259656157752,
+    "pH_total": 8.174148852768067,
+    "carbonate": 198.4014151998718,
+    "saturation_calcite": 4.728996098102961
+   },
+   "V3": {
+    "pCO2": 203.1294214136658,
+    "xCO2": 205.92148738186404,
+    "pH_total": 8.301329478649594,
+    "carbonate": 239.1950420653667,
+    "saturation_calcite": 5.660596463565045
+   },
+   "V3overV2Omega": 1.1969974908280843,
+   "V4": {
+    "omegaPCO2Reading": 1.0871189166677204,
+    "omegaXCO2Reading": 1.105787333824427
+   },
+   "V5": {
+    "omegaPCO2Reading": 4.49697529101027,
+    "omegaXCO2Reading": 4.568880621598694
+   },
+   "V6": {
+    "omegaPCO2Reading": 5.950317853134178,
+    "omegaXCO2Reading": 5.852162038411966
+   },
+   "V7": {
+    "omegaPCO2Reading": 4.447156402703884,
+    "omegaXCO2Reading": 4.352616216570676
+   },
+   "V8": {
+    "alkalinity": 2300.2019866992878,
+    "dCO2perCaCO3": 0.030525091215340083,
+    "psi": 0.6314531210083936,
+    "dCO2perCaCO3NoBorate": 0.043575565682273165
+   }
+  },
+  "mojicaPrieto2002": {
+   "V2": {
+    "pCO2": 286.56729590382616,
+    "xCO2": 291.37376678032524,
+    "pH_total": 8.163382073513754,
+    "carbonate": 200.3655958489788,
+    "saturation_calcite": 4.775813317709177
+   },
+   "V3": {
+    "pCO2": 204.9695863162113,
+    "xCO2": 207.786945822709,
+    "pH_total": 8.291112464893185,
+    "carbonate": 241.29274299886637,
+    "saturation_calcite": 5.71023895775412
+   },
+   "V3overV2Omega": 1.1956579074353688,
+   "V4": {
+    "omegaPCO2Reading": 1.1103340780853197,
+    "omegaXCO2Reading": 1.1293854230350588
+   },
+   "V5": {
+    "omegaPCO2Reading": 4.589260266607923,
+    "omegaXCO2Reading": 4.6625234895328385
+   },
+   "V6": {
+    "omegaPCO2Reading": 6.252973170586777,
+    "omegaXCO2Reading": 6.149824785719944
+   },
+   "V7": {
+    "omegaPCO2Reading": 4.658372939838295,
+    "omegaXCO2Reading": 4.5593425921441035
+   },
+   "V8": {
+    "alkalinity": 2307.1951040070685,
+    "dCO2perCaCO3": 0.029322657281449338,
+    "psi": 0.6242106560357705,
+    "dCO2perCaCO3NoBorate": 0.04158210759421799
+   }
+  },
+  "sets": {
+   "lueker": "co2sys_default",
+   "millero2010": "co2sys_m10_uppstrom",
+   "mojicaPrieto2002": "co2sys_mp2002"
+  }
+ },
+ "E13": {
+  "pernetInitial": {
+   "set": "seacarb_default",
+   "beta_isocapnic": 0.8539148634120278,
+   "isocapnic_quotient": 1.1710769338341915,
+   "psi": 0.7078297268240556,
+   "revelle_factor": 11.486814012184665,
+   "aqueous_CO2": 14.82943408123911,
+   "dic": 2080.0,
+   "gamma_dic_mmol": 0.18107718970583445,
+   "beta_dic_mmol": 0.2120553201080208,
+   "omega_dic_mmol": -0.2558202669988238,
+   "gamma_alk_mmol": -0.21205532010802064,
+   "beta_alk_mmol": -0.22671412350508116,
+   "omega_alk_mmol": 0.24355007288844407
+  },
+  "l4": {
+   "set": "seacarb_default",
+   "beta_isocapnic": 0.8509761268513557,
+   "isocapnic_quotient": 1.1751210973450434,
+   "psi": 0.7019522537027114,
+   "revelle_factor": 11.355889784813499,
+   "aqueous_CO2": 13.989189618732016,
+   "dic": 2095.78,
+   "gamma_dic_mmol": 0.1845544505726655,
+   "beta_dic_mmol": 0.21687382847686232,
+   "omega_dic_mmol": -0.2629159598806952,
+   "gamma_alk_mmol": -0.21687382847686137,
+   "beta_alk_mmol": -0.23241064737467504,
+   "omega_alk_mmol": 0.2503453636284509
+  },
+  "scMean420": {
+   "set": "co2sys_m10_lee",
+   "beta_isocapnic": 0.8378331426927338,
+   "isocapnic_quotient": 1.1935550756396123,
+   "psi": 0.6756662853854676,
+   "revelle_factor": 10.673755828251771,
+   "aqueous_CO2": 12.182912081525444,
+   "dic": 1870.3665106983633,
+   "gamma_dic_mmol": 0.1752304006943642,
+   "beta_dic_mmol": 0.20914713415512143,
+   "omega_dic_mmol": -0.25934459730278725,
+   "gamma_alk_mmol": -0.20914713415512082,
+   "beta_alk_mmol": -0.22624148337218986,
+   "omega_alk_mmol": 0.24637892071994516
+  },
+  "zeebeFig1": {
+   "set": "seacarb_default",
+   "beta_isocapnic": 0.8184214944487802,
+   "isocapnic_quotient": 1.2218642921561045,
+   "psi": 0.6368429888975604,
+   "revelle_factor": 9.860970526248412,
+   "aqueous_CO2": 10.252697359562331,
+   "dic": 2049.9999999999995,
+   "gamma_dic_mmol": 0.20789028773011842,
+   "beta_dic_mmol": 0.2540137192634901,
+   "omega_dic_mmol": -0.3264388418407456,
+   "gamma_alk_mmol": -0.2540137192634907,
+   "beta_alk_mmol": -0.2788956739813994,
+   "omega_alk_mmol": 0.3091816081240891
+  },
+  "sc0910": {
+   "set": "co2sys_m10_lee",
+   "beta_isocapnic": 0.9623788438595803,
+   "isocapnic_quotient": 1.0390918362144597,
+   "psi": 0.9247576877191606,
+   "revelle_factor": 17.036987738708113,
+   "aqueous_CO2": 76.15498495158658,
+   "dic": 2028.56,
+   "gamma_dic_mmol": 0.11906799670877867,
+   "beta_dic_mmol": 0.12372258333450203,
+   "omega_dic_mmol": -0.1287558873962434,
+   "gamma_alk_mmol": -0.12372258333450187,
+   "beta_alk_mmol": -0.12101324270250972,
+   "omega_alk_mmol": 0.11842002031707861
+  }
+ },
+ "E15": {
+  "set": "co2sys_m10_lee",
+  "vectors": {
+   "a": [
+    -0.11730183852351761,
+    -0.09310083527232305,
+    -0.06148784664485518
+   ],
+   "b": [
+    -0.059657377477097207,
+    -0.043386927629068595,
+    -0.027176831493470388
+   ],
+   "c": [
+    -0.08980053292676526,
+    -0.06865581752263505,
+    -0.044506033931513755
+   ],
+   "d": [
+    -0.06613476382731331,
+    -0.04891085369914183,
+    -0.031096456465553146
+   ]
+  },
+  "pco2Runs": {
+   "400": {
+    "pH_total": 8.033408605256007,
+    "saturation_calcite": 4.283479961644183
+   },
+   "750": {
+    "pH_total": 7.798125081422674,
+    "saturation_calcite": 2.717884294103315
+   },
+   "2000": {
+    "pH_total": 7.4059661471497185,
+    "saturation_calcite": 1.1909179130877992
+   },
+   "2400": {
+    "pH_total": 7.330616959377435,
+    "saturation_calcite": 1.0101007607987496
+   }
+  },
+  "pHRuns": {
+   "7.1": 0.6056203638136368,
+   "7.2": 0.7569324190717543
+  },
+  "nbs75ToTotal": 7.357581839899329,
+  "total75ToNBS": 7.642418160100671,
+  "v11": {
+   "pH_total": 7.164995644735579,
+   "pH_nbs": 7.300699690770234
+  },
+  "v12": {
+   "pH_total": 7.2896172693475485,
+   "pH_nbs": 7.429413921012907,
+   "saturation_aragonite": 0.690163702289022
+  }
+ },
+ "E24": {
+  "set": "seacarb_default",
+  "states": {
+   "400": {
+    "dic": 1867.6749735121593,
+    "revelle_factor": 10.607078995790085,
+    "aqueous_CO2": 11.679399767066355,
+    "B": 15.07595985132998
+   },
+   "1000": {
+    "dic": 2006.629429237677,
+    "revelle_factor": 15.449455070908831,
+    "aqueous_CO2": 29.198499417665236,
+    "B": 4.448293957028871
+   },
+   "2000": {
+    "dic": 2090.9866342394043,
+    "revelle_factor": 17.57683999985507,
+    "aqueous_CO2": 58.396998835330905,
+    "B": 2.0371355567509997
+   }
+  },
+  "scMean420": {
+   "set": "co2sys_m10_lee",
+   "revelle_factor": 10.673755828251771,
+   "aqueous_CO2": 12.182912081525444,
+   "B": 14.38329354441367
+  },
+  "l4": {
+   "set": "seacarb_default",
+   "revelle_factor": 11.355889784813499,
+   "aqueous_CO2": 13.989189618732016,
+   "B": 13.192647723177663
+  }
+ },
+ "E25": {
+  "set": "co2sys_m10_lee",
+  "dic0": 1870.3665106983633,
+  "cases": {
+   "calcification": {
+    "pCO2": 519.0524339936142,
+    "uptake": -33.96075953908098
+   },
+   "plusNitrate": {
+    "pCO2": 384.45720526845207,
+    "uptake": 14.943008878193723
+   },
+   "plusAmmonium": {
+    "pCO2": 378.7997083772407,
+    "uptake": 17.34359898391972
+   }
+  }
+ },
+ "E26": {
+  "set": "seacarb_default",
+  "pH_total": 8.038090000110804,
+  "pH_nbs": 8.182394213508843,
+  "pCO2": 518.8925284593652,
+  "saturation_calcite": 5.88459479430613
+ }
+}

@@ -1,0 +1,2546 @@
+{
+  "generatedBy": "tests/engine.seacarb.test.ts",
+  "generatedAt": "2026-12-03T00:02:51.320Z",
+  "reference": "seacarb 3.4.3 (R) via validation/seacarb_reference.R: harmonized and stock seacarb",
+  "tolerances": {
+    "constants": "relative ≤ 1e-12 vs harmonized seacarb (constants and salt totals)",
+    "pH": "absolute ≤ 1e-12 vs harmonized seacarb (carb() pH and pHconv())",
+    "state": "relative ≤ 1e-11 vs harmonized seacarb (CO2*, fCO2, pCO2, HCO3, CO3, DIC, TA, Ω)",
+    "buffers": "relative ≤ 1e-11 vs harmonized seacarb (buffesm(), buffer(), psi())",
+    "uncertainty": "|Δ| ≤ 1e-7 × total uncertainty + 1e-6 × |component| vs harmonized seacarb (errors())",
+    "conversion": "relative ≤ 1e-12 vs harmonized seacarb (x2pCO2() with the Weiss & Price 1980 vapour pressure)",
+    "stockSeacarb": "|engine − stock seacarb| ≤ |stock − harmonized seacarb| (the documented causes in that row, as seacarb computes them) + the numerical tolerance, per row and quantity"
+  },
+  "kindLabels": {
+    "constant": "Equilibrium constants and salt totals",
+    "pH": "pH",
+    "state": "CO₂*, fCO₂, pCO₂, HCO₃⁻, CO₃²⁻, DIC, TA, Ω",
+    "buffer": "Buffer factors, Revelle factor, ΦD, βD, ΦH, ψ",
+    "uncertainty": "Uncertainty components and totals",
+    "conversion": "xCO₂ → pCO₂"
+  },
+  "summary": {
+    "comparisons": 105891,
+    "failures": 0,
+    "allWithinTolerance": true,
+    "solveErrors": 0
+  },
+  "tests": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "failedNames": []
+  },
+  "constants": {
+    "fixtureRows": 2295,
+    "quantities": {
+      "K0": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 8.049116928532385e-16,
+        "maxRel": 1.0804633251791239e-14,
+        "maxError": 1.0804633251791239e-14,
+        "maxRatio": 0.010804633251791238,
+        "worst": {
+          "ref": 0.06101039299616232,
+          "got": 0.06101039299616298,
+          "abs": 6.591949208711867e-16,
+          "rel": 1.0804633251791239e-14,
+          "context": "id 453 m10/dg/d/u74/T T=0.00 S=40.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 1.0876394651225168e-14,
+          "worstContext": "id 1323 mp2/dg/d/u74/F T=0.00 S=5.00 P=500.0 bar",
+          "causeMax": 5.651197854914773e-16,
+          "unexplainedRatio": 0.010804633251791238,
+          "failures": 0
+        }
+      },
+      "K1": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 1.444191175068582e-19,
+        "maxRel": 6.548563561457351e-14,
+        "maxError": 6.548563561457351e-14,
+        "maxRatio": 0.06548563561457352,
+        "worst": {
+          "ref": 0.000001413109128728352,
+          "got": 0.0000014131091287284445,
+          "abs": 9.253834948753231e-20,
+          "rel": 6.548563561457351e-14,
+          "context": "id 403 m06/dg/d/u74/T T=25.00 S=35.00 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.11838408580768718,
+          "worstContext": "id 1633 m10/dg/d/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.118384085807687,
+          "unexplainedRatio": 0.06525604451703633,
+          "failures": 0
+        }
+      },
+      "K2": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 4.290999427618831e-23,
+        "maxRel": 6.580352768492656e-14,
+        "maxError": 6.580352768492656e-14,
+        "maxRatio": 0.06580352768492656,
+        "worst": {
+          "ref": 3.8182772246804136e-10,
+          "got": 3.818277224680665e-10,
+          "abs": 2.5125611106298216e-23,
+          "rel": 6.580352768492656e-14,
+          "context": "id 1543 m10/dg/d/u74/F T=0.00 S=35.00 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.2611251940064052,
+          "worstContext": "id 1633 m10/dg/d/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.261125194006405,
+          "unexplainedRatio": 0.06580352768492656,
+          "failures": 0
+        }
+      },
+      "Kb": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 6.6505321249263425e-22,
+        "maxRel": 1.142041190570019e-13,
+        "maxError": 1.142041190570019e-13,
+        "maxRatio": 0.11420411905700191,
+        "worst": {
+          "ref": 2.9189296289084423e-9,
+          "got": 2.918929628908109e-9,
+          "abs": 3.3335378685887015e-22,
+          "rel": 1.142041190570019e-13,
+          "context": "id 18 l/dg/d/u74/T T=15.00 S=25.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.013189200125188049,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.013189200125188049,
+          "unexplainedRatio": 0.1141681990195224,
+          "failures": 0
+        }
+      },
+      "Kw": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 9.087677628146056e-28,
+        "maxRel": 7.382697543561697e-15,
+        "maxError": 7.382697543561697e-15,
+        "maxRatio": 0.007382697543561698,
+        "worst": {
+          "ref": 4.48781191749842e-15,
+          "got": 4.487811917498387e-15,
+          "abs": 3.3132158019282496e-29,
+          "rel": 7.382697543561697e-15,
+          "context": "id 1643 w14/dg/d/u74/SWS T=0.00 S=25.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.012878856365057884,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.012878856365054172,
+          "unexplainedRatio": 0.0073458991729284506,
+          "failures": 0
+        }
+      },
+      "Ks": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 4.440892098500626e-16,
+        "maxRel": 1.1825445622875572e-15,
+        "maxError": 1.1825445622875572e-15,
+        "maxRatio": 0.001182544562287557,
+        "worst": {
+          "ref": 0.28165273259829654,
+          "got": 0.2816527325982962,
+          "abs": 3.3306690738754696e-16,
+          "rel": 1.1825445622875572e-15,
+          "context": "id 1646 w14/dg/d/u74/SWS T=0.00 S=33.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.04014778137652174,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.040147781376521724,
+          "unexplainedRatio": 0.001066655083031508,
+          "failures": 0
+        }
+      },
+      "Kf_free": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 2.6020852139652106e-18,
+        "maxRel": 8.19825641157896e-16,
+        "maxError": 8.19825641157896e-16,
+        "maxRatio": 0.0008198256411578961,
+        "worst": {
+          "ref": 0.0031739495367455292,
+          "got": 0.0031739495367455266,
+          "abs": 2.6020852139652106e-18,
+          "rel": 8.19825641157896e-16,
+          "context": "id 1859 sb21/dg/d/u74/SWS T=15.00 S=40.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 2.3659111521881563e-7,
+          "worstContext": "id 1302 mp2/dg/d/u74/SWS T=35.00 S=5.00 P=500.0 bar",
+          "causeMax": 2.3659111530878933e-7,
+          "unexplainedRatio": 0.0006199304167392187,
+          "failures": 0
+        }
+      },
+      "K1p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 1.734723475976807e-17,
+        "maxRel": 7.584729055803711e-16,
+        "maxError": 7.584729055803711e-16,
+        "maxRatio": 0.0007584729055803712,
+        "worst": {
+          "ref": 0.022871264922105883,
+          "got": 0.022871264922105866,
+          "abs": 1.734723475976807e-17,
+          "rel": 7.584729055803711e-16,
+          "context": "id 322 mp2/dg/d/u74/T T=35.00 S=33.00 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.012878856365054134,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.012878856365054134,
+          "unexplainedRatio": 0.0007584729055803712,
+          "failures": 0
+        }
+      },
+      "K2p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 8.470329472543003e-22,
+        "maxRel": 7.116632717013785e-16,
+        "maxError": 7.116632717013785e-16,
+        "maxRatio": 0.0007116632717013786,
+        "worst": {
+          "ref": 0.0000011902159081910923,
+          "got": 0.0000011902159081910914,
+          "abs": 8.470329472543003e-22,
+          "rel": 7.116632717013785e-16,
+          "context": "id 840 l/dg/d/u74/F T=15.00 S=33.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.01287885636505451,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.01287885636505451,
+          "unexplainedRatio": 0.0006491955447706366,
+          "failures": 0
+        }
+      },
+      "K3p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 2.481541837659083e-24,
+        "maxRel": 7.863194657695951e-16,
+        "maxError": 7.863194657695951e-16,
+        "maxRatio": 0.000786319465769595,
+        "worst": {
+          "ref": 1.0519650708932159e-9,
+          "got": 1.0519650708932167e-9,
+          "abs": 8.271806125530277e-25,
+          "rel": 7.863194657695951e-16,
+          "context": "id 174 cw/dg/d/u74/T T=8.00 S=25.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.012878856365054061,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.012878856365054184,
+          "unexplainedRatio": 0.000786319465769595,
+          "failures": 0
+        }
+      },
+      "Ksi": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 2.419503291717606e-23,
+        "maxRel": 2.4198969639352948e-14,
+        "maxError": 2.4198969639352948e-14,
+        "maxRatio": 0.024198969639352946,
+        "worst": {
+          "ref": 9.827460823879704e-10,
+          "got": 9.827460823879466e-10,
+          "abs": 2.3781442610899546e-23,
+          "rel": 2.4198969639352948e-14,
+          "context": "id 2229 l/dg/d/l10/T T=35.00 S=35.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.012878856365060863,
+          "worstContext": "id 2173 l/dg/k/u74/F T=35.00 S=40.00 P=0.0 bar",
+          "causeMax": 0.012878856365054538,
+          "unexplainedRatio": 0.024083588693909787,
+          "failures": 0
+        }
+      },
+      "Kn": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 1.2407709188295415e-24,
+        "maxRel": 7.954308744771571e-16,
+        "maxError": 7.954308744771571e-16,
+        "maxRatio": 0.0007954308744771572,
+        "worst": {
+          "ref": 1.2998939302814024e-9,
+          "got": 1.2998939302814034e-9,
+          "abs": 1.0339757656912846e-24,
+          "rel": 7.954308744771571e-16,
+          "context": "id 413 m06/dg/d/u74/T T=35.00 S=5.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.07603278837923573,
+          "worstContext": "id 1890 sb21/dg/d/u74/SWS T=35.00 S=40.00 P=500.0 bar",
+          "causeMax": 0.07603278837923595,
+          "unexplainedRatio": 0.0007954308744771572,
+          "failures": 0
+        }
+      },
+      "Khs": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 2.3399285167900047e-20,
+        "maxRel": 4.3062411076396076e-14,
+        "maxError": 4.3062411076396076e-14,
+        "maxRatio": 0.04306241107639608,
+        "worst": {
+          "ref": 4.1921455945257984e-7,
+          "got": 4.192145594525979e-7,
+          "abs": 1.8052389688357276e-20,
+          "rel": 4.3062411076396076e-14,
+          "context": "id 535 m10/dg/d/u74/T T=35.00 S=40.00 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.10768083125270932,
+          "worstContext": "id 435 m10/dg/d/u74/T T=0.00 S=5.00 P=500.0 bar",
+          "causeMax": 0.10768083125271255,
+          "unexplainedRatio": 0.04282504435806647,
+          "failures": 0
+        }
+      },
+      "Kspa": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 3.3881317890172014e-21,
+        "maxRel": 2.4198205421998682e-15,
+        "maxError": 2.4198205421998682e-15,
+        "maxRatio": 0.0024198205421998684,
+        "worst": {
+          "ref": 7.438340908037135e-7,
+          "got": 7.438340908037117e-7,
+          "abs": 1.7999450129153882e-21,
+          "rel": 2.4198205421998682e-15,
+          "context": "id 2243 l/dg/d/k18/T T=8.00 S=35.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000001068725092098113,
+          "worstContext": "id 1761 w14/dg/d/u74/F T=0.00 S=40.00 P=500.0 bar",
+          "causeMax": 0.000001068725091892664,
+          "unexplainedRatio": 0.00217775822829374,
+          "failures": 0
+        }
+      },
+      "Kspc": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 2.752857078576476e-21,
+        "maxRel": 2.3956438961939813e-15,
+        "maxError": 2.3956438961939813e-15,
+        "maxRatio": 0.0023956438961939813,
+        "worst": {
+          "ref": 2.8727736653076947e-7,
+          "got": 2.8727736653077016e-7,
+          "abs": 6.88214269644119e-22,
+          "rel": 2.3956438961939813e-15,
+          "context": "id 2282 l/dg/d/k18/T T=35.00 S=25.00 P=50.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000001138284182068373,
+          "worstContext": "id 1749 w14/dg/d/u74/F T=0.00 S=25.00 P=500.0 bar",
+          "causeMax": 0.0000011382841800188939,
+          "unexplainedRatio": 0.0023956438961939813,
+          "failures": 0
+        }
+      },
+      "TB": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 5.421010862427522e-20,
+        "maxRel": 1.329070035899657e-16,
+        "maxError": 1.329070035899657e-16,
+        "maxRatio": 0.0001329070035899657,
+        "worst": {
+          "ref": 0.00040788000000000006,
+          "got": 0.00040788,
+          "abs": 5.421010862427522e-20,
+          "rel": 1.329070035899657e-16,
+          "context": "id 2226 l/dg/d/l10/T T=35.00 S=33.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.04428406922910943,
+          "worstContext": "id 2295 l/dg/d/k18/T T=35.00 S=40.00 P=500.0 bar",
+          "causeMax": 0.04428406922910931,
+          "unexplainedRatio": 0.00012735392532690077,
+          "failures": 0
+        }
+      },
+      "FT": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 6.776263578034403e-21,
+        "maxRel": 1.3884599227052488e-16,
+        "maxError": 1.3884599227052488e-16,
+        "maxRatio": 0.00013884599227052488,
+        "worst": {
+          "ref": 0.00004880417120597662,
+          "got": 0.000048804171205976624,
+          "abs": 6.776263578034403e-21,
+          "rel": 1.3884599227052488e-16,
+          "context": "id 2283 l/dg/d/k18/T T=35.00 S=25.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000021054847878778508,
+          "worstContext": "id 2292 l/dg/d/k18/T T=35.00 S=38.00 P=500.0 bar",
+          "causeMax": 0.000021054847878778508,
+          "unexplainedRatio": 0.00013884599227052488,
+          "failures": 0
+        }
+      },
+      "ST": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 6.938893903907228e-18,
+        "maxRel": 2.1503236455829219e-16,
+        "maxError": 2.1503236455829219e-16,
+        "maxRatio": 0.0002150323645582922,
+        "worst": {
+          "ref": 0.03226906758041157,
+          "got": 0.032269067580411565,
+          "abs": 6.938893903907228e-18,
+          "rel": 2.1503236455829219e-16,
+          "context": "id 2295 l/dg/d/k18/T T=35.00 S=40.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 2.1503236455829219e-16,
+          "worstContext": "id 2295 l/dg/d/k18/T T=35.00 S=40.00 P=500.0 bar",
+          "causeMax": 0,
+          "unexplainedRatio": 0.0002150323645582922,
+          "failures": 0
+        }
+      },
+      "Ca": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2295,
+        "maxAbs": 3.469446951953614e-18,
+        "maxRel": 3.107123912978501e-16,
+        "maxError": 3.107123912978501e-16,
+        "maxRatio": 0.0003107123912978502,
+        "worst": {
+          "ref": 0.011166104246636848,
+          "got": 0.011166104246636844,
+          "abs": 3.469446951953614e-18,
+          "rel": 3.107123912978501e-16,
+          "context": "id 1002 r/dg/d/u74/F T=0.00 S=38.00 P=500.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0002245116870809245,
+          "worstContext": "id 1744 w14/dg/d/u74/F T=0.00 S=15.00 P=0.0 bar",
+          "causeMax": 0.00022451168708112127,
+          "unexplainedRatio": 0.0003107123912978502,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "systems": {
+    "fixtureRows": 1164,
+    "quantities": {
+      "pH": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 1164,
+        "maxAbs": 7.993605777301127e-14,
+        "maxRel": 1.0297119684584281e-14,
+        "maxError": 7.993605777301127e-14,
+        "maxRatio": 0.07993605777301127,
+        "worst": {
+          "ref": 7.762953157928501,
+          "got": 7.762953157928581,
+          "abs": 7.993605777301127e-14,
+          "rel": 1.0297119684584281e-14,
+          "context": "id 601 flag 15 p18/pf/d/u74/SWS T=24.94 S=38.78 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.036335901757882816,
+          "worstContext": "id 502 flag 25 m10/pf/d/u74/F T=25.93 S=38.84 P=0.0 bar",
+          "causeMax": 0.036335901757882816,
+          "unexplainedRatio": 0.028421709430404007,
+          "failures": 0
+        }
+      },
+      "CO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 8.924416761146858e-12,
+        "maxRel": 1.297897912547323e-13,
+        "maxError": 1.297897912547323e-13,
+        "maxRatio": 0.01297897912547323,
+        "worst": {
+          "ref": 7.986022673815295,
+          "got": 7.986022673814259,
+          "abs": 1.0365042157900461e-12,
+          "rel": 1.297897912547323e-13,
+          "context": "id 601 flag 15 p18/pf/d/u74/SWS T=24.94 S=38.78 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.08067336287351752,
+          "worstContext": "id 490 flag 9 m10/pf/d/u74/F T=23.32 S=37.63 P=0.0 bar",
+          "causeMax": 0.0806733628734874,
+          "unexplainedRatio": 0.00814673370204994,
+          "failures": 0
+        }
+      },
+      "fCO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 3.1468516681343317e-10,
+        "maxRel": 1.3277062138992666e-13,
+        "maxError": 1.3277062138992666e-13,
+        "maxRatio": 0.013277062138992667,
+        "worst": {
+          "ref": 286.4206465238836,
+          "got": 286.42064652384556,
+          "abs": 3.802824721788056e-11,
+          "rel": 1.3277062138992666e-13,
+          "context": "id 601 flag 15 p18/pf/d/u74/SWS T=24.94 S=38.78 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.08067336287351685,
+          "worstContext": "id 490 flag 9 m10/pf/d/u74/F T=23.32 S=37.63 P=0.0 bar",
+          "causeMax": 0.08067336287348735,
+          "unexplainedRatio": 0.008152902479012255,
+          "failures": 0
+        }
+      },
+      "pCO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 3.155946615152061e-10,
+        "maxRel": 1.3294030272932078e-13,
+        "maxError": 1.3294030272932078e-13,
+        "maxRatio": 0.01329403027293208,
+        "worst": {
+          "ref": 287.337825251078,
+          "got": 287.3378252510398,
+          "abs": 3.8198777474462986e-11,
+          "rel": 1.3294030272932078e-13,
+          "context": "id 601 flag 15 p18/pf/d/u74/SWS T=24.94 S=38.78 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.08067454054672213,
+          "worstContext": "id 490 flag 9 m10/pf/d/u74/F T=23.32 S=37.63 P=0.0 bar",
+          "causeMax": 0.08067454054669239,
+          "unexplainedRatio": 0.008160707037095606,
+          "failures": 0
+        }
+      },
+      "HCO3": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 8.594724931754172e-11,
+        "maxRel": 3.9772638648791503e-14,
+        "maxError": 3.9772638648791503e-14,
+        "maxRatio": 0.00397726386487915,
+        "worst": {
+          "ref": 1003.304819493029,
+          "got": 1003.3048194930689,
+          "abs": 3.9904080040287226e-11,
+          "rel": 3.9772638648791503e-14,
+          "context": "id 1100 flag 21 w14/dg/d/l10/T T=11.94 S=8.42 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.05982935001769614,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.059829350017661376,
+          "unexplainedRatio": 0.003950428964873465,
+          "failures": 0
+        }
+      },
+      "CO3": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 1.5802470443304628e-11,
+        "maxRel": 5.409402642092139e-13,
+        "maxError": 5.409402642092139e-13,
+        "maxRatio": 0.0540940264209214,
+        "worst": {
+          "ref": 8.400041734420485,
+          "got": 8.400041734425029,
+          "abs": 4.543920795185841e-12,
+          "rel": 5.409402642092139e-13,
+          "context": "id 71 flag 25 l/pf/d/u74/F T=12.88 S=21.85 P=8.9 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.23403143531890458,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.23403143531886464,
+          "unexplainedRatio": 0.022834632858970107,
+          "failures": 0
+        }
+      },
+      "DIC": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 9.00399754755199e-11,
+        "maxRel": 3.9149796567176717e-14,
+        "maxError": 3.9149796567176717e-14,
+        "maxRatio": 0.003914979656717671,
+        "worst": {
+          "ref": 1045.4016410929523,
+          "got": 1045.4016410929933,
+          "abs": 4.092726157978177e-11,
+          "rel": 3.9149796567176717e-14,
+          "context": "id 1100 flag 21 w14/dg/d/l10/T T=11.94 S=8.42 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.06162156911907983,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.06162156911904647,
+          "unexplainedRatio": 0.003872778254971408,
+          "failures": 0
+        }
+      },
+      "ALK": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 9.640643838793039e-11,
+        "maxRel": 3.897492125232465e-14,
+        "maxError": 3.897492125232465e-14,
+        "maxRatio": 0.0038974921252324657,
+        "worst": {
+          "ref": 1079.2614482701238,
+          "got": 1079.2614482701658,
+          "abs": 4.206412995699793e-11,
+          "rel": 3.897492125232465e-14,
+          "context": "id 1100 flag 21 w14/dg/d/l10/T T=11.94 S=8.42 P=0.0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0653552876233815,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.06535528762334733,
+          "unexplainedRatio": 0.0036186311180896815,
+          "failures": 0
+        }
+      },
+      "OmegaAragonite": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 3.2951419370874646e-13,
+        "maxRel": 5.40862267573016e-13,
+        "maxError": 5.40862267573016e-13,
+        "maxRatio": 0.054086226757301605,
+        "worst": {
+          "ref": 0.12983269589620852,
+          "got": 0.12983269589627874,
+          "abs": 7.022160630754115e-14,
+          "rel": 5.40862267573016e-13,
+          "context": "id 71 flag 25 l/pf/d/u74/F T=12.88 S=21.85 P=8.9 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.2337543808394507,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.23375438083941064,
+          "unexplainedRatio": 0.02284906904702154,
+          "failures": 0
+        }
+      },
+      "OmegaCalcite": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 1164,
+        "maxAbs": 5.471179065352771e-13,
+        "maxRel": 5.42657441392792e-13,
+        "maxError": 5.42657441392792e-13,
+        "maxRatio": 0.054265744139279204,
+        "worst": {
+          "ref": 0.21256904164529525,
+          "got": 0.2125690416454106,
+          "abs": 1.1535217225855376e-13,
+          "rel": 5.42657441392792e-13,
+          "context": "id 71 flag 25 l/pf/d/u74/F T=12.88 S=21.85 P=8.9 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.23375438083945052,
+          "worstContext": "id 493 flag 21 m10/pf/d/u74/F T=27.64 S=32.70 P=0.0 bar",
+          "causeMax": 0.23375438083941072,
+          "unexplainedRatio": 0.02284517563598899,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "buffers": {
+    "fixtureRows": 216,
+    "quantities": {
+      "gammaDIC": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 8.348356728138384e-18,
+        "maxRel": 4.444682355124738e-14,
+        "maxError": 4.444682355124738e-14,
+        "maxRatio": 0.004444682355124739,
+        "worst": {
+          "ref": 0.00007988787119502438,
+          "got": 0.00007988787119502083,
+          "abs": 3.550762114890027e-18,
+          "rel": 4.444682355124738e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.028409565867125224,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.02840956586713006,
+          "unexplainedRatio": 0.003873186245713765,
+          "failures": 0
+        }
+      },
+      "betaDIC": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.100465205072787e-17,
+        "maxRel": 4.7205365897288596e-14,
+        "maxError": 4.7205365897288596e-14,
+        "maxRatio": 0.00472053658972886,
+        "worst": {
+          "ref": 0.00009244529009158282,
+          "got": 0.00009244529009157846,
+          "abs": 4.363913744254155e-18,
+          "rel": 4.7205365897288596e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.028767891162908125,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.028767891162912236,
+          "unexplainedRatio": 0.004267979081486759,
+          "failures": 0
+        }
+      },
+      "omegaDIC": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.6154612370034016e-17,
+        "maxRel": 5.099201660727823e-14,
+        "maxError": 5.099201660727823e-14,
+        "maxRatio": 0.005099201660727823,
+        "worst": {
+          "ref": -0.0001142842951670556,
+          "got": -0.00011428429516704977,
+          "abs": 5.827586677109586e-18,
+          "rel": 5.099201660727823e-14,
+          "context": "id 215 flag 25 x/pf/d/u74/T T=15.28 S=32.70 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.029391239776918265,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.029391239776921374,
+          "unexplainedRatio": 0.0049685451496017385,
+          "failures": 0
+        }
+      },
+      "gammaALK": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.100465205072787e-17,
+        "maxRel": 4.7205365897288596e-14,
+        "maxError": 4.7205365897288596e-14,
+        "maxRatio": 0.00472053658972886,
+        "worst": {
+          "ref": -0.00009244529009158282,
+          "got": -0.00009244529009157846,
+          "abs": 4.363913744254155e-18,
+          "rel": 4.7205365897288596e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.028767891162907972,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.028767891162912236,
+          "unexplainedRatio": 0.004267979081486759,
+          "failures": 0
+        }
+      },
+      "betaALK": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.2685165418080402e-17,
+        "maxRel": 4.7615065306111285e-14,
+        "maxError": 4.7615065306111285e-14,
+        "maxRatio": 0.004761506530611128,
+        "worst": {
+          "ref": -0.00010616582370968322,
+          "got": -0.00010616582370967817,
+          "abs": 5.0550926292136644e-18,
+          "rel": 4.7615065306111285e-14,
+          "context": "id 215 flag 25 x/pf/d/u74/T T=15.28 S=32.70 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.028771496097448532,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.02877149609745278,
+          "unexplainedRatio": 0.0041721071054684564,
+          "failures": 0
+        }
+      },
+      "omegaALK": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.5124620306172787e-17,
+        "maxRel": 5.245389049777314e-14,
+        "maxError": 5.245389049777314e-14,
+        "maxRatio": 0.005245389049777314,
+        "worst": {
+          "ref": 0.00010179789618689579,
+          "got": 0.00010179789618689045,
+          "abs": 5.339695699491109e-18,
+          "rel": 5.245389049777314e-14,
+          "context": "id 215 flag 25 x/pf/d/u74/T T=15.28 S=32.70 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.02877600804250609,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.02877600804250889,
+          "unexplainedRatio": 0.0041564264098297166,
+          "failures": 0
+        }
+      },
+      "R": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 7.247535904753022e-13,
+        "maxRel": 4.4414553624218696e-14,
+        "maxError": 4.4414553624218696e-14,
+        "maxRatio": 0.00444145536242187,
+        "worst": {
+          "ref": 10.63865063866841,
+          "got": 10.638650638668883,
+          "abs": 4.725109192804666e-13,
+          "rel": 4.4414553624218696e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.014960932891717654,
+          "worstContext": "id 125 flag 9 sb21/pf/d/k18/T T=20.27 S=24.95 P=488.3 bar NH4t=0.0 HSt=28.0",
+          "causeMax": 0.014960932891717335,
+          "unexplainedRatio": 0.003844677860075884,
+          "failures": 0
+        }
+      },
+      "PhiD": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 2.255546860396862e-10,
+        "maxRel": 4.801228026447685e-14,
+        "maxError": 4.801228026447685e-14,
+        "maxRatio": 0.0048012280264476855,
+        "worst": {
+          "ref": -4697.854065610143,
+          "got": -4697.854065610369,
+          "abs": 2.255546860396862e-10,
+          "rel": 4.801228026447685e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.029619995983610106,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.029619995983614207,
+          "unexplainedRatio": 0.004301641697645265,
+          "failures": 0
+        }
+      },
+      "BetaD": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 6.217248937900877e-13,
+        "maxRel": 4.4247581618112607e-14,
+        "maxError": 4.4247581618112607e-14,
+        "maxRatio": 0.0044247581618112606,
+        "worst": {
+          "ref": 10.638650638668413,
+          "got": 10.638650638668883,
+          "abs": 4.707345624410664e-13,
+          "rel": 4.4247581618112607e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.01496093289171733,
+          "worstContext": "id 125 flag 9 sb21/pf/d/k18/T T=20.27 S=24.95 P=488.3 bar NH4t=0.0 HSt=28.0",
+          "causeMax": 0.01496093289171701,
+          "unexplainedRatio": 0.0038589703428270955,
+          "failures": 0
+        }
+      },
+      "PhiH": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 2.2009771782904863e-10,
+        "maxRel": 4.68863326562417e-14,
+        "maxError": 4.68863326562417e-14,
+        "maxRatio": 0.0046886332656241704,
+        "worst": {
+          "ref": -4480.90657142872,
+          "got": -4480.90657142893,
+          "abs": 2.1009327610954642e-10,
+          "rel": 4.68863326562417e-14,
+          "context": "id 24 flag 25 l/pf/d/u74/T T=22.99 S=25.39 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.029623817651396277,
+          "worstContext": "id 136 flag 21 sb21/pf/d/k18/T T=32.60 S=26.58 P=429.1 bar NH4t=0.0 HSt=23.9",
+          "causeMax": 0.029623817651400628,
+          "unexplainedRatio": 0.004238246120527091,
+          "failures": 0
+        }
+      },
+      "psi_buffer": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 216,
+        "maxAbs": 1.2656542480726785e-14,
+        "maxRel": 2.1081012985800303e-14,
+        "maxError": 2.1081012985800303e-14,
+        "maxRatio": 0.0021081012985800307,
+        "worst": {
+          "ref": 0.6003763903210888,
+          "got": 0.6003763903211015,
+          "abs": 1.2656542480726785e-14,
+          "rel": 2.1081012985800303e-14,
+          "context": "id 213 flag 25 x/dg/d/u74/T T=10.15 S=8.89 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.006983542294263094,
+          "worstContext": "id 162 flag 24 r/pf/d/u74/SWS T=25.86 S=12.14 P=450.1 bar NH4t=8.4 HSt=23.0",
+          "causeMax": 0.006983542294262763,
+          "unexplainedRatio": 0.0010873938773026588,
+          "failures": 0
+        }
+      },
+      "psi": {
+        "kind": "buffer",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 120,
+        "maxAbs": 1.2656542480726785e-14,
+        "maxRel": 2.1081012985800303e-14,
+        "maxError": 2.1081012985800303e-14,
+        "maxRatio": 0.0021081012985800307,
+        "worst": {
+          "ref": 0.6003763903210888,
+          "got": 0.6003763903211015,
+          "abs": 1.2656542480726785e-14,
+          "rel": 2.1081012985800303e-14,
+          "context": "id 213 flag 25 x/dg/d/u74/T T=10.15 S=8.89 P=0.0 bar NH4t=0.0 HSt=0.0"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.006293248252700848,
+          "worstContext": "id 45 flag 25 l/pf/d/u74/T T=24.18 S=35.38 P=470.7 bar NH4t=0.0 HSt=0.0",
+          "causeMax": 0.006293248252701288,
+          "unexplainedRatio": 0.000736760704347728,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "errors": {
+    "fixtureRows": 36,
+    "quantities": {
+      "var1": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 2.1842163633323253e-8,
+        "maxRel": 1.0843779090288344e-8,
+        "maxError": 2.211985957821445e-9,
+        "maxRatio": 0.007276589613984224,
+        "worst": {
+          "ref": 1.057033915114733,
+          "got": 1.0570339265769753,
+          "abs": 1.1462242266446765e-8,
+          "rel": 1.0843779090288344e-8,
+          "context": "id 29 flag 24 s20/pf/d/u74/T T=12.52 S=35.64 P=447.5 bar var1->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.016772649776813933,
+          "worstContext": "id 7 flag 8 m10/dg/d/l10/T T=27.49 S=26.02 P=0.0 bar var1->CO2",
+          "causeMax": 0.016772650074090054,
+          "unexplainedRatio": 0.007276589613984224,
+          "failures": 0
+        }
+      },
+      "var2": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 6.95565205433013e-8,
+        "maxRel": 2.597978600514683e-9,
+        "maxError": 1.0494698521914784e-9,
+        "maxRatio": 0.001174314307423128,
+        "worst": {
+          "ref": 51.91863290563745,
+          "got": 51.918632836986944,
+          "abs": 6.86505075009336e-8,
+          "rel": 1.322271093418551e-9,
+          "context": "id 16 flag 21 w14/dg/d/u74/SWS T=12.60 S=25.90 P=0.0 bar var2->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.008149229757036722,
+          "worstContext": "id 10 flag 21 m10/dg/d/l10/T T=3.48 S=13.90 P=0.0 bar var2->CO3",
+          "causeMax": 0.008149229218279702,
+          "unexplainedRatio": 0.0010989687629433867,
+          "failures": 0
+        }
+      },
+      "K0": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 2.0664455702146256e-9,
+        "maxRel": 3.890075264523384e-9,
+        "maxError": 5.513896863179981e-10,
+        "maxRatio": 0.002280895084259241,
+        "worst": {
+          "ref": 0.5312096629749422,
+          "got": 0.5312096650413878,
+          "abs": 2.0664455702146256e-9,
+          "rel": 3.890075264523384e-9,
+          "context": "id 17 flag 24 w14/dg/d/u74/SWS T=28.19 S=12.00 P=0.0 bar K0->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.002879632399280912,
+          "worstContext": "id 7 flag 8 m10/dg/d/l10/T T=27.49 S=26.02 P=0.0 bar K0->fCO2",
+          "causeMax": 0.0028796324223232528,
+          "unexplainedRatio": 0.002280895084259241,
+          "failures": 0
+        }
+      },
+      "K1": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 1.1769823338170227e-8,
+        "maxRel": "Infinity",
+        "maxError": 1.8413476021917188e-9,
+        "maxRatio": 0.004970879679888707,
+        "worst": {
+          "ref": 2.6919098853937817,
+          "got": 2.6919098758071414,
+          "abs": 9.586640370429222e-9,
+          "rel": 3.56127834087093e-9,
+          "context": "id 5 flag 24 l/pf/d/u74/T T=29.09 S=37.16 P=0.0 bar K1->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.01090612987837222,
+          "worstContext": "id 7 flag 8 m10/dg/d/l10/T T=27.49 S=26.02 P=0.0 bar K1->CO2",
+          "causeMax": 0.01090612991768255,
+          "unexplainedRatio": 0.003571588919014697,
+          "failures": 0
+        }
+      },
+      "K2": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 4.336657610792827e-8,
+        "maxRel": "Infinity",
+        "maxError": 5.65883442615496e-9,
+        "maxRatio": 0.006923849791231972,
+        "worst": {
+          "ref": 3.734470531168454,
+          "got": 3.734470560630143,
+          "abs": 2.946168908835034e-8,
+          "rel": 7.889120784983746e-9,
+          "context": "id 5 flag 24 l/pf/d/u74/T T=29.09 S=37.16 P=0.0 bar K2->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00855237396531094,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar K2->CO3",
+          "causeMax": 0.00855237336736929,
+          "unexplainedRatio": 0.004840729689676248,
+          "failures": 0
+        }
+      },
+      "Kb": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 2.1215990519962702e-8,
+        "maxRel": 2.305635930518433e-8,
+        "maxError": 4.075047332802623e-9,
+        "maxRatio": 0.013937973902848339,
+        "worst": {
+          "ref": 1.0015400213640275,
+          "got": 1.001540042580018,
+          "abs": 2.1215990519962702e-8,
+          "rel": 2.1183367681171647e-8,
+          "context": "id 5 flag 24 l/pf/d/u74/T T=29.09 S=37.16 P=0.0 bar Kb->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.001548714628401123,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar Kb->DIC",
+          "causeMax": 0.0015487157461773072,
+          "unexplainedRatio": 0.013937973902848339,
+          "failures": 0
+        }
+      },
+      "Kw": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 1.8470813011040033e-8,
+        "maxRel": 4.2179655974571583e-7,
+        "maxError": 3.970203013449507e-9,
+        "maxRatio": 0.03555392906037876,
+        "worst": {
+          "ref": 0.05427939840149185,
+          "got": 0.054279416872304864,
+          "abs": 1.8470813011040033e-8,
+          "rel": 3.402914099087061e-7,
+          "context": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar Kw->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00017110711303412146,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar Kw->DIC",
+          "causeMax": 0.0001711031119844547,
+          "unexplainedRatio": 0.03555392906037876,
+          "failures": 0
+        }
+      },
+      "Kspa": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 1.8820286995513413e-10,
+        "maxRel": 1.1246849670036326e-9,
+        "maxError": 9.226280232388292e-10,
+        "maxRatio": 0.0010024822302889666,
+        "worst": {
+          "ref": 0.1673382995920548,
+          "got": 0.16733829940385192,
+          "abs": 1.8820286995513413e-10,
+          "rel": 1.1246849670036326e-9,
+          "context": "id 18 flag 25 w14/dg/d/u74/SWS T=22.23 S=11.25 P=0.0 bar Kspa->OmegaAragonite"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.009746114245839264,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar Kspa->OmegaAragonite",
+          "causeMax": 0.009746114429614887,
+          "unexplainedRatio": 0.0010024822302889666,
+          "failures": 0
+        }
+      },
+      "Kspc": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 4.041911805252596e-10,
+        "maxRel": 1.4051427885833783e-9,
+        "maxError": 1.1527085328205026e-9,
+        "maxRatio": 0.0012524679178281444,
+        "worst": {
+          "ref": 0.28765132185089365,
+          "got": 0.28765132144670247,
+          "abs": 4.041911805252596e-10,
+          "rel": 1.4051427885833783e-9,
+          "context": "id 18 flag 25 w14/dg/d/u74/SWS T=22.23 S=11.25 P=0.0 bar Kspc->OmegaCalcite"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00974604013306809,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar Kspc->OmegaCalcite",
+          "causeMax": 0.00974604033433314,
+          "unexplainedRatio": 0.0012524679178281444,
+          "failures": 0
+        }
+      },
+      "bor": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 4.392238217576505e-8,
+        "maxRel": 3.308190159997191e-8,
+        "maxError": 4.394972460029083e-9,
+        "maxRatio": 0.017902050882117646,
+        "worst": {
+          "ref": 0.6769232845560572,
+          "got": 0.6769232641090639,
+          "abs": 2.044699332071076e-8,
+          "rel": 3.020577632237957e-8,
+          "context": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar bor->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.001855817120589827,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar bor->DIC",
+          "causeMax": 0.0018558215497092036,
+          "unexplainedRatio": 0.017006771235155763,
+          "failures": 0
+        }
+      },
+      "T": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 4.693158556223764e-9,
+        "maxRel": 4.1164322616071577e-7,
+        "maxError": 1.4347364509187526e-10,
+        "maxRatio": 0.0014018693150589922,
+        "worst": {
+          "ref": 0.006720283033145197,
+          "got": 0.006720283444394681,
+          "abs": 4.112494841196357e-10,
+          "rel": 6.11952624750039e-8,
+          "context": "id 21 flag 15 r/dg/d/u74/F T=9.89 S=37.31 P=0.0 bar T->CO3"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00012994170709660776,
+          "worstContext": "id 11 flag 24 m10/dg/d/l10/T T=20.76 S=23.03 P=0.0 bar T->DIC",
+          "causeMax": 0.0001299416880683097,
+          "unexplainedRatio": 0.0014018693150589922,
+          "failures": 0
+        }
+      },
+      "S": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 2.8096578952307993e-9,
+        "maxRel": 8.702303586464273e-8,
+        "maxError": 3.8988211135663544e-10,
+        "maxRatio": 0.003431937893818708,
+        "worst": {
+          "ref": 0.00021472188598583252,
+          "got": 0.00021472187983206936,
+          "abs": 6.153763154430336e-12,
+          "rel": 2.865922645089083e-8,
+          "context": "id 9 flag 15 m10/dg/d/l10/T T=0.29 S=12.87 P=0.0 bar S->pH"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00026857575267955124,
+          "worstContext": "id 12 flag 25 m10/dg/d/l10/T T=15.36 S=13.77 P=0.0 bar S->pH",
+          "causeMax": 0.0002685755748833506,
+          "unexplainedRatio": 0.003431937893818708,
+          "failures": 0
+        }
+      },
+      "total": {
+        "kind": "uncertainty",
+        "tolerance": 1e-7,
+        "toleranceText": "|Δ| ≤ 1e-7·total + 1e-6·|component|",
+        "measure": "of total",
+        "rows": 288,
+        "maxAbs": 5.7289767596557795e-8,
+        "maxRel": 4.614880885233271e-9,
+        "maxError": 4.614880885233271e-9,
+        "maxRatio": 0.004195346259302974,
+        "worst": {
+          "ref": 5.206317568186712,
+          "got": 5.206317592213248,
+          "abs": 2.4026535427879026e-8,
+          "rel": 4.614880885233271e-9,
+          "context": "id 5 flag 24 l/pf/d/u74/T T=29.09 S=37.16 P=0.0 bar total->DIC"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.020221456206872487,
+          "worstContext": "id 7 flag 8 m10/dg/d/l10/T T=27.49 S=26.02 P=0.0 bar total->fCO2",
+          "causeMax": 0.02022145648721271,
+          "unexplainedRatio": 0.004195346259302974,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "pHconv": {
+    "fixtureRows": 240,
+    "quantities": {
+      "flag 1": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 1.7763568394002505e-15,
+        "maxRel": 2.2194303459296358e-16,
+        "maxError": 1.7763568394002505e-15,
+        "maxRatio": 0.0017763568394002505,
+        "worst": {
+          "ref": 8.00904543277896,
+          "got": 8.009045432778958,
+          "abs": 1.7763568394002505e-15,
+          "rel": 2.2179382728059944e-16,
+          "context": "pHconv id 235 T=30 S=35 P=300 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0000971640458544698,
+          "worstContext": "pHconv id 229 T=30 S=35 P=0 bar",
+          "causeMax": 0.00009716404585624616,
+          "unexplainedRatio": 0.0017763568394002505,
+          "failures": 0
+        }
+      },
+      "flag 2": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 8.881784197001252e-16,
+        "maxRel": 1.1308076373989453e-16,
+        "maxError": 8.881784197001252e-16,
+        "maxRatio": 0.0008881784197001252,
+        "worst": {
+          "ref": 7.854372311661163,
+          "got": 7.854372311661162,
+          "abs": 8.881784197001252e-16,
+          "rel": 1.1308076373989453e-16,
+          "context": "pHconv id 230 T=30 S=35 P=0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.004369041633275117,
+          "worstContext": "pHconv id 230 T=30 S=35 P=0 bar",
+          "causeMax": 0.004369041633274229,
+          "unexplainedRatio": 0.0008881784197001252,
+          "failures": 0
+        }
+      },
+      "flag 3": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 8.881784197001252e-16,
+        "maxRel": 1.1115889581271785e-16,
+        "maxError": 8.881784197001252e-16,
+        "maxRatio": 0.0008881784197001252,
+        "worst": {
+          "ref": 7.9906792683727925,
+          "got": 7.990679268372792,
+          "abs": 8.881784197001252e-16,
+          "rel": 1.1115180447994533e-16,
+          "context": "pHconv id 201 T=25 S=35 P=300 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0000971640458544698,
+          "worstContext": "pHconv id 231 T=30 S=35 P=0 bar",
+          "causeMax": 0.0000971640458544698,
+          "unexplainedRatio": 0.0008881784197001252,
+          "failures": 0
+        }
+      },
+      "flag 4": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 0,
+        "maxRel": 0,
+        "maxError": 0,
+        "maxRatio": 0,
+        "worst": {
+          "ref": 8.123531690827662,
+          "got": 8.123531690827662,
+          "abs": 0,
+          "rel": 0,
+          "context": "pHconv id 238 T=30 S=35 P=300 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.004369041633275117,
+          "worstContext": "pHconv id 232 T=30 S=35 P=0 bar",
+          "causeMax": 0.004369041633275117,
+          "unexplainedRatio": 0,
+          "failures": 0
+        }
+      },
+      "flag 5": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 1.7763568394002505e-15,
+        "maxRel": 2.2125910869207974e-16,
+        "maxError": 1.7763568394002505e-15,
+        "maxRatio": 0.0017763568394002505,
+        "worst": {
+          "ref": 8.132577123606621,
+          "got": 8.13257712360662,
+          "abs": 1.7763568394002505e-15,
+          "rel": 2.184248378344889e-16,
+          "context": "pHconv id 239 T=30 S=35 P=300 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.004271877587420647,
+          "worstContext": "pHconv id 233 T=30 S=35 P=0 bar",
+          "causeMax": 0.004271877587418871,
+          "unexplainedRatio": 0.0017763568394002505,
+          "failures": 0
+        }
+      },
+      "flag 6": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 40,
+        "maxAbs": 8.881784197001252e-16,
+        "maxRel": 1.1322116054584326e-16,
+        "maxError": 8.881784197001252e-16,
+        "maxRatio": 0.0008881784197001252,
+        "worst": {
+          "ref": 7.8446327119258035,
+          "got": 7.844632711925803,
+          "abs": 8.881784197001252e-16,
+          "rel": 1.1322116054584326e-16,
+          "context": "pHconv id 234 T=30 S=35 P=0 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.004271877587420647,
+          "worstContext": "pHconv id 234 T=30 S=35 P=0 bar",
+          "causeMax": 0.004271877587419759,
+          "unexplainedRatio": 0.0008881784197001252,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "vapour": {
+    "fixtureRows": 120,
+    "quantities": {
+      "pCO2 from xCO2": {
+        "kind": "conversion",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 120,
+        "maxAbs": 5.684341886080802e-14,
+        "maxRel": 1.4567872810724537e-16,
+        "maxError": 1.4567872810724537e-16,
+        "maxRatio": 0.00014567872810724536,
+        "worst": {
+          "ref": 390.19711113184064,
+          "got": 390.1971111318406,
+          "abs": 5.684341886080802e-14,
+          "rel": 1.4567872810724537e-16,
+          "context": "vapour id 103 T=30 S=40 P=0 bar Patm=0.97"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00010048127369693811,
+          "worstContext": "vapour id 112 T=35 S=20 P=0 bar Patm=0.97",
+          "causeMax": 0.00010048127369693811,
+          "unexplainedRatio": 0,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "nativeConstants": {
+    "fixtureRows": 2178,
+    "quantities": {
+      "K0": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 8.049116928532385e-16,
+        "maxRel": 1.0827796764138609e-14,
+        "maxError": 1.0827796764138609e-14,
+        "maxRatio": 0.010827796764138609,
+        "worst": {
+          "ref": 0.06921080603433345,
+          "got": 0.0692108060343342,
+          "abs": 7.494005416219807e-16,
+          "rel": 1.0827796764138609e-14,
+          "context": "id 1950 w14->w14/x->dg/u74/F T=0 S=19 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 1.0827796764138609e-14,
+          "worstContext": "id 1950 w14->w14/x->dg/u74/F T=0 S=19 P=50.00 bar",
+          "causeMax": 4.792680713640637e-16,
+          "unexplainedRatio": 0.010827796764138609,
+          "failures": 0
+        }
+      },
+      "K1": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.0312626132821107e-19,
+        "maxRel": 6.589077897462443e-14,
+        "maxError": 6.589077897462443e-14,
+        "maxRatio": 0.06589077897462443,
+        "worst": {
+          "ref": 0.0000011248217738220134,
+          "got": 0.0000011248217738220875,
+          "abs": 7.411538288475128e-20,
+          "rel": 6.589077897462443e-14,
+          "context": "id 1576 w14->w14/x->pf/u74/T T=20 S=19 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.768351652539906e-7,
+          "worstContext": "id 394 x->l/x->pf/u74/SWS T=33 S=40 P=50.00 bar",
+          "causeMax": 5.768351652539906e-7,
+          "unexplainedRatio": 0.06580850243417041,
+          "failures": 0
+        }
+      },
+      "K2": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.133237439197648e-22,
+        "maxRel": 6.57254484762505e-14,
+        "maxError": 6.57254484762505e-14,
+        "maxRatio": 0.0657254484762505,
+        "worst": {
+          "ref": 1.1861733094342274e-9,
+          "got": 1.1861733094343054e-9,
+          "abs": 7.796177273312286e-23,
+          "rel": 6.57254484762505e-14,
+          "context": "id 896 m10->m10/x->dg/u74/T T=33.5 S=25 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.660813008398992e-7,
+          "worstContext": "id 394 x->l/x->pf/u74/SWS T=33 S=40 P=50.00 bar",
+          "causeMax": 5.660813009612782e-7,
+          "unexplainedRatio": 0.06566922116444619,
+          "failures": 0
+        }
+      },
+      "Kb": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 4.706657685426727e-22,
+        "maxRel": 1.142000273873951e-13,
+        "maxError": 1.142000273873951e-13,
+        "maxRatio": 0.11420002738739511,
+        "worst": {
+          "ref": 1.2476517192848374e-9,
+          "got": 1.2476517192846949e-9,
+          "abs": 1.4248186051225902e-22,
+          "rel": 1.142000273873951e-13,
+          "context": "id 824 m10->m10/x->pf/u74/T T=10 S=15 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.994457191432018e-7,
+          "worstContext": "id 1936 w14->w14/x->dg/u74/SWS T=38 S=41 P=50.00 bar",
+          "causeMax": 5.994456057333243e-7,
+          "unexplainedRatio": 0.11404038339149158,
+          "failures": 0
+        }
+      },
+      "Kw": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 7.32062920045099e-28,
+        "maxRel": 7.542297191704203e-15,
+        "maxError": 7.542297191704203e-15,
+        "maxRatio": 0.007542297191704204,
+        "worst": {
+          "ref": 1.0040793272441387e-14,
+          "got": 1.0040793272441463e-14,
+          "abs": 7.573064690121713e-29,
+          "rel": 7.542297191704203e-15,
+          "context": "id 79 x->l/x->dg/u74/T T=9.5 S=19 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.40537444398898e-7,
+          "worstContext": "id 967 m10->m10/x->dg/u74/T T=38 S=41 P=0.00 bar",
+          "causeMax": 5.405374411341876e-7,
+          "unexplainedRatio": 0.00737792032942441,
+          "failures": 0
+        }
+      },
+      "Ks": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 3.885780586188048e-16,
+        "maxRel": 1.452999968120239e-15,
+        "maxError": 1.452999968120239e-15,
+        "maxRatio": 0.001452999968120239,
+        "worst": {
+          "ref": 0.07640901920056223,
+          "got": 0.07640901920056234,
+          "abs": 1.1102230246251565e-16,
+          "rel": 1.452999968120239e-15,
+          "context": "id 391 x->l/x->pf/u74/SWS T=33 S=35 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 4.450969549322598e-8,
+          "worstContext": "id 1958 w14->w14/x->dg/u74/F T=0 S=41 P=50.00 bar",
+          "causeMax": 4.450969477360411e-8,
+          "unexplainedRatio": 0.0014077430678287816,
+          "failures": 0
+        }
+      },
+      "Kf_free": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 2.6020852139652106e-18,
+        "maxRel": 9.486100704074453e-16,
+        "maxError": 9.486100704074453e-16,
+        "maxRatio": 0.0009486100704074452,
+        "worst": {
+          "ref": 0.000800056360790977,
+          "got": 0.0008000563607909762,
+          "abs": 7.589415207398531e-19,
+          "rel": 9.486100704074453e-16,
+          "context": "id 1850 w14->w14/x->dg/u74/SWS T=33.5 S=2 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 2.4939816974213086e-8,
+          "worstContext": "id 1678 w14->w14/x->dg/u74/T T=38 S=9.5 P=50.00 bar",
+          "causeMax": 2.493981669414416e-8,
+          "unexplainedRatio": 0.0007865283518692788,
+          "failures": 0
+        }
+      },
+      "K1p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.0408340855860843e-17,
+        "maxRel": 6.42240981345315e-16,
+        "maxError": 6.42240981345315e-16,
+        "maxRatio": 0.000642240981345315,
+        "worst": {
+          "ref": 0.01620628573726062,
+          "got": 0.01620628573726061,
+          "abs": 1.0408340855860843e-17,
+          "rel": 6.42240981345315e-16,
+          "context": "id 631 x->l/x->pf/u74/F T=33 S=25 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.405374410013746e-7,
+          "worstContext": "id 2177 w14->w14/x->dg/u74/F T=38 S=41 P=0.00 bar",
+          "causeMax": 5.405374410013746e-7,
+          "unexplainedRatio": 0.000642240981345315,
+          "failures": 0
+        }
+      },
+      "K2p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 6.352747104407253e-22,
+        "maxRel": 6.824038699533351e-16,
+        "maxError": 6.824038699533351e-16,
+        "maxRatio": 0.0006824038699533351,
+        "worst": {
+          "ref": 9.309365588506515e-7,
+          "got": 9.309365588506521e-7,
+          "abs": 6.352747104407253e-22,
+          "rel": 6.824038699533351e-16,
+          "context": "id 1360 m10->m10/x->pf/u74/F T=33 S=35 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.40537441069353e-7,
+          "worstContext": "id 1693 w14->w14/x->dg/u74/T T=38 S=41 P=0.00 bar",
+          "causeMax": 5.405374413763539e-7,
+          "unexplainedRatio": 0.0006337482055627874,
+          "failures": 0
+        }
+      },
+      "K3p": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.4475660719677984e-24,
+        "maxRel": 8.266420998622164e-16,
+        "maxError": 8.266420998622164e-16,
+        "maxRatio": 0.0008266420998622165,
+        "worst": {
+          "ref": 1.7511400305030155e-9,
+          "got": 1.751140030503017e-9,
+          "abs": 1.4475660719677984e-24,
+          "rel": 8.266420998622164e-16,
+          "context": "id 2085 w14->w14/x->pf/u74/F T=33 S=35 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.405374409432399e-7,
+          "worstContext": "id 1693 w14->w14/x->dg/u74/T T=38 S=41 P=0.00 bar",
+          "causeMax": 5.405374410893313e-7,
+          "unexplainedRatio": 0.0006208180274782886,
+          "failures": 0
+        }
+      },
+      "Ksi": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.5199443755661884e-23,
+        "maxRel": 2.6105666664772314e-14,
+        "maxError": 2.6105666664772314e-14,
+        "maxRatio": 0.026105666664772317,
+        "worst": {
+          "ref": 2.0496793497608486e-10,
+          "got": 2.049679349760902e-10,
+          "abs": 5.350824587452398e-24,
+          "rel": 2.6105666664772314e-14,
+          "context": "id 829 m10->m10/x->pf/u74/T T=10 S=25 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 5.405374269781704e-7,
+          "worstContext": "id 2177 w14->w14/x->dg/u74/F T=38 S=41 P=0.00 bar",
+          "causeMax": 5.405374409065352e-7,
+          "unexplainedRatio": 0.02591178952187453,
+          "failures": 0
+        }
+      },
+      "Kspa": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.4823076576950256e-21,
+        "maxRel": 2.214163166252044e-15,
+        "maxError": 2.214163166252044e-15,
+        "maxRatio": 0.002214163166252044,
+        "worst": {
+          "ref": 3.108236466642485e-7,
+          "got": 3.108236466642492e-7,
+          "abs": 6.88214269644119e-22,
+          "rel": 2.214163166252044e-15,
+          "context": "id 2170 w14->w14/x->dg/u74/F T=38 S=19 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 1.1344578706325084e-7,
+          "worstContext": "id 1948 w14->w14/x->dg/u74/F T=0 S=18.5 P=50.00 bar",
+          "causeMax": 1.1344578507880323e-7,
+          "unexplainedRatio": 0.002214163166252044,
+          "failures": 0
+        }
+      },
+      "Kspc": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.2705494208814505e-21,
+        "maxRel": 2.3956438961939813e-15,
+        "maxError": 2.3956438961939813e-15,
+        "maxRatio": 0.0023956438961939813,
+        "worst": {
+          "ref": 2.8727736653076947e-7,
+          "got": 2.8727736653077016e-7,
+          "abs": 6.88214269644119e-22,
+          "rel": 2.3956438961939813e-15,
+          "context": "id 2128 w14->w14/x->dg/u74/F T=35 S=25 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 1.2040168898903437e-7,
+          "worstContext": "id 1952 w14->w14/x->dg/u74/F T=0 S=25 P=50.00 bar",
+          "causeMax": 1.204016869786726e-7,
+          "unexplainedRatio": 0.0023956438961939813,
+          "failures": 0
+        }
+      },
+      "TB": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 5.421010862427522e-20,
+        "maxRel": 1.1410595392408181e-16,
+        "maxError": 1.1410595392408181e-16,
+        "maxRatio": 0.00011410595392408182,
+        "worst": {
+          "ref": 0.0004750857142857143,
+          "got": 0.00047508571428571427,
+          "abs": 5.421010862427522e-20,
+          "rel": 1.1410595392408181e-16,
+          "context": "id 2176 w14->w14/x->dg/u74/F T=38 S=40 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000029528259902382645,
+          "worstContext": "id 2166 w14->w14/x->dg/u74/F T=38 S=15 P=50.00 bar",
+          "causeMax": 0.000029528259902382645,
+          "unexplainedRatio": 0,
+          "failures": 0
+        }
+      },
+      "FT": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.3552527156068805e-20,
+        "maxRel": 2.169468629226951e-16,
+        "maxError": 2.169468629226951e-16,
+        "maxRatio": 0.0002169468629226951,
+        "worst": {
+          "ref": 0.00000390433369647813,
+          "got": 0.000003904333696478129,
+          "abs": 8.470329472543003e-22,
+          "rel": 2.169468629226951e-16,
+          "context": "id 2158 w14->w14/x->dg/u74/F T=38 S=2 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00002105484787881307,
+          "worstContext": "id 2168 w14->w14/x->dg/u74/F T=38 S=18.5 P=50.00 bar",
+          "causeMax": 0.00002105484787880134,
+          "unexplainedRatio": 0.00018762971928449313,
+          "failures": 0
+        }
+      },
+      "ST": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 6.938893903907228e-18,
+        "maxRel": 2.1503236455829219e-16,
+        "maxError": 2.1503236455829219e-16,
+        "maxRatio": 0.0002150323645582922,
+        "worst": {
+          "ref": 0.03226906758041157,
+          "got": 0.032269067580411565,
+          "abs": 6.938893903907228e-18,
+          "rel": 2.1503236455829219e-16,
+          "context": "id 2176 w14->w14/x->dg/u74/F T=38 S=40 P=50.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 2.1503236455829219e-16,
+          "worstContext": "id 2176 w14->w14/x->dg/u74/F T=38 S=40 P=50.00 bar",
+          "causeMax": 0,
+          "unexplainedRatio": 0.0002150323645582922,
+          "failures": 0
+        }
+      },
+      "Ca": {
+        "kind": "constant",
+        "tolerance": 1e-12,
+        "toleranceText": "relative 1e-12",
+        "measure": "relative",
+        "rows": 2178,
+        "maxAbs": 1.734723475976807e-18,
+        "maxRel": 2.3614141738636613e-16,
+        "maxError": 2.3614141738636613e-16,
+        "maxRatio": 0.00023614141738636615,
+        "worst": {
+          "ref": 0.0073461212148926616,
+          "got": 0.00734612121489266,
+          "abs": 1.734723475976807e-18,
+          "rel": 2.3614141738636613e-16,
+          "context": "id 2083 w14->w14/x->pf/u74/F T=33 S=25 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0002245116870809511,
+          "worstContext": "id 2145 w14->w14/x->dg/u74/F T=35.5 S=18.5 P=0.00 bar",
+          "causeMax": 0.00022451168708112127,
+          "unexplainedRatio": 0.00023614141738636615,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  },
+  "nativeSystems": {
+    "fixtureRows": 702,
+    "quantities": {
+      "pH": {
+        "kind": "pH",
+        "tolerance": 1e-12,
+        "toleranceText": "absolute 1e-12",
+        "measure": "absolute",
+        "rows": 702,
+        "maxAbs": 3.907985046680551e-14,
+        "maxRel": 4.6452521418448916e-15,
+        "maxError": 3.907985046680551e-14,
+        "maxRatio": 0.03907985046680551,
+        "worst": {
+          "ref": 8.412858823048666,
+          "got": 8.412858823048705,
+          "abs": 3.907985046680551e-14,
+          "rel": 4.6452521418448916e-15,
+          "context": "id 683 flag 15 x->l/x->dg/u74/SWS T=2 S=19 P=0.00 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00002904884017773668,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.000029048840202605675,
+          "unexplainedRatio": 0.030198066269804258,
+          "failures": 0
+        }
+      },
+      "CO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 6.465938895416912e-12,
+        "maxRel": 1.1097629236854912e-13,
+        "maxError": 1.1097629236854912e-13,
+        "maxRatio": 0.011097629236854912,
+        "worst": {
+          "ref": 4.761973466968543,
+          "got": 4.761973466968015,
+          "abs": 5.284661597215745e-13,
+          "rel": 1.1097629236854912e-13,
+          "context": "id 228 flag 15 m10->m10/x->dg/u74/T T=37.08892637002282 S=34.14170354488306 P=496.91 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00007550724077741803,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.00007550724087364557,
+          "unexplainedRatio": 0.008138938495242248,
+          "failures": 0
+        }
+      },
+      "fCO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 3.0104274628683925e-10,
+        "maxRel": 1.1095150436847944e-13,
+        "maxError": 1.1095150436847944e-13,
+        "maxRatio": 0.011095150436847945,
+        "worst": {
+          "ref": 219.27583056131618,
+          "got": 219.27583056129185,
+          "abs": 2.432898327242583e-11,
+          "rel": 1.1095150436847944e-13,
+          "context": "id 228 flag 15 m10->m10/x->dg/u74/T T=37.08892637002282 S=34.14170354488306 P=496.91 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0000755072407844997,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.00007550724087383431,
+          "unexplainedRatio": 0.008203523435752676,
+          "failures": 0
+        }
+      },
+      "pCO2": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 3.028617356903851e-10,
+        "maxRel": 1.1090354154550428e-13,
+        "maxError": 1.1090354154550428e-13,
+        "maxRatio": 0.011090354154550428,
+        "worst": {
+          "ref": 219.88320978262908,
+          "got": 219.8832097826047,
+          "abs": 2.4385826691286638e-11,
+          "rel": 1.1090354154550428e-13,
+          "context": "id 228 flag 15 m10->m10/x->dg/u74/T T=37.08892637002282 S=34.14170354488306 P=496.91 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00007485524295488969,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.00007485524304423269,
+          "unexplainedRatio": 0.008185451636695283,
+          "failures": 0
+        }
+      },
+      "HCO3": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 9.640643838793039e-11,
+        "maxRel": 7.992671995611943e-14,
+        "maxError": 7.992671995611943e-14,
+        "maxRatio": 0.007992671995611943,
+        "worst": {
+          "ref": 509.92623425026324,
+          "got": 509.926234250304,
+          "abs": 4.0756731323199347e-11,
+          "rel": 7.992671995611943e-14,
+          "context": "id 400 flag 21 m10->m10/x->dg/u74/F T=0.04191218549385667 S=37.497608702629805 P=458.89 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000024377362305599534,
+          "worstContext": "id 656 flag 21 m10->m10/dg->dg/l10/T T=31.741002628579736 S=39.1218500721734 P=0.00 bar",
+          "causeMax": 0.000024377362305599534,
+          "unexplainedRatio": 0.007992671995611943,
+          "failures": 0
+        }
+      },
+      "CO3": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 1.5063505998114124e-11,
+        "maxRel": 3.7195554271516784e-13,
+        "maxError": 3.7195554271516784e-13,
+        "maxRatio": 0.037195554271516794,
+        "worst": {
+          "ref": 23.821308993675956,
+          "got": 23.821308993684816,
+          "abs": 8.86046791492845e-12,
+          "rel": 3.7195554271516784e-13,
+          "context": "id 358 flag 25 m10->m10/x->dg/u74/SWS T=35.60254967561923 S=5.792553071631119 P=486.17 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00005826876474927995,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.00005826876479855595,
+          "unexplainedRatio": 0.018806825784792692,
+          "failures": 0
+        }
+      },
+      "DIC": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 9.868017514236271e-11,
+        "maxRel": 7.689946514034408e-14,
+        "maxError": 7.689946514034408e-14,
+        "maxRatio": 0.007689946514034408,
+        "worst": {
+          "ref": 538.1312972092159,
+          "got": 538.1312972092572,
+          "abs": 4.1382008930668235e-11,
+          "rel": 7.689946514034408e-14,
+          "context": "id 400 flag 21 m10->m10/x->dg/u74/F T=0.04191218549385667 S=37.497608702629805 P=458.89 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.000024377362305728398,
+          "worstContext": "id 656 flag 21 m10->m10/dg->dg/l10/T T=31.741002628579736 S=39.1218500721734 P=0.00 bar",
+          "causeMax": 0.000024377362305728398,
+          "unexplainedRatio": 0.007689946514034408,
+          "failures": 0
+        }
+      },
+      "ALK": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 1.0095391189679503e-10,
+        "maxRel": 7.713187948907748e-14,
+        "maxError": 7.713187948907748e-14,
+        "maxRatio": 0.007713187948907748,
+        "worst": {
+          "ref": 539.457652033537,
+          "got": 539.4576520335786,
+          "abs": 4.160938260611147e-11,
+          "rel": 7.713187948907748e-14,
+          "context": "id 400 flag 21 m10->m10/x->dg/u74/F T=0.04191218549385667 S=37.497608702629805 P=458.89 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.00002514174030299109,
+          "worstContext": "id 656 flag 21 m10->m10/dg->dg/l10/T T=31.741002628579736 S=39.1218500721734 P=0.00 bar",
+          "causeMax": 0.00002514174030362406,
+          "unexplainedRatio": 0.007713187948907748,
+          "failures": 0
+        }
+      },
+      "OmegaAragonite": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 7.434053372890048e-13,
+        "maxRel": 3.718338862915771e-13,
+        "maxError": 3.718338862915771e-13,
+        "maxRatio": 0.03718338862915771,
+        "worst": {
+          "ref": 0.28335277908024814,
+          "got": 0.2833527790803535,
+          "abs": 1.0536016503692736e-13,
+          "rel": 3.718338862915771e-13,
+          "context": "id 358 flag 25 m10->m10/x->dg/u74/SWS T=35.60254967561923 S=5.792553071631119 P=486.17 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0002827673698092189,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.0002827673698606224,
+          "unexplainedRatio": 0.018857992494293555,
+          "failures": 0
+        }
+      },
+      "OmegaCalcite": {
+        "kind": "state",
+        "tolerance": 1e-11,
+        "toleranceText": "relative 1e-11",
+        "measure": "relative",
+        "rows": 702,
+        "maxAbs": 1.1795009413617663e-12,
+        "maxRel": 3.718233421162033e-13,
+        "maxError": 3.718233421162033e-13,
+        "maxRatio": 0.03718233421162034,
+        "worst": {
+          "ref": 0.46102117749388627,
+          "got": 0.4610211774940577,
+          "abs": 1.7141843500212417e-13,
+          "rel": 3.718233421162033e-13,
+          "context": "id 358 flag 25 m10->m10/x->dg/u74/SWS T=35.60254967561923 S=5.792553071631119 P=486.17 bar"
+        },
+        "failures": 0,
+        "failuresEither": 0,
+        "failureExamples": [],
+        "stock": {
+          "maxError": 0.0002827673698111256,
+          "worstContext": "id 649 flag 15 m10->m10/dg->dg/l10/T T=3.246986979851499 S=39.79548065038398 P=0.00 bar",
+          "causeMax": 0.000282767369860524,
+          "unexplainedRatio": 0.018809649292073592,
+          "failures": 0
+        }
+      }
+    },
+    "solveErrors": []
+  }
+}
