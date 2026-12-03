@@ -14,8 +14,10 @@ import { formatNumber } from '../../lib/format';
 import {
   AOU_DEFAULTS,
   BASE_ORDER,
+  KERNEL_DIST_BOUNDS,
   KERNEL_DIST_ORDER,
   KERNEL_FIELDS,
+  KERNEL_LIMITS_NOTE,
   KERNEL_ORDER,
   clippedLine,
   contactTimes,
@@ -23,8 +25,10 @@ import {
   defaultAnomalyState,
   defaultKernelDists,
   defaultKernelForm,
+  fixedKernelValues,
   isocapnicReference,
   kernelAt,
+  kernelCentralValues,
   kernelDistParams,
   kernelDistribution,
   kernelSpec,
@@ -34,6 +38,7 @@ import {
   type AnomalyToolsState,
   type KernelDistKey,
   type KernelField,
+  type KernelValues,
 } from './anomalyModel';
 import { Card, KeyValues } from './common';
 import { REEF_GLOSSARY } from './glossary';
@@ -100,7 +105,7 @@ function KernelCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p: 
         </div>
         <div className="rf-kernel__out">
           {point && !point.ok ? (
-            <Callout tone="error" title="The engine could not evaluate this kernel">
+            <Callout tone="error" title="This kernel cannot be evaluated">
               {point.error}
             </Callout>
           ) : null}
@@ -152,27 +157,40 @@ function KernelCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p: 
           footnote="Log-spaced speeds from 0.2 to 20 cm s⁻¹ (the critique’s scenario range). Full mixing over h is assumed; water confined near the bed would see a smaller effective depth."
         />
       ) : null}
+      {sweep && !sweep.ok && point?.ok ? (
+        <p className="field__hint">The curve over current speeds from 0.2 to 20 cm s⁻¹ cannot be drawn with these inputs: {sweep.error}</p>
+      ) : null}
     </Card>
   );
 }
 
 type HistKey = 'dTA' | 'dpH' | 'dOmegaCalcite';
 
+/** Hint under "Fixed" in the kernel's distribution editors: where the fixed value comes from. */
+const KERNEL_KIND_NOTES: Partial<Record<Dist['kind'], string>> = {
+  fixed: 'The value of this input in the transit-time kernel above is used in every draw (no uncertainty).',
+};
+
 function KernelMcCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p: Partial<AnomalyToolsState>) => void; options: EngineOptions; refs: { label: string; dTA: number }[] }) {
   const defaults = useMemo(() => defaultKernelDists(options), [options]);
   const dists = s.dists ?? defaults;
-  const { params, originals } = useMemo(() => kernelDistParams(dists, defaults), [dists, defaults]);
+  // the point kernel's values: the central value of each input ("Fixed" uses it; new ranges are seeded around it)
+  const central = useMemo(() => kernelCentralValues(s.kernel), [s.kernel]);
+  const { params, originals } = useMemo(() => kernelDistParams(dists, defaults, central), [dists, defaults, central]);
   const parsed = useMemo(() => parseKernelForm(s.kernel), [s.kernel]);
   const n = Number(s.n);
   const seed = Number(s.seed);
   const nOk = Number.isInteger(n) && n >= 10 && n <= 20000;
   const seedOk = Number.isInteger(seed) && seed >= 0;
-  // keyed by value so the draws are recomputed only when an input changes (deferred: typing stays responsive)
-  const reqKey = useDeferredValue(parsed.input && nOk && seedOk ? JSON.stringify({ base: parsed.input.base, dists, n, seed }) : null);
+  // keyed by value so the draws are recomputed only when an input changes (deferred: typing stays responsive); the
+  // point-kernel values of the fixed inputs are part of the key
+  const reqKey = useDeferredValue(
+    parsed.input && nOk && seedOk ? JSON.stringify({ base: parsed.input.base, dists, values: fixedKernelValues(dists, parsed.input), n, seed }) : null,
+  );
   const result = useMemo(() => {
     if (!reqKey) return null;
-    const req = JSON.parse(reqKey) as { base: { alkalinity: number; dic: number; temperature: number; salinity: number }; dists: typeof dists; n: number; seed: number };
-    return attempt(() => kernelDistribution(kernelSpec(req.dists, req.base, options), req.n, req.seed, refs));
+    const req = JSON.parse(reqKey) as { base: { alkalinity: number; dic: number; temperature: number; salinity: number }; dists: typeof dists; values: KernelValues; n: number; seed: number };
+    return attempt(() => kernelDistribution(kernelSpec(req.dists, req.base, options, req.values), req.n, req.seed, refs));
   }, [reqKey, options, refs]);
   const [hist, setHist] = useState<HistKey>('dTA');
   const setDist = (k: KernelDistKey, d: Dist) => set({ dists: { ...dists, [k]: d } });
@@ -190,6 +208,7 @@ function KernelMcCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p
         <summary>
           Input distributions <span className="rf-details__meta">{s.dists ? 'edited' : 'defaults of the synthesis (C1–C2; CRIT G4-1)'}</span>
         </summary>
+        <p className="field__hint">{KERNEL_LIMITS_NOTE}</p>
         <div className="rf-kernel__dists">
           {params.map((p, i) => (
             <div key={p.id} className="rf-kernel__dist">
@@ -197,7 +216,14 @@ function KernelMcCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p
                 {p.label} <span className="rf-param__sym">{p.symbol}</span> <span className="muted">{p.unit === '–' ? '' : p.unit}</span>
               </p>
               <p className="rf-param__src">{p.source}</p>
-              <DistEditor param={p} original={originals[i]} params={params} onCommit={(d) => setDist(KERNEL_DIST_ORDER[i], d)} />
+              <DistEditor
+                param={p}
+                original={originals[i]}
+                params={params}
+                onCommit={(d) => setDist(KERNEL_DIST_ORDER[i], d)}
+                bounds={KERNEL_DIST_BOUNDS[KERNEL_DIST_ORDER[i]]}
+                kindNotes={KERNEL_KIND_NOTES}
+              />
             </div>
           ))}
         </div>
@@ -211,6 +237,9 @@ function KernelMcCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p
         <NumberField label="Draws" value={s.n} onChange={(v) => set({ n: v })} error={nOk ? null : 'A whole number from 10 to 20000.'} step={500} />
         <NumberField label="Seed" value={s.seed} onChange={(v) => set({ seed: v })} error={seedOk ? null : 'A whole number ≥ 0.'} step={1} />
       </div>
+      {!parsed.input ? (
+        <p className="field__hint">Fix the transit-time kernel inputs above to run the draws: they use its base water and the value of each input set to Fixed.</p>
+      ) : null}
       {result && !result.ok ? (
         <Callout tone="error" title="The kernel distribution failed">
           {result.error}
@@ -588,7 +617,7 @@ export function AnomalyTools({
           Constants: <strong>{constantsLabel}</strong>. Table 5 was computed with the authors’ CO2SYS settings (Millero 2010 K1 K2).
         </span>
         {recommended ? (
-          <button type="button" className="btn btn--small" onClick={onUseRecommended}>
+          <button type="button" className="btn btn--small" onClick={onUseRecommended} title="Changes Constants for every tab">
             Use {recommended.label}
           </button>
         ) : null}

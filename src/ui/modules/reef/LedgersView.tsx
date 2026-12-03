@@ -4,7 +4,7 @@
  * every unit, the process breakdown of the committed effect, shell provenance, the box anomaly and the closure checks.
  */
 import type { ReactNode } from 'react';
-import { PSI_OVERRIDES, type OutputSummary, type ReefModelResult, type ReefScenario, type ReefSwitches, type TeamProvenance } from '../../../models/reef';
+import { PSI_OVERRIDES, YEAR_DAYS, type OutputSummary, type ReefModelResult, type ReefScenario, type ReefSwitches, type TeamProvenance } from '../../../models/reef';
 import { BarChart, ChartTable } from '../../charts';
 import { Explain, Segmented } from '../../components';
 import { toCSV, type Cell } from '../../lib/csv';
@@ -50,7 +50,12 @@ export function Readouts({ r, scale, psiOverride }: { r: ReefModelResult; scale:
         label="L5b realised downstream"
         unit={scale.label}
         value={fmtSigned(scale.of(a.L5b))}
-        sub={`within min(t_s, ${formatNumber(v.horizon, { sig: 4 })} yr)`}
+        sub={
+          <>
+            within min(t_s, {formatNumber(v.horizon, { sig: 4 })} yr)
+            {a.Lheld !== 0 ? `; held in the closed box, never realised: ${fmtSigned(scale.of(a.Lheld))}` : ''}
+          </>
+        }
         explain="L5b"
       />
       <Readout label="L7 durable" unit={scale.label} value={fmtSigned(scale.of(a.L7))} sub={<SideNote value={a.L7} />} explain="L7" />
@@ -348,7 +353,9 @@ function LedgerTable({ r, scale }: { r: ReefModelResult; scale: Scale }) {
       <p className="rf-table__foot">
         Per-m² columns {scale.basisLabel}
         {scale.structure ? ` (× 1/f_live = ${formatNumber(r.units.perStructureFactor, { sig: 4 })})` : ''}; per reef = per m² of footprint × A_reef ={' '}
-        {formatNumber(area, { sig: 6 })} m². Identities: L3 + L5 = L4, L5b + L6 = L5 (largest residual {formatNumber(r.checks.splitResidual, { sci: 2 })} mol C m⁻² yr⁻¹).
+        {formatNumber(area, { sig: 6 })} m². Identities: L3 + L5 + Lheld = L4, L5b + L6 = L5 (largest residual {formatNumber(r.checks.splitResidual, { sci: 2 })} mol C m⁻² yr⁻¹).
+        Lheld is the part held in a closed box (τ_res = ∞) in months with no gas transfer: it neither equilibrates nor leaves, so it is never realised
+        {r.atmospheric.Lheld === 0 ? '; it is 0 here.' : '.'}
       </p>
     </div>
   );
@@ -357,6 +364,8 @@ function LedgerTable({ r, scale }: { r: ReefModelResult; scale: Scale }) {
 function Breakdown({ r, scale, summary, mcNote, scenario }: { r: ReefModelResult; scale: Scale; summary: Record<string, OutputSummary> | null; mcNote: string | null; scenario: ReefScenario }) {
   const bars = breakdownBars(r, scale.of, scale.structure ? null : summary);
   const terms = termRows(r);
+  // held in a closed box with no gas transfer: a column only when some term has it
+  const anyHeld = terms.some((t) => t.held !== 0);
   const hasWhiskers = bars.some((b) => b.lower !== undefined);
   const note = scale.structure && summary ? 'Monte Carlo whiskers are shown on the footprint basis only (f_live varies between draws).' : mcNote;
   return (
@@ -393,6 +402,11 @@ function Breakdown({ r, scale, summary, mcNote, scenario }: { r: ReefModelResult
                 <th scope="col" className="n">Exported</th>
                 <th scope="col" className="n">Downstream</th>
                 <th scope="col" className="n">Deferred</th>
+                {anyHeld ? (
+                  <th scope="col" className="n">
+                    Held in the box
+                  </th>
+                ) : null}
                 <th scope="col" className="n">Durable</th>
               </tr>
             </thead>
@@ -413,12 +427,19 @@ function Breakdown({ r, scale, summary, mcNote, scenario }: { r: ReefModelResult
                   <td className="n">{fmtSigned(t.exported)}</td>
                   <td className="n">{fmtSigned(t.realizedDownstream)}</td>
                   <td className="n">{fmtSigned(t.deferred)}</td>
+                  {anyHeld ? <td className="n">{fmtSigned(t.held)}</td> : null}
                   <td className="n">{fmtSigned(t.durable)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {anyHeld ? (
+          <p className="rf-table__foot">
+            Held in the box: committed in months when the box is closed and has no gas transfer; it neither equilibrates nor leaves, so it is never
+            realised. Committed = local + exported + held; exported = downstream + deferred.
+          </p>
+        ) : null}
       </details>
     </>
   );
@@ -542,6 +563,16 @@ function ProvenanceCard({ r, scale, sw, onSwitches }: { r: ReefModelResult; scal
 function AnomalyLedgerDetails({ r }: { r: ReefModelResult }) {
   const L2 = r.L2;
   if (!L2) return null;
+  const tauRes = r.values.tau_res;
+  // share of a year-start anomaly still present a year later: the periodic state takes about 3·τ_res to establish
+  const carryOver = L2.closed ? NaN : Math.exp(-YEAR_DAYS / tauRes);
+  const start = L2.closed
+    ? 'Closed box (τ_res = ∞): the TA anomaly has no periodic state, so the table shows the first year from zero (the reef starts on 1 January).'
+    : `Flushed box: the periodic state, the annual cycle the box settles into${
+        carryOver > 0.05
+          ? `; with τ_res = ${formatNumber(tauRes, { sig: 3 })} d it takes about 3·τ_res ≈ ${formatNumber((3 * tauRes) / YEAR_DAYS, { sig: 2 })} yr to establish (the anomaly of a younger reef has not reached it yet)`
+          : ''
+      }.`;
   return (
     <details className="rf-details">
       <summary>
@@ -580,7 +611,9 @@ function AnomalyLedgerDetails({ r }: { r: ReefModelResult }) {
           </tbody>
         </table>
       </div>
-      <p className="rf-table__foot">Potential uptake: + = the anomaly will take up CO₂ when it equilibrates. Linear integration; compare with the box-model time course.</p>
+      <p className="rf-table__foot">
+        Potential uptake: + = the anomaly will take up CO₂ when it equilibrates. Linear integration; compare with the box-model time course. {start}
+      </p>
     </details>
   );
 }
@@ -596,7 +629,7 @@ function ChecksDetails({ r }: { r: ReefModelResult }) {
         items={[
           { k: 'Carbon balance residual', v: `${formatNumber(c.carbonResidual, { sci: 2 })} mol C m⁻² yr⁻¹` },
           { k: 'Explicit-conservative TA residual', v: `${formatNumber(c.alkalinityResidual, { sci: 2 })} mol m⁻² yr⁻¹` },
-          { k: 'L3 + L5 − L4, L5b + L6 − L5 (max)', v: `${formatNumber(c.splitResidual, { sci: 2 })} mol C m⁻² yr⁻¹` },
+          { k: 'L3 + L5 + Lheld − L4, L5b + L6 − L5 (max)', v: `${formatNumber(c.splitResidual, { sci: 2 })} mol C m⁻² yr⁻¹` },
           { k: 'Σ terms − (reef box − control box), max over species', v: `${formatNumber(c.decompositionResidual, { sci: 2 })} mol m⁻² yr⁻¹` },
         ]}
       />
@@ -694,6 +727,8 @@ export function LedgersView({
 export function MonthsTable({ r, scenario }: { r: ReefModelResult; scenario?: ReefScenario }) {
   const a = r.atmospheric.monthly;
   const anyOutside = r.months.some((m) => notMeasured(m).length > 0);
+  // closed box with no gas transfer in some month: its committed flux is held in the box (columns only then)
+  const anyHeld = r.months.some((m) => m.fractionHeld !== 0);
   const nm = (x: number, flag: boolean): Cell => (flag ? `${formatNumber(x, { sig: 4 })} (not measured)` : x);
   const rows: Cell[][] = r.months.map((m) => [
     m.label,
@@ -708,11 +743,14 @@ export function MonthsTable({ r, scenario }: { r: ReefModelResult; scenario?: Re
     m.tauEq,
     m.tauDown,
     m.fractionLocal,
+    m.fractionExported,
+    ...(anyHeld ? [m.fractionHeld] : []),
     m.fractionDownstream,
     m.seasonalWeight,
     a.L4[m.index],
     a.L3[m.index],
     a.L5[m.index],
+    ...(anyHeld ? [a.Lheld[m.index]] : []),
   ]);
   const header: Cell[] = [
     'Month',
@@ -727,15 +765,24 @@ export function MonthsTable({ r, scenario }: { r: ReefModelResult; scenario?: Re
     'τ_eq (d)',
     'τ_eq,down (d)',
     'Local fraction',
-    'Downstream fraction',
+    'Exported fraction',
+    ...(anyHeld ? ['Held fraction'] : []),
+    'Downstream fraction (of the exported part)',
     'Seasonal weight',
     'L4 (mol C/m², month, + = removal)',
     'L3 (mol C/m², month)',
     'L5 (mol C/m², month)',
+    ...(anyHeld ? ['Held in the box (mol C/m², month)'] : []),
   ];
   return (
     <>
       <ChartTable rows={[header, ...rows]} caption="Monthly equilibration state and ledger" />
+      {anyHeld ? (
+        <p className="rf-table__foot">
+          Held: months when the box is closed (τ_res = ∞) and has no gas transfer (k = 0). Their committed flux neither equilibrates nor leaves the box, so
+          it is never realised; it is not part of L3, L5 or L5b.
+        </p>
+      ) : null}
       {anyOutside ? (
         <p className="rf-table__foot">
           Not measured: the month’s mid-day (T, S) or mid-day + lag (T_eq) lies outside the sampled series, where {outsideRule(scenario)} (an

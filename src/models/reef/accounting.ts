@@ -62,7 +62,7 @@ export interface AccountingViews {
     FComputed: number;
   };
   /** chemistry-based ledgers, mol C m⁻² yr⁻¹, + = removal */
-  chemistry: { L3: number; L4: number; L5: number; L5b: number; L6: number; L7: number; L4FixedPsi?: number; fixedPsi?: number };
+  chemistry: { L3: number; L4: number; L5: number; L5b: number; L6: number; L7: number; Lheld: number; L4FixedPsi?: number; fixedPsi?: number };
   shellProvenance: {
     cultchProvenance: 'imported' | 'reef-formed';
     /** L4 counting every dissolution in this water (what the atmosphere sees this year) */
@@ -167,7 +167,7 @@ export function accountingViews(r: ReefModelResult, s: ReefScenario): Accounting
   };
   // ---- chemistry
   const a = r.atmospheric;
-  const chemistry: AccountingViews['chemistry'] = { L3: a.L3, L4: a.L4, L5: a.L5, L5b: a.L5b, L6: a.L6, L7: a.L7 };
+  const chemistry: AccountingViews['chemistry'] = { L3: a.L3, L4: a.L4, L5: a.L5, L5b: a.L5b, L6: a.L6, L7: a.L7, Lheld: a.Lheld };
   if (r.psiOverride) {
     chemistry.L4FixedPsi = r.psiOverride.atmospheric.L4;
     chemistry.fixedPsi = r.psiOverride.value;

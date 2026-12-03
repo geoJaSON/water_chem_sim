@@ -37,12 +37,12 @@
  * the rows compared, the largest difference from harmonized seacarb against the numerical tolerance, the largest
  * difference from stock seacarb against its per-row allowance (documented causes + numerical tolerance), failures,
  * and the pass/fail state of every test of this file. It is written only when every test of the file ran (not for a
- * filtered run), so a partial run never replaces a full report.
+ * filtered run), so a partial run never replaces a full report (tests/helpers/validationReport.ts).
  */
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it, type RunnerTask } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   atmosphericPCO2,
   DEFAULT_OPTIONS,
@@ -63,6 +63,7 @@ import {
   type UncertaintySpec,
 } from '../src/engine';
 import { CONSTANT_PRESETS } from '../src/engine/presets';
+import { writeReportAfterCompleteRun, type TestsBlock } from './helpers/validationReport';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = resolve(ROOT, 'validation/fixtures');
@@ -1240,25 +1241,8 @@ function reportKind(fixture: string, quantity: string): string {
   return 'conversion';
 }
 
-/** Name (with its describe path) and final state of every test of this file. */
-function testStates(tasks: readonly RunnerTask[], path = ''): { name: string; state: string }[] {
-  const out: { name: string; state: string }[] = [];
-  for (const t of tasks) {
-    const name = path ? `${path} > ${t.name}` : t.name;
-    if (t.type === 'test') out.push({ name, state: t.result?.state ?? t.mode });
-    else out.push(...testStates(t.tasks, name));
-  }
-  return out;
-}
-
-/** Writes validation/report_seacarb.json (see the header); skipped when a test of this file did not run. */
-function writeReport(tasks: readonly RunnerTask[]): void {
-  const tests = testStates(tasks);
-  const notRun = tests.filter((t) => t.state !== 'pass' && t.state !== 'fail');
-  if (notRun.length > 0) {
-    console.info(`validation/report_seacarb.json not written: ${notRun.length} of ${tests.length} tests of this file did not run.`);
-    return;
-  }
+/** Builds validation/report_seacarb.json (see the header); written by writeReportAfterCompleteRun after a complete run. */
+function buildReport(tests: TestsBlock): Record<string, unknown> {
   const known = new Set(REPORT_SECTIONS.map(([f]) => f));
   const unknown = [...new Set([...rec.stats.values()].map((s) => s.fixture))].filter((f) => !known.has(f));
   const sectionList: [string, string][] = [...REPORT_SECTIONS, ...unknown.map((f): [string, string] => [f, f])];
@@ -1299,8 +1283,7 @@ function writeReport(tasks: readonly RunnerTask[]): void {
     }
     sections[key] = { fixtureRows: rec.fixtureRows.get(fixture) ?? null, quantities, solveErrors: rec.errors.filter((e) => e.startsWith(`${fixture} `)) };
   }
-  const failedTests = tests.filter((t) => t.state === 'fail').map((t) => t.name);
-  const report = {
+  return {
     generatedBy: 'tests/engine.seacarb.test.ts',
     generatedAt: new Date().toISOString(),
     reference: 'seacarb 3.4.3 (R) via validation/seacarb_reference.R: harmonized and stock seacarb',
@@ -1322,22 +1305,16 @@ function writeReport(tasks: readonly RunnerTask[]): void {
       uncertainty: 'Uncertainty components and totals',
       conversion: 'xCO₂ → pCO₂',
     },
-    summary: { comparisons, failures, allWithinTolerance: failures === 0 && rec.errors.length === 0, solveErrors: rec.errors.length },
-    tests: { total: tests.length, passed: tests.length - failedTests.length, failed: failedTests.length, failedNames: failedTests },
+    // allWithinTolerance: no value outside check 1 or 2, no row that threw, no failed test (as in the PyCO2SYS reports)
+    summary: {
+      comparisons,
+      failures,
+      allWithinTolerance: failures === 0 && rec.errors.length === 0 && tests.failed === 0,
+      solveErrors: rec.errors.length,
+    },
+    tests,
     ...sections,
   };
-  // JSON has no Infinity: a non-finite number is written as a string ("Infinity"), which the tab reads back.
-  const json = JSON.stringify(report, (_k, v: unknown) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v), 2);
-  mkdirSync(dirname(REPORT), { recursive: true });
-  // Write, then rename, so a reader (the dev server, a test reading the report) never sees a half-written file.
-  const tmp = `${REPORT}.${process.pid}.tmp`;
-  try {
-    writeFileSync(tmp, json);
-    renameSync(tmp, REPORT);
-  } catch {
-    rmSync(tmp, { force: true });
-    writeFileSync(REPORT, json);
-  }
 }
 
 // Vitest reads the first argument of a hook as fixtures and requires a destructuring pattern; the file is the second.
@@ -1362,5 +1339,12 @@ afterAll(({}, file) => {
     );
   }
   console.log(['seacarb 3.4.3 comparison summary', ...lines].join('\n'));
-  writeReport(file.tasks);
+  writeReportAfterCompleteRun({
+    path: REPORT,
+    tasks: file.tasks,
+    sections: REPORT_SECTIONS.map(([, key]) => key),
+    build: buildReport,
+    // JSON has no Infinity: a non-finite number is written as a string ("Infinity"), which the tab reads back.
+    stringify: (r) => JSON.stringify(r, (_k, v: unknown) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v), 2),
+  });
 });

@@ -23,7 +23,17 @@ import {
   type TargetMeta,
   type TargetRun,
 } from '../src/ui/modules/validation/logic/results';
-import { logRatio, optionCoverage, reportNumber, summarizeReport, type ComparisonReport } from '../src/ui/modules/validation/logic/reports';
+import {
+  logRatio,
+  optionCoverage,
+  outcomeNote,
+  PYCO2SYS_EXTRA_SECTIONS,
+  PYCO2SYS_MAIN_SECTIONS,
+  reportNumber,
+  solveErrorText,
+  summarizeReport,
+  type ComparisonReport,
+} from '../src/ui/modules/validation/logic/reports';
 import { fixtureRowCounts, GENERAL_CAUSES, parseCausesCsv, SEACARB_REPORT_SECTIONS, summarizeCauses } from '../src/ui/modules/validation/logic/seacarb';
 import { defaultState, parseScenarioFile, sanitizeState, toScenarioFile } from '../src/ui/modules/validation/logic/scenario';
 import { runTargetAt, targetCount, targetMetas } from '../src/ui/modules/validation/targetsRunner';
@@ -160,12 +170,7 @@ describe('PyCO2SYS report summaries', () => {
   const extra = JSON.parse(readFileSync(resolve(ROOT, 'validation/fixtures/pyco2sys_extra_report.json'), 'utf8')) as ComparisonReport;
 
   it('groups every quantity of the main report by kind and keeps the totals', () => {
-    const s = summarizeReport(main, [
-      ['constants', 'Constants'],
-      ['systems', 'Systems'],
-      ['uncertainty', 'Uncertainty'],
-      ['spotChecks', 'Spot checks'],
-    ]);
+    const s = summarizeReport(main, PYCO2SYS_MAIN_SECTIONS);
     expect(s.comparisons).toBe(main.summary!.comparisons);
     const nonForward = s.groups.filter((g) => !g.section.endsWith('.forward'));
     expect(nonForward.reduce((a, g) => a + g.comparisons, 0)).toBe(main.summary!.comparisons);
@@ -176,11 +181,7 @@ describe('PyCO2SYS report summaries', () => {
   });
 
   it('summarises the extra report (overrides, output-condition uncertainty, barometric pressure)', () => {
-    const s = summarizeReport(extra, [
-      ['totals', 'Totals'],
-      ['uncertainty', 'Uncertainty'],
-      ['atmosphere', 'Atmosphere'],
-    ]);
+    const s = summarizeReport(extra, PYCO2SYS_EXTRA_SECTIONS);
     expect(s.comparisons).toBe(extra.summary!.comparisons);
     expect(s.sectionRows.map((r) => r.rows)).toEqual([600, 160, 240]);
     expect(s.groups.find((g) => g.section === 'atmosphere' && g.kind === 'constant')?.quantities).toBe(5);
@@ -195,6 +196,100 @@ describe('PyCO2SYS report summaries', () => {
     const s = summarizeReport(main, [['systems', 'Systems']]);
     expect(s.groups.length).toBeGreaterThan(0);
     expect(s.groups.every((g) => g.stock === null && g.toleranceText === null)).toBe(true);
+  });
+
+  it.each([
+    ['main', 'validation/report_pyco2sys.json', PYCO2SYS_MAIN_SECTIONS],
+    ['extra', 'validation/fixtures/pyco2sys_extra_report.json', PYCO2SYS_EXTRA_SECTIONS],
+  ] as const)('the bundled %s report is complete: the sections the view lists, every test of the file passed, no row threw', (_name, path, sections) => {
+    const report = JSON.parse(readFileSync(resolve(ROOT, path), 'utf8')) as ComparisonReport;
+    const keys = Object.entries(report)
+      .filter(([, v]) => typeof v === 'object' && v !== null && 'quantities' in v)
+      .map(([k]) => k);
+    expect(new Set(keys)).toEqual(new Set(sections.map(([k]) => k)));
+    const s = summarizeReport(report, sections);
+    expect(s.missingSections).toEqual([]);
+    const t = report.tests!;
+    expect(t.total).toBeGreaterThan(0);
+    expect(t.passed + t.failed).toBe(t.total);
+    expect(t.failedNames.length).toBe(t.failed);
+    expect(t.failed).toBe(0);
+    expect(report.summary!.solveErrors).toBe(0);
+    expect(s.sectionRows.every((r) => r.solveErrors === 0)).toBe(true);
+    // the writer's verdict: no value outside tolerance (forward steps included), no row that threw, no failed test
+    const fwdFailures = report.summary!.forwardScheme!.failures;
+    expect(report.summary!.allWithinTolerance).toBe(report.summary!.failures === 0 && fwdFailures === 0 && report.summary!.solveErrors === 0 && t.failed === 0);
+    expect(s.allWithinTolerance).toBe(report.summary!.allWithinTolerance);
+    if (s.allWithinTolerance) expect(outcomeNote(s)).toBe('all within tolerance');
+  });
+
+  it('flags the partial report a run filtered by test name used to write (V1: 65 values, "all within tolerance")', () => {
+    // what the old writer saved after `npx vitest run tests/engine.pyco2sys.test.ts -t "spot checks"`
+    const partial: ComparisonReport = {
+      generatedBy: main.generatedBy,
+      generatedAt: main.generatedAt,
+      reference: main.reference,
+      tolerances: main.tolerances,
+      summary: { comparisons: 65, failures: 0, allWithinTolerance: true },
+      spotChecks: main.spotChecks,
+    };
+    const s = summarizeReport(partial, PYCO2SYS_MAIN_SECTIONS);
+    expect(s.comparisons).toBe(65);
+    expect(s.groups.reduce((a, g) => a + g.comparisons, 0)).toBe(65);
+    expect(s.missingSections.map((m) => m.section)).toEqual(['constants', 'systems', 'uncertainty']);
+    expect(s.missingSections.map((m) => m.label)).toEqual(['Constants grid', 'Solved systems', 'Uncertainty propagation']);
+    expect(s.sectionRows.map((r) => r.section)).toEqual(['spotChecks']);
+    expect(s.tests).toBeNull();
+    expect(s.allWithinTolerance).toBe(false);
+    expect(outcomeNote(s)).toBe('partial report');
+    // with its sections present the same report would pass the check, so the missing sections are what flags it
+    expect(summarizeReport(partial, [['spotChecks', 'Spot checks']]).missingSections).toEqual([]);
+  });
+
+  it('a row that threw is counted, shown with its message and never "all within tolerance", even if the report says so', () => {
+    const quantities = { pH: { kind: 'pH', tolerance: 1e-8, measure: 'absolute', rows: 3, maxAbs: 1e-14, maxRel: 1e-15, worst: null, failures: 0 } };
+    const tests = { total: 2, passed: 2, failed: 0, failedNames: [] };
+    const err = { row: 2, context: 'lueker2000/total TA+DIC T=25', message: 'pH solver did not converge' };
+    // the old writers' summary: allWithinTolerance from failures alone, no solve-error count
+    const report = {
+      summary: { comparisons: 3, failures: 0, allWithinTolerance: true },
+      tests,
+      sec: { fixtureRows: 4, quantities, solveErrors: [err] },
+      other: { fixtureRows: 1, quantities, solveErrors: [] },
+    } as unknown as ComparisonReport;
+    const s = summarizeReport(report, [
+      ['sec', 'Section'],
+      ['other', 'Other'],
+    ]);
+    expect(s.solveErrors).toBe(1);
+    expect(s.sectionRows.map((r) => r.solveErrors)).toEqual([1, 0]);
+    expect(s.sectionRows[0].solveErrorExamples).toEqual(['row 2: pH solver did not converge (lueker2000/total TA+DIC T=25)']);
+    expect(s.allWithinTolerance).toBe(false);
+    expect(outcomeNote(s)).toBe('1 row not evaluated');
+    // the report's own count is used when it has one (seacarb's errors are strings)
+    const seacarbStyle = { ...report, summary: { comparisons: 3, failures: 0, allWithinTolerance: false, solveErrors: 2 } } as ComparisonReport;
+    expect(summarizeReport(seacarbStyle, [['sec', 'Section']]).solveErrors).toBe(2);
+    expect(solveErrorText('systems id 3: no root')).toBe('systems id 3: no root');
+    expect(solveErrorText({ message: 'boom' })).toBe('boom');
+    expect(solveErrorText(42)).toBe('42');
+  });
+
+  it('a failed test or unrecorded test results prevent "all within tolerance"', () => {
+    const quantities = { pH: { kind: 'pH', tolerance: 1e-8, measure: 'absolute', rows: 3, maxAbs: 0, maxRel: 0, worst: null, failures: 0 } };
+    const base = { summary: { comparisons: 3, failures: 0, allWithinTolerance: true, solveErrors: 0 }, sec: { fixtureRows: 3, quantities, solveErrors: [] } };
+    const ok = summarizeReport({ ...base, tests: { total: 3, passed: 3, failed: 0, failedNames: [] } } as unknown as ComparisonReport, [['sec', 'S']]);
+    expect(ok.allWithinTolerance).toBe(true);
+    expect(outcomeNote(ok)).toBe('all within tolerance');
+    const failed = summarizeReport({ ...base, tests: { total: 3, passed: 2, failed: 1, failedNames: ['S > compares every column'] } } as unknown as ComparisonReport, [['sec', 'S']]);
+    expect(failed.tests!.failedNames).toEqual(['S > compares every column']);
+    expect(failed.allWithinTolerance).toBe(false);
+    expect(outcomeNote(failed)).toBe('1 test failed');
+    const unrecorded = summarizeReport(base as unknown as ComparisonReport, [['sec', 'S']]);
+    expect(unrecorded.tests).toBeNull();
+    expect(unrecorded.allWithinTolerance).toBe(false);
+    expect(outcomeNote(unrecorded)).toBe('test results not recorded');
+    const malformed = summarizeReport({ ...base, tests: { total: 'all' } } as unknown as ComparisonReport, [['sec', 'S']]);
+    expect(malformed.tests).toBeNull();
   });
 
   it('logRatio clamps and draws exact matches at the floor', () => {
@@ -226,6 +321,8 @@ describe('seacarb report summary (validation/report_seacarb.json, written by tes
     expect(t.total).toBeGreaterThan(0);
     expect(t.passed + t.failed).toBe(t.total);
     expect(t.failedNames.length).toBe(t.failed);
+    expect(s.missingSections).toEqual([]);
+    expect(report.summary!.allWithinTolerance).toBe(report.summary!.failures === 0 && report.summary!.solveErrors === 0 && t.failed === 0);
     expect(s.groups.every((g) => g.stock !== null)).toBe(true);
     if (report.summary!.failures === 0) {
       expect(s.groups.every((g) => g.ratio <= 1 && g.failures === 0)).toBe(true);

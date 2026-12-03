@@ -87,7 +87,12 @@ export function normalizeHeader(h: string): string {
 
 export interface CsvResult {
   samples: FieldSample[];
+  /** why the file or a row could not be read (one entry per skipped row) */
   errors: string[];
+  /** data rows among the first CSV_ROW_LIMIT that could not be read */
+  skippedRows: number;
+  /** data rows after the first CSV_ROW_LIMIT, which are not read */
+  ignoredRows: number;
   /** column index used for each field (−1 = absent); `label` is the first pairing column */
   columns: Record<Column, number>;
   /** every column used to pair samples (two for separate Date and Time columns), in the order joined */
@@ -117,7 +122,7 @@ function pairingColumns(norm: string[]): number[] {
 export function parseFieldCsv(text: string): CsvResult {
   const columns: Record<Column, number> = { ta: -1, dic: -1, s: -1, t: -1, label: -1, group: -1 };
   const errors: string[] = [];
-  const empty = { columns, labelColumns: [] as number[], pairingBy: '', pairingWeak: false };
+  const empty = { columns, labelColumns: [] as number[], pairingBy: '', pairingWeak: false, skippedRows: 0, ignoredRows: 0 };
   if (text.trim() === '') return { samples: [], errors: ['Paste or load a CSV file with columns TA, DIC, S, T (and optionally label, group).'], ...empty, headers: [] };
   let table;
   try {
@@ -142,6 +147,8 @@ export function parseFieldCsv(text: string): CsvResult {
     return {
       samples: [],
       errors: [`Missing column(s): ${missing.map((m) => names[m]).join(', ')}. Found: ${headers.join(', ')}.`],
+      skippedRows: 0,
+      ignoredRows: 0,
       columns,
       labelColumns,
       pairingBy,
@@ -151,7 +158,7 @@ export function parseFieldCsv(text: string): CsvResult {
   }
   const samples: FieldSample[] = [];
   const body = table.rows.slice(1, 1 + CSV_ROW_LIMIT);
-  if (table.rows.length - 1 > CSV_ROW_LIMIT) errors.push(`Only the first ${CSV_ROW_LIMIT} rows are used.`);
+  const ignoredRows = Math.max(0, table.rows.length - 1 - CSV_ROW_LIMIT);
   body.forEach((r, i) => {
     const line = table.lines[i + 1];
     const get = (c: Column) => parseNumberCell(r[columns[c]], { fillValues: FIELD_FILL_VALUES });
@@ -197,7 +204,25 @@ export function parseFieldCsv(text: string): CsvResult {
       line,
     });
   });
-  return { samples, errors, columns, labelColumns, pairingBy, pairingWeak, headers };
+  // every row error above is one skipped row
+  return { samples, errors, skippedRows: errors.length, ignoredRows, columns, labelColumns, pairingBy, pairingWeak, headers };
+}
+
+/** Said when rows after the first CSV_ROW_LIMIT are not read. */
+export function ignoredRowsText(ignoredRows: number): string {
+  return `Only the first ${CSV_ROW_LIMIT} data rows are used; the ${ignoredRows} row(s) after them are ignored.`;
+}
+
+/**
+ * Title of the CSV problems notice: rows that could not be read ("skipped") and rows after the first CSV_ROW_LIMIT
+ * ("ignored") are counted separately, so a long file with no bad rows does not read as "1 row(s) skipped".
+ */
+export function csvProblemsTitle(r: CsvResult): string {
+  if (r.samples.length === 0) return 'Nothing to show yet';
+  const parts: string[] = [];
+  if (r.skippedRows > 0) parts.push(`${r.skippedRows} row(s) skipped`);
+  if (r.ignoredRows > 0) parts.push(`${r.ignoredRows} row(s) after the first ${CSV_ROW_LIMIT} ignored`);
+  return parts.join('; ');
 }
 
 // ---------------------------------------------------------------------------------------------------------------

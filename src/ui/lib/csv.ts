@@ -38,20 +38,37 @@ function countOutsideQuotes(line: string, delimiter: string): number {
   return count;
 }
 
-export function detectDelimiter(text: string): Delimiter {
+export interface DelimiterOptions {
+  /**
+   * The data writes numbers with a decimal comma ("8,05"). Auto-detection then does not choose ',' when tab or ';'
+   * occurs on every line (a comma inside a number is not a delimiter). Default false: detection as without the option.
+   */
+  decimalComma?: boolean;
+}
+
+/**
+ * Delimiter of the first 20 non-blank lines (quoted text ignored). A candidate absent from the first line is not
+ * chosen; one that occurs the same number of times on every line beats one that does not; then the higher count wins
+ * (per line, or on average), ties going to tab, then comma, then semicolon. Comma when no candidate qualifies.
+ */
+export function detectDelimiter(text: string, options: DelimiterOptions = {}): Delimiter {
   const lines = text
     .split(/\r\n|\n|\r/)
     .filter((l) => l.trim() !== '')
     .slice(0, 20);
   if (lines.length === 0) return ',';
-  let best: Delimiter = ',';
-  let bestScore = -1;
-  for (const d of CANDIDATES) {
+  const scored = CANDIDATES.map((d) => {
     const counts = lines.map((l) => countOutsideQuotes(l, d));
     const first = counts[0];
-    if (first === 0) continue;
     const consistent = counts.every((c) => c === first);
     const score = consistent ? 1000 + first : counts.reduce((a, b) => a + b, 0) / counts.length;
+    return { d, first, onEveryLine: counts.every((c) => c > 0), score };
+  });
+  const skipComma = options.decimalComma === true && scored.some((s) => s.d !== ',' && s.onEveryLine);
+  let best: Delimiter = ',';
+  let bestScore = -1;
+  for (const { d, first, score } of scored) {
+    if (first === 0 || (skipComma && d === ',')) continue;
     if (score > bestScore) {
       bestScore = score;
       best = d;
@@ -60,9 +77,9 @@ export function detectDelimiter(text: string): Delimiter {
   return best;
 }
 
-export function parseDelimited(input: string, delimiter?: Delimiter): ParsedTable {
+export function parseDelimited(input: string, delimiter?: Delimiter, options: DelimiterOptions = {}): ParsedTable {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const delim = delimiter ?? detectDelimiter(text);
+  const delim = delimiter ?? detectDelimiter(text, options);
   const rows: string[][] = [];
   const lines: number[] = [];
   let row: string[] = [];

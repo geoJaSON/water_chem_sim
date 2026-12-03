@@ -5,8 +5,15 @@
  *
  * Only physical impossibilities and the model's own preconditions are rejected here; runBox re-validates everything
  * and the engine reports values outside the published ranges of the constants.
+ *
+ * A scenario file records the air the scenario ran with (`atmosphereUsed`: its mode and the xCO₂, pressure and air
+ * pCO₂ at t = 0) next to the constants and atmosphere in Settings when it was saved. Only a scenario whose atmosphere
+ * follows Settings depends on the Settings atmosphere; on import the tab compares it with the current one
+ * (savedAtmosphereMismatch) and can switch the tab to its own xCO₂ with the saved values (ownAtmosphereFrom), which
+ * reproduces the saved configuration exactly without changing Settings.
  */
 import { atmosphericPCO2, type EngineOptions } from '../../../engine';
+import { CONSTANT_PRESETS } from '../../../engine/presets';
 import type { BoxConfig, BoxProcess, RateUnit, ReceivingBackground, ReceivingParcel } from '../../../models/box';
 import { evaluate, type Forcing } from '../../../models/forcing';
 import {
@@ -19,6 +26,19 @@ import {
 } from '../../../processes';
 import { parseInputNumber } from '../../components/NumberField';
 import { isRecord } from '../../lib/storage';
+import {
+  BORON_INFO,
+  BORON_OPTIONS,
+  K1K2_INFO,
+  K1K2_OPTIONS,
+  KF_INFO,
+  KF_OPTIONS,
+  KSO4_INFO,
+  KSO4_OPTIONS,
+  PH_SCALE_LABEL,
+  PH_SCALES,
+} from '../../settings/optionInfo';
+import { sanitizeAtmosphere, type AtmosphereSettings } from '../../settings/atmosphere';
 import { HORIZONS } from './analysis';
 import {
   constantForm,
@@ -29,6 +49,7 @@ import {
   type ForcingForm,
   type ForcingKind,
 } from './forcingForm';
+import { describeValue, joinPath, recordAt, reportNotRecord, reportReplaced, textValue } from './sanitize';
 import { DEFAULT_WATER, parseWater, sanitizeWater, type ParsedWater, type WaterForm } from './waterForm';
 
 export const STORAGE_KEY = 'wcs.timeExchange.v1';
@@ -524,62 +545,83 @@ export function buildBoxConfig(form: ScenarioForm, ctx: BuildContext): BuildResu
 // Sanitising stored or imported scenarios
 // ---------------------------------------------------------------------------------------------------------------
 
-const s64 = (v: unknown, fallback: string) => (typeof v === 'string' && v.length <= 64 ? v : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
-function sanitizeGas(raw: unknown, fallback: GasForm): GasForm {
-  if (!isRecord(raw)) return { ...fallback };
-  return {
+function sanitizeGas(raw: unknown, fallback: GasForm, warnings: string[] | undefined, path: string): GasForm {
+  if (!isRecord(raw)) {
+    reportNotRecord(raw, path, warnings);
+    return { ...fallback };
+  }
+  const out: GasForm = {
     method: GAS_METHODS.includes(raw.method as GasTransferMethod) ? (raw.method as GasTransferMethod) : fallback.method,
-    schmidtExponent: s64(raw.schmidtExponent, fallback.schmidtExponent),
-    currentSpeed: s64(raw.currentSpeed, fallback.currentSpeed),
+    schmidtExponent: textValue(raw.schmidtExponent, fallback.schmidtExponent),
+    currentSpeed: textValue(raw.currentSpeed, fallback.currentSpeed),
     depthMode: raw.depthMode === 'custom' || raw.depthMode === 'box' ? raw.depthMode : fallback.depthMode,
-    depth: s64(raw.depth, fallback.depth),
-    k600: s64(raw.k600, fallback.k600),
+    depth: textValue(raw.depth, fallback.depth),
+    k600: textValue(raw.k600, fallback.k600),
   };
+  reportReplaced(raw, out, path, warnings);
+  return out;
 }
 
-function sanitizeProcess(raw: unknown, warnings: string[]): ProcessForm | null {
-  if (!isRecord(raw)) return null;
+function sanitizeProcess(raw: unknown, warnings: string[], path: string): ProcessForm | null {
+  if (!isRecord(raw)) {
+    warnings.push(`${path}: ${describeValue(raw)} is not a process and was dropped.`);
+    return null;
+  }
   if (typeof raw.processId !== 'string' || !isProcessId(raw.processId)) {
     warnings.push(`Process "${String(raw.processId)}" is not in the registry and was dropped.`);
     return null;
   }
   const def = getProcess(raw.processId);
   const params: Record<string, string> = {};
-  if (isRecord(raw.params)) {
-    for (const pd of def.params) {
-      const v = raw.params[pd.key];
-      if (typeof v === 'string' && v.length <= 64) params[pd.key] = v;
-      else if (typeof v === 'number' && Number.isFinite(v)) params[pd.key] = String(v);
-    }
+  const rawParams = recordAt(raw, 'params', path, warnings);
+  const paramPath = joinPath(path, 'params');
+  for (const pd of def.params) {
+    const v = rawParams[pd.key];
+    if (typeof v === 'string' && v.length <= 64) params[pd.key] = v;
+    else if (typeof v === 'number' && Number.isFinite(v)) params[pd.key] = String(v);
+    else if (v !== undefined) warnings.push(`${joinPath(paramPath, pd.key)}: ${describeValue(v)} is not a valid value; the registry default was used instead.`);
   }
-  return {
+  for (const key of Object.keys(rawParams)) {
+    if (!def.params.some((d) => d.key === key)) warnings.push(`${joinPath(paramPath, key)}: ${def.name} has no such parameter; it was ignored.`);
+  }
+  const out: ProcessForm = {
     uid: typeof raw.uid === 'string' && /^[\w-]{1,40}$/.test(raw.uid) ? raw.uid : newUid(),
     enabled: bool(raw.enabled, true),
     processId: def.id,
-    label: typeof raw.label === 'string' && raw.label.length <= 200 ? raw.label : '',
+    label: textValue(raw.label, '', 200),
     params,
     unit: raw.unit === 'mmol/m2/d' || raw.unit === 'umol/kg/d' ? raw.unit : 'umol/kg/d',
-    rate: sanitizeForcing(raw.rate, constantForm(0)),
+    rate: sanitizeForcing(raw.rate, constantForm(0), warnings, joinPath(path, 'rate')),
   };
+  // the uid only identifies the row in this session
+  reportReplaced(raw, out, path, warnings, ['uid']);
+  return out;
 }
 
-/** Accept a stored or imported scenario; invalid fields fall back to `fallback` and are listed in `warnings`. */
+/**
+ * Accept a stored or imported scenario. A field that is present but cannot be used falls back to `fallback` and is
+ * listed in `warnings` by its path (e.g. "receiving.depth"), and so is a process that is dropped; a field that is
+ * absent (files saved before it existed) takes the fallback without a warning. Series text is kept whatever its
+ * length (see MAX_SERIES_CHARS).
+ */
 export function sanitizeScenario(raw: unknown, fallback: ScenarioForm = BLANK_SCENARIO, warnings: string[] = []): ScenarioForm {
   if (!isRecord(raw)) {
     warnings.push('No scenario found; defaults used.');
     return structuredCloneScenario(fallback);
   }
-  const atm = isRecord(raw.atmosphere) ? raw.atmosphere : {};
-  const rec = isRecord(raw.receiving) ? raw.receiving : {};
+  const atm = recordAt(raw, 'atmosphere', '', warnings);
+  const rec = recordAt(raw, 'receiving', '', warnings);
   const procs: ProcessForm[] = [];
   if (Array.isArray(raw.processes)) {
-    for (const p of raw.processes.slice(0, MAX_PROCESSES)) {
-      const s = sanitizeProcess(p, warnings);
+    raw.processes.slice(0, MAX_PROCESSES).forEach((p, i) => {
+      const s = sanitizeProcess(p, warnings, `processes[${i}]`);
       if (s) procs.push(s);
-    }
+    });
     if (raw.processes.length > MAX_PROCESSES) warnings.push(`Only the first ${MAX_PROCESSES} processes were kept.`);
+  } else if (raw.processes !== undefined) {
+    warnings.push(`processes: ${describeValue(raw.processes)} is not a list of processes; ${fallback.processes.length === 0 ? 'no processes were' : 'the default processes were'} used instead.`);
   }
   // unique uids
   const seen = new Set<string>();
@@ -587,46 +629,50 @@ export function sanitizeScenario(raw: unknown, fallback: ScenarioForm = BLANK_SC
     if (seen.has(p.uid)) p.uid = newUid();
     seen.add(p.uid);
   }
-  return {
-    name: typeof raw.name === 'string' && raw.name.length <= 200 ? raw.name : fallback.name,
+  const out: ScenarioForm = {
+    name: textValue(raw.name, fallback.name, 200),
     presetId: typeof raw.presetId === 'string' && raw.presetId.length <= 64 ? raw.presetId : null,
-    depth: s64(raw.depth, fallback.depth),
-    area: s64(raw.area, fallback.area),
+    depth: textValue(raw.depth, fallback.depth),
+    area: textValue(raw.area, fallback.area),
     closed: bool(raw.closed, fallback.closed),
-    residenceTime: s64(raw.residenceTime, fallback.residenceTime),
-    duration: s64(raw.duration, fallback.duration),
-    outputStep: s64(raw.outputStep, fallback.outputStep),
-    initial: sanitizeWater(raw.initial, fallback.initial),
+    residenceTime: textValue(raw.residenceTime, fallback.residenceTime),
+    duration: textValue(raw.duration, fallback.duration),
+    outputStep: textValue(raw.outputStep, fallback.outputStep),
+    initial: sanitizeWater(raw.initial, fallback.initial, warnings, 'initial'),
     inflowMode: raw.inflowMode === 'custom' || raw.inflowMode === 'initial' ? raw.inflowMode : fallback.inflowMode,
-    inflow: sanitizeWater(raw.inflow, fallback.inflow),
+    inflow: sanitizeWater(raw.inflow, fallback.inflow, warnings, 'inflow'),
     atmosphere: {
       mode: atm.mode === 'xCO2' || atm.mode === 'pCO2' || atm.mode === 'settings' ? atm.mode : fallback.atmosphere.mode,
-      xCO2: s64(atm.xCO2, fallback.atmosphere.xCO2),
-      pCO2: s64(atm.pCO2, fallback.atmosphere.pCO2),
-      pressureAtm: s64(atm.pressureAtm, fallback.atmosphere.pressureAtm),
+      xCO2: textValue(atm.xCO2, fallback.atmosphere.xCO2),
+      pCO2: textValue(atm.pCO2, fallback.atmosphere.pCO2),
+      pressureAtm: textValue(atm.pressureAtm, fallback.atmosphere.pressureAtm),
     },
-    wind: sanitizeForcing(raw.wind, fallback.wind),
-    gas: sanitizeGas(raw.gas, fallback.gas),
+    wind: sanitizeForcing(raw.wind, fallback.wind, warnings, 'wind'),
+    gas: sanitizeGas(raw.gas, fallback.gas, warnings, 'gas'),
     co2Exchange: bool(raw.co2Exchange, fallback.co2Exchange),
     oxygenExchange: bool(raw.oxygenExchange, fallback.oxygenExchange),
     temperatureMode: raw.temperatureMode === 'forcing' || raw.temperatureMode === 'water' ? raw.temperatureMode : fallback.temperatureMode,
-    temperature: sanitizeForcing(raw.temperature, fallback.temperature),
+    temperature: sanitizeForcing(raw.temperature, fallback.temperature, warnings, 'temperature'),
     salinityMode: raw.salinityMode === 'prescribed' || raw.salinityMode === 'flushing' ? raw.salinityMode : fallback.salinityMode,
-    salinity: sanitizeForcing(raw.salinity, fallback.salinity),
+    salinity: sanitizeForcing(raw.salinity, fallback.salinity, warnings, 'salinity'),
     processes: Array.isArray(raw.processes) ? procs : structuredCloneScenario(fallback).processes,
     receiving: {
       enabled: bool(rec.enabled, fallback.receiving.enabled),
-      depth: s64(rec.depth, fallback.receiving.depth),
-      windSpeed: s64(rec.windSpeed, fallback.receiving.windSpeed),
-      timeAtSurface: s64(rec.timeAtSurface, fallback.receiving.timeAtSurface),
+      depth: textValue(rec.depth, fallback.receiving.depth),
+      windSpeed: textValue(rec.windSpeed, fallback.receiving.windSpeed),
+      timeAtSurface: textValue(rec.timeAtSurface, fallback.receiving.timeAtSurface),
       infinite: bool(rec.infinite, fallback.receiving.infinite),
       gasMode: rec.gasMode === 'custom' || rec.gasMode === 'box' ? rec.gasMode : fallback.receiving.gasMode,
-      gas: sanitizeGas(rec.gas, fallback.receiving.gas),
+      gas: sanitizeGas(rec.gas, fallback.receiving.gas, warnings, 'receiving.gas'),
       // absent in scenarios saved before the option existed: the in-situ background they were run with
       background: rec.background === 'airEquilibrium' || rec.background === 'inSitu' ? rec.background : (fallback.receiving.background ?? 'inSitu'),
     },
-    sweep: typeof raw.sweep === 'string' && raw.sweep.length <= 200 ? raw.sweep : fallback.sweep,
+    sweep: textValue(raw.sweep, fallback.sweep, 200),
   };
+  reportReplaced(raw, out, '', warnings);
+  reportReplaced(atm, out.atmosphere, 'atmosphere', warnings);
+  reportReplaced(rec, out.receiving, 'receiving', warnings);
+  return out;
 }
 
 /** Deep copy of a scenario (plain JSON data). */
@@ -638,36 +684,101 @@ export function structuredCloneScenario(s: ScenarioForm): ScenarioForm {
 // Scenario file
 // ---------------------------------------------------------------------------------------------------------------
 
+/** The air a scenario runs with at t = 0, as a scenario file records it (null values: the inputs give no valid air). */
+export interface AtmosphereUsed {
+  /** 'settings': the atmosphere in Settings; 'xCO2' or 'pCO2': the tab's own */
+  mode: AtmosphereForm['mode'];
+  /** CO₂ mole fraction in dry air, ppm */
+  xCO2: number | null;
+  /** barometric pressure, atm */
+  pressureAtm: number | null;
+  /** pCO₂ of the moist air at the sea surface at the box's starting temperature and salinity, µatm */
+  pCO2AtStart: number | null;
+}
+
+/** The air `scenario` runs with under `ctx`, from the same function that builds the run. */
+export function atmosphereUsed(scenario: ScenarioForm, ctx: BuildContext): AtmosphereUsed {
+  const air = buildBoxConfig(scenario, ctx).air;
+  return { mode: scenario.atmosphere.mode, xCO2: air?.xCO2 ?? null, pressureAtm: air?.pressureAtm ?? null, pCO2AtStart: air?.pCO2 ?? null };
+}
+
+export const SCENARIO_FILE_NOTE =
+  'atmosphereUsed is the air this scenario ran with at t = 0: mode "settings" followed the atmosphere in Settings, "xCO2" or "pCO2" ' +
+  'set the tab’s own; xCO2 in ppm (dry air), pressureAtm in atm, pCO2AtStart in µatm (moist air at the box’s starting temperature and ' +
+  'salinity). settings holds the constants and the atmosphere in Settings when the file was saved; that atmosphere applies only when ' +
+  'the mode is "settings".';
+
 export interface ScenarioFile {
   kind: typeof SCENARIO_FILE_KIND;
   version: typeof SCENARIO_VERSION;
   app: string;
   savedAt: string;
+  note?: string;
+  /** the air the scenario ran with (absent in files saved before it was recorded) */
+  atmosphereUsed?: AtmosphereUsed;
+  /** constants and atmosphere in Settings when the file was saved (the atmosphere applies only to mode 'settings') */
+  settings?: { options: EngineOptions; atmosphere: AtmosphereSettings };
   scenario: ScenarioForm;
-  /** global settings when the file was saved (informational: constants are chosen in the settings drawer) */
-  settings?: { options: EngineOptions; atmosphere: { xCO2: number; pressureAtm: number } };
 }
 
-export function serializeScenario(
-  scenario: ScenarioForm,
-  settings: { options: EngineOptions; atmosphere: { xCO2: number; pressureAtm: number } },
-  now = new Date(),
-): string {
+/** The scenario file: the inputs, the air they ran with and the Settings in use (`settings`: options and atmosphere). */
+export function serializeScenario(scenario: ScenarioForm, settings: BuildContext, now = new Date()): string {
   const file: ScenarioFile = {
     kind: SCENARIO_FILE_KIND,
     version: SCENARIO_VERSION,
     app: 'Water Chemistry Simulator — Time & exchange',
     savedAt: now.toISOString(),
+    note: SCENARIO_FILE_NOTE,
+    atmosphereUsed: atmosphereUsed(scenario, settings),
+    settings: { options: settings.options, atmosphere: { xCO2: settings.atmosphere.xCO2, pressureAtm: settings.atmosphere.pressureAtm } },
     scenario,
-    settings,
   };
   return JSON.stringify(file, null, 2);
 }
 
 export interface ImportedScenario {
   scenario: ScenarioForm;
-  settings: ScenarioFile['settings'] | null;
+  /** constants in Settings when the file was saved; null when the file does not record them or they are not recognised */
+  savedOptions: EngineOptions | null;
+  /** atmosphere in Settings when the file was saved; null when the file does not record it or it is not one Settings accepts */
+  savedAtmosphere: AtmosphereSettings | null;
+  /** fields that could not be used, and what the file does not record (savedOptions / savedAtmosphere null) */
   warnings: string[];
+}
+
+const OPTION_CHOICES: { [K in keyof EngineOptions]: readonly EngineOptions[K][] } = {
+  k1k2: K1K2_OPTIONS,
+  kso4: KSO4_OPTIONS,
+  kf: KF_OPTIONS,
+  totalBoron: BORON_OPTIONS,
+  pHScale: PH_SCALES,
+};
+const OPTION_KEYS = Object.keys(OPTION_CHOICES) as (keyof EngineOptions)[];
+
+/** A constant set read from a file: every option must be one the engine offers, else null. */
+export function readSavedOptions(raw: unknown): EngineOptions | null {
+  if (!isRecord(raw)) return null;
+  const ok = OPTION_KEYS.every((k) => (OPTION_CHOICES[k] as readonly unknown[]).includes(raw[k]));
+  return ok ? (Object.fromEntries(OPTION_KEYS.map((k) => [k, raw[k]])) as unknown as EngineOptions) : null;
+}
+
+/**
+ * A Settings atmosphere read from a file: finite numbers inside the limits Settings itself accepts (sanitizeAtmosphere,
+ * src/ui/settings/atmosphere.ts: xCO₂ 0–1e6 ppm, pressure 0.05–10 atm), else null. The tab's own xCO₂ mode accepts
+ * every such atmosphere.
+ */
+export function readSavedAtmosphere(raw: unknown): AtmosphereSettings | null {
+  return sanitizeAtmosphere(raw);
+}
+
+function describeRawOptions(raw: unknown): string {
+  if (!isRecord(raw)) return describeValue(raw);
+  const bad = OPTION_KEYS.filter((k) => !(OPTION_CHOICES[k] as readonly unknown[]).includes(raw[k]));
+  return bad.map((k) => `${k} ${raw[k] === undefined ? 'missing' : describeValue(raw[k])}`).join(', ');
+}
+
+function describeRawAtmosphere(raw: unknown): string {
+  return isRecord(raw) ? `xCO₂ ${describeValue(raw.xCO2)}, pressure ${describeValue(raw.pressureAtm)}` : describeValue(raw);
 }
 
 /** Parse a scenario file; throws an Error with a readable message when it is not one. */
@@ -684,9 +795,77 @@ export function parseScenarioFile(text: string): ImportedScenario {
   if (raw.version !== SCENARIO_VERSION) throw new Error(`Unsupported scenario file version ${String(raw.version)} (expected ${SCENARIO_VERSION}).`);
   const warnings: string[] = [];
   const scenario = sanitizeScenario(raw.scenario, BLANK_SCENARIO, warnings);
-  let settings: ScenarioFile['settings'] | null = null;
-  if (isRecord(raw.settings) && isRecord(raw.settings.options) && isRecord(raw.settings.atmosphere)) {
-    settings = raw.settings as ScenarioFile['settings'];
+  const settings = isRecord(raw.settings) ? raw.settings : {};
+  const savedOptions = readSavedOptions(settings.options);
+  if (!savedOptions) {
+    warnings.push(
+      settings.options === undefined
+        ? 'The file does not record the constants it was saved with; the constants in use apply, so results can differ from those saved.'
+        : `The constants recorded in the file were not recognised (${describeRawOptions(settings.options)}); the constants in use apply, so results can differ from those saved.`,
+    );
   }
-  return { scenario, settings: settings ?? null, warnings };
+  const savedAtmosphere = readSavedAtmosphere(settings.atmosphere);
+  if (!savedAtmosphere) {
+    const what =
+      settings.atmosphere === undefined
+        ? 'The file does not record the atmosphere in Settings when it was saved'
+        : `The Settings atmosphere recorded in the file is not valid (${describeRawAtmosphere(settings.atmosphere)})`;
+    warnings.push(
+      scenario.atmosphere.mode === 'settings'
+        ? `${what}. This scenario follows the atmosphere in Settings, so it runs with the one in use now and results can differ from those saved.`
+        : `${what}. This scenario sets its own air, so its results do not depend on it.`,
+    );
+  }
+  return { scenario, savedOptions, savedAtmosphere, warnings };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Comparing a file's Settings with the session
+// ---------------------------------------------------------------------------------------------------------------
+
+export function sameOptions(a: EngineOptions, b: EngineOptions): boolean {
+  return OPTION_KEYS.every((k) => a[k] === b[k]);
+}
+
+/** Names of the options in which two constant sets differ, e.g. ['K1, K2', 'total boron']. */
+export function differingOptions(a: EngineOptions, b: EngineOptions): string[] {
+  const names: Record<keyof EngineOptions, string> = { k1k2: 'K1, K2', kso4: 'KSO4', kf: 'KF', totalBoron: 'total boron', pHScale: 'pH scale' };
+  return OPTION_KEYS.filter((k) => a[k] !== b[k]).map((k) => names[k]);
+}
+
+/** “Preset label” for a named constant set; a custom set is spelt out option by option. */
+export function describeConstantSet(o: EngineOptions): string {
+  const preset = CONSTANT_PRESETS.find((p) => sameOptions(p.options, o));
+  if (preset) return `“${preset.label}”`;
+  return (
+    `a custom constant set (K1, K2: ${K1K2_INFO[o.k1k2].short}; KSO4: ${KSO4_INFO[o.kso4].short}; KF: ${KF_INFO[o.kf].short}; ` +
+    `total boron: ${BORON_INFO[o.totalBoron].short}; pH: ${PH_SCALE_LABEL[o.pHScale]})`
+  );
+}
+
+/**
+ * The Settings atmosphere a scenario was saved with, when the current one gives other results: only for a scenario
+ * whose atmosphere follows Settings (a tab with its own xCO₂ or pCO₂ does not depend on Settings) and only when xCO₂ or
+ * pressure differ.
+ */
+export function savedAtmosphereMismatch(
+  mode: AtmosphereForm['mode'],
+  saved: AtmosphereSettings | null,
+  current: AtmosphereSettings,
+): AtmosphereSettings | null {
+  if (mode !== 'settings' || !saved) return null;
+  return saved.xCO2 !== current.xCO2 || saved.pressureAtm !== current.pressureAtm ? saved : null;
+}
+
+/**
+ * The tab's atmosphere switched to its own xCO₂ with the saved values: with the run built from the same numbers, a
+ * scenario that followed Settings reproduces the saved configuration whatever Settings hold now.
+ */
+export function ownAtmosphereFrom(form: AtmosphereForm, saved: AtmosphereSettings): AtmosphereForm {
+  return { ...form, mode: 'xCO2', xCO2: String(saved.xCO2), pressureAtm: String(saved.pressureAtm) };
+}
+
+/** True while the tab's atmosphere is the one ownAtmosphereFrom set for `saved`. */
+export function usesOwnAtmosphere(form: AtmosphereForm, saved: AtmosphereSettings): boolean {
+  return form.mode === 'xCO2' && form.xCO2 === String(saved.xCO2) && form.pressureAtm === String(saved.pressureAtm);
 }

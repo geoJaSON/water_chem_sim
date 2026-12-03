@@ -15,7 +15,15 @@
  *
  * The engine is used only through src/engine/index.ts.
  */
-import { atmosphericPCO2, dicAtPCO2, getConstants, seawaterDensity, type EngineOptions } from '../engine';
+import {
+  atmosphericPCO2,
+  dicAtPCO2,
+  getConstants,
+  seawaterDensity,
+  type Conditions,
+  type Constants,
+  type EngineOptions,
+} from '../engine';
 import { chemistry, engineConditions, engineNutrients, fastChemistry, type WaterState } from './state';
 
 /** Atmospheric forcing: dry-air CO₂ mole fraction (ppm) and barometric pressure (atm). */
@@ -289,13 +297,36 @@ export interface AirCO2 {
   pCO2Equilibrium: number;
 }
 
-export function airCO2(atmosphere: Atmosphere, water: WaterState, options: EngineOptions): AirCO2 {
+/**
+ * CO₂ of the air over water at the given temperature and salinity, and the pCO₂ of water in equilibrium with it. The
+ * one implementation of the barometric-pressure adjustment: airCO2 (used by the Process lab, Time & exchange, reef
+ * model and Science tab), the box model's environment and the Carbonate system tab's air–sea comparison call it.
+ *
+ *   pCO2Air         = xCO₂ · (P − pH₂O)            (engine.atmosphericPCO2; Weiss & Price 1980)
+ *   fCO2Air         = pCO2Air · f(1 atm)^P          (Weiss 1974 fugacity factor at total pressure P)
+ *   pCO2Equilibrium = fCO2Air / f(1 atm)            (= pCO2Air · f(1 atm)^(P − 1); = pCO2Air at P = 1 atm)
+ *
+ * with f(1 atm) the engine's fugacity factor (getConstants().fugacityFactor, a function of temperature only). This is
+ * PyCO2SYS's `pressure_atmosphere` with opt_pressured_kCO2 = 0 (K0 at 1 atm). The hydrostatic pressure in
+ * `conditions` does not enter. `constants`: the engine constants at these conditions when the caller already has
+ * them (saves a lookup); omitted, they are computed.
+ */
+export function airCO2At(
+  atmosphere: Atmosphere,
+  conditions: Conditions,
+  options: EngineOptions,
+  constants?: Pick<Constants, 'fugacityFactor'>,
+): AirCO2 {
   const { xCO2, pressureAtm } = atmosphere;
   if (!(xCO2 >= 0) || !(pressureAtm > 0)) throw new Error('Atmosphere needs xCO2 ≥ 0 ppm and pressure > 0 atm.');
-  const pCO2Air = atmosphericPCO2(xCO2, water.temperature, water.salinity, pressureAtm);
-  const f1 = getConstants(engineConditions(water), options).fugacityFactor;
+  const pCO2Air = atmosphericPCO2(xCO2, conditions.temperature, conditions.salinity, pressureAtm);
+  const f1 = (constants ?? getConstants(conditions, options)).fugacityFactor;
   const fCO2Air = pCO2Air * Math.pow(f1, pressureAtm);
   return { pCO2Air, fCO2Air, pCO2Equilibrium: fCO2Air / f1 };
+}
+
+export function airCO2(atmosphere: Atmosphere, water: WaterState, options: EngineOptions): AirCO2 {
+  return airCO2At(atmosphere, engineConditions(water), options);
 }
 
 /** DIC (µmol/kg) the water would have at its present TA if it were in equilibrium with the air. */

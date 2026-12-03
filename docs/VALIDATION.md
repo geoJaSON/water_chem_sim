@@ -19,6 +19,22 @@ them and write reports that the Validation tab summarises.
   recomputation of the published-value targets (section "Published-value targets").
 - Both generators use a fixed seed and write no time stamps: re-running them gives byte-identical files (checked for
   `pyco2sys_extra.py`).
+- Reports: each suite writes its report from its file-level `afterAll` (`tests/helpers/validationReport.ts`, shared
+  with the seacarb and target suites), and only after a complete run of the file: every test ran, and passed or
+  failed. A run filtered by test name (`-t`, or an IDE's single-test run) skips the describe-level hooks that fill the
+  report's sections; such a run, or one in which such a hook threw, leaves the previous report in place (with
+  `--silent=false` the console shows `<report> not written: N of M tests of this file did not run`). A complete run
+  that fails is written, with its failures. Besides the per-quantity statistics, each report holds:
+  - `tests`: `total`, `passed`, `failed` and `failedNames` (each with its describe path), for every test of the file
+    in that run;
+  - `summary`: `comparisons`, `failures` (values outside tolerance), `solveErrors` (rows that raised an error instead
+    of being compared), `forwardScheme` (values and failures of the supplementary comparison with PyCO2SYS's
+    forward-difference steps) and `allWithinTolerance`, which is true only when no value is outside tolerance (the
+    forward-step comparison included), no row raised an error and no test failed.
+
+  The Validation tab warns when a report lacks a section it lists (a partial report), lists rows that could not be
+  evaluated and failed tests, and says "all within tolerance" only when every listed section is present, the report
+  records its tests and none failed, no row raised an error and no value is outside tolerance.
 
 ### What was compared
 
@@ -57,8 +73,9 @@ The reports list comparisons that passed only through these allowances separatel
 
 ### Results: maximum differences
 
-Reports of 2026-12-02. Every comparison is inside its tolerance (main suite 451 085 values, extra suite 86 762 plus
-34 015 forward-scheme values; 0 outside).
+Reports of 2026-12-02. Every comparison is inside its tolerance (main suite 451 085 values plus 11 880 forward-scheme
+values, 30 of 30 tests passed; extra suite 86 762 plus 34 015 forward-scheme values, 11 of 11 tests passed; 0 outside,
+no row raised an error).
 
 | Comparison (values) | Measure | Largest difference | Tolerance | Where |
 |---|---|---|---|---|
@@ -88,7 +105,8 @@ Reports of 2026-12-02. Every comparison is inside its tolerance (main suite 451 
   with its forward steps.
 - **Barometric pressure.** PyCO2SYS's `pressure_atmosphere` changes its fugacity factor (f(P) = f(1 atm)^P for the
   Weiss 1974 form) and vapour-pressure factor; with `opt_pressured_kCO2 = 0` (the default) K0 does not change. The engine
-  matches this in `atmosphericPCO2()` and the process lab's `airCO2()` / `equilibriumDIC()`; its `solve()` has no
+  matches this in `atmosphericPCO2()` and `processes.airCO2At()`, which the process lab's `airCO2()` /
+  `equilibriumDIC()`, the box model and the Carbonate system tab's air–sea comparison use; its `solve()` has no
   barometric input and reports fCO2 ↔ pCO2 and xCO2 at 1 atm (PyCO2SYS's default).
 - **Not compared:** PyCO2SYS `opt_pressured_kCO2 = 1` (K0 at hydrostatic pressure), GEOSECS options 6 and 7, CO3²⁻,
   HCO3⁻, CO2* or Ω as input parameters (the engine does not offer them), and pK uncertainties at output conditions only
@@ -99,7 +117,7 @@ Reports of 2026-12-02. Every comparison is inside its tolerance (main suite 451 
 ```
 validation/.venv/Scripts/python.exe validation/pyco2sys_reference.py
 validation/.venv/Scripts/python.exe validation/pyco2sys_extra.py
-npx vitest run tests/engine.pyco2sys.test.ts tests/engine.pyco2sys_extra.test.ts
+npx vitest run tests/engine.pyco2sys.test.ts tests/engine.pyco2sys_extra.test.ts   # whole files: rewrites both reports
 ```
 
 ## seacarb
@@ -132,8 +150,10 @@ The engine is compared with seacarb in two ways:
   `npx vitest run tests/engine.seacarb.test.ts` (add `--silent=false` to print the result tables from the fixtures).
   The engine-side unit tests of the seacarb options (switch limits, fit selection, warnings) are in
   `tests/engine.review.test.ts`.
-- Report: after every complete run (not a filtered one) the test writes `validation/report_seacarb.json`, which the
-  Validation tab's seacarb view summarises next to the PyCO2SYS reports. Per fixture and quantity it holds the rows
+- Report: after every complete run (not a filtered one; the rule of the PyCO2SYS reports above) the test writes
+  `validation/report_seacarb.json`, which the Validation tab's seacarb view summarises next to the PyCO2SYS reports.
+  Its `summary.allWithinTolerance` is true only when no value is outside check 1 or 2, no row raised an error
+  (`solveErrors`) and no test failed. Per fixture and quantity it holds the rows
   compared; the largest difference from harmonized seacarb (absolute, relative and in the quantity's measure, with
   the worst row) and that difference ÷ the row's numerical tolerance (check 1 below); the largest difference from
   stock seacarb, the largest documented-cause effect and the largest part of the difference the causes do not
@@ -356,8 +376,10 @@ examples, figures) or reproduced by the extractions, which the simulator must re
 - `src/validation/engineTargets.ts` (`ENGINE_TARGETS`, 27 targets): the engine, the process lab and the box model.
   `src/validation/reefTargets.ts` (`REEF_TARGETS`, 18 targets): the reef model and its accounting (written separately;
   E4 allometric calcification and live-shell stock through the reef model, E16, E18–E21 and reef-model checks).
-- `tests/targets.test.ts` runs both lists and writes `validation/report_targets.json` (every check of every target).
-  The Validation tab runs the same targets live in a Web Worker.
+- `tests/targets.test.ts` runs both lists and writes `validation/report_targets.json` (every check of every target,
+  and the pass/fail state of every test of the file, `tests`) after every complete run of the file, as for the
+  PyCO2SYS reports; a run filtered by test name leaves the report in place. The Validation tab runs the same targets
+  live in a Web Worker.
 - Every check holds the expected value, the computed value, the tolerance (absolute or relative), the unit and a note
   that names where the expected value comes from and gives the other reference.
 
@@ -428,7 +450,7 @@ Riley (1979) assumed".
 | E21 | Moore et al. (2023) conversions (gross stored carbon) | reef | R | 9 | MOO p.7, p.9, p.11 |
 | REEF-PSI | ψ_m equals the engine's ψ at the equilibration state: T_eq and DIC_eq re-solved independently each month (lag 45 d), ψ = 2β − 1 against the engine's full-solve ψ there | reef | R | 36 | REEF_MODEL.md §4, §9 |
 | REEF-NETPSI | f_cf = 1, f_resp = 0, aerobic only ⇒ committed = −ψ·G_net (incremental: the counterfactual dissolution of imported cultch counts) | reef | R | 1 | REEF_MODEL.md §9 |
-| REEF-LEDGER | Carbon and explicit-conservative TA closure of the incremental ledger; terms = reef box − control box. L3 + L5 = L4 and L5b + L6 = L5 are bookkeeping identities (true by construction), listed for completeness | reef | R | 15 | REEF_MODEL.md §9; synthesis B6 |
+| REEF-LEDGER | Carbon and explicit-conservative TA closure of the incremental ledger; terms = reef box − control box. L3 + L5 + Lheld = L4 and L5b + L6 = L5 are bookkeeping identities (true by construction), listed for completeness, with the closed box without gas transfer (everything held, nothing realised or exported) | reef | R | 17 | REEF_MODEL.md §9; synthesis B6 |
 | REEF-FODRIE | Core ledger reproduces Fodrie's F under his assumptions (f_diss = 1, f_cf,shell = 0, f_cf = 0, permanence 1, ψ 0.6); at f_diss = 1 the shell turnover behind the net change (L_core) drops out with computed ψ | reef | R | 4 | FOD p.3; REEF_MODEL.md §2 |
 | REEF-BOX | Linear ledger vs the Module 3 box model (small perturbation, year 2 of a 2-year run) | reef | R | 3 | REEF_MODEL.md §4, §9 |
 | REEF-MC | Reproducible Monte Carlo (same seed, identical outputs; no draw fails) | reef | R | 2 | REEF_MODEL.md §6, §9 |
@@ -436,11 +458,12 @@ Riley (1979) assumed".
 ### Results
 
 Run of 2026-12-02 (`validation/report_targets.json`): 45 targets (27 engine/process/box with 519 checks, 18 reef with
-168, E4 included), 687 checks, 686 inside tolerance, 0 outside in R or P targets. By status: R 38 targets with 533
-checks (engine 11 with 237, process lab 9 with 128, reef 18 with 168), all inside; P none; X 7 targets with 154 checks
-(engine 4 with 121, process lab 2 with 24, box model 1 with 9). The one check outside is the diagnostic E11x V2: reading Zeebe's
-280 "ppmv" as dry-air xCO2 gives xCO2 = 285.05 for his V2 water against 280 ± 5, while the pCO2 reading gives 280.34
-(E11). Zeebe's values are therefore pCO2 (µatm); his other examples are reproduced under either reading.
+170, E4 included), 689 checks, 688 inside tolerance, 0 outside in R or P targets; all 50 tests of the file passed. By
+status: R 38 targets with 535 checks (engine 11 with 237, process lab 9 with 128, reef 18 with 170), all inside; P
+none; X 7 targets with 154 checks (engine 4 with 121, process lab 2 with 24, box model 1 with 9). The one check outside
+is the diagnostic E11x V2: reading Zeebe's 280 "ppmv" as dry-air xCO2 gives xCO2 = 285.05 for his V2 water against
+280 ± 5, while the pCO2 reading gives 280.34 (E11). Zeebe's values are therefore pCO2 (µatm); his other examples are
+reproduced under either reading.
 
 Checks that pass within 3 % of their tolerance edge, all because the reference value is rounded or read from a figure:
 E1b Ω_ar minimum of SC (0.5151 vs printed 0.52), E1c Revelle factor SR1 8/20 (14.535 vs [D] 14.54), E10 DOCCS HCO3⁻

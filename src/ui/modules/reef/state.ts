@@ -291,9 +291,10 @@ export const TAIL_SDS = 4;
  * Range a distribution's draws can take, used to test it against a parameter's limits: [min, max] for uniform,
  * log-uniform and triangular; [min ?? 0, max ?? 1] for beta; the smallest and largest value for empirical (also the
  * range of a mean of n of them); the truncation limits of a normal, or mean ∓ 4 SD on an untruncated side; (0,
- * exp(μ + 4σ)) for a lognormal. Null for fixed (the central value is tested) and Dirichlet shares (shares of 1).
+ * exp(μ + 4σ)) for a lognormal, whose lower end 0 is approached but never reached (`loOpen`). Null for fixed (the
+ * central value is tested) and Dirichlet shares (shares of 1).
  */
-export function distSupport(d: Dist): { lo: number; hi: number; tail: { lo: boolean; hi: boolean } } | null {
+export function distSupport(d: Dist): { lo: number; hi: number; tail: { lo: boolean; hi: boolean }; loOpen: boolean } | null {
   switch (d.kind) {
     case 'fixed':
     case 'dirichlet':
@@ -301,9 +302,9 @@ export function distSupport(d: Dist): { lo: number; hi: number; tail: { lo: bool
     case 'uniform':
     case 'loguniform':
     case 'triangular':
-      return { lo: d.min, hi: d.max, tail: { lo: false, hi: false } };
+      return { lo: d.min, hi: d.max, tail: { lo: false, hi: false }, loOpen: false };
     case 'beta':
-      return { lo: d.min ?? 0, hi: d.max ?? 1, tail: { lo: false, hi: false } };
+      return { lo: d.min ?? 0, hi: d.max ?? 1, tail: { lo: false, hi: false }, loOpen: false };
     case 'empirical': {
       let lo = Infinity;
       let hi = -Infinity;
@@ -311,7 +312,7 @@ export function distSupport(d: Dist): { lo: number; hi: number; tail: { lo: bool
         if (x < lo) lo = x;
         if (x > hi) hi = x;
       }
-      return { lo, hi, tail: { lo: false, hi: false } };
+      return { lo, hi, tail: { lo: false, hi: false }, loOpen: false };
     }
     case 'normal': {
       let lo = d.min ?? d.mean - TAIL_SDS * d.sd;
@@ -319,38 +320,63 @@ export function distSupport(d: Dist): { lo: number; hi: number; tail: { lo: bool
       // one-sided truncation beyond the cut tail: the draws sit at the truncation limit
       if (d.min !== undefined && d.max === undefined) hi = Math.max(hi, d.min);
       if (d.max !== undefined && d.min === undefined) lo = Math.min(lo, d.max);
-      return { lo, hi, tail: { lo: d.min === undefined, hi: d.max === undefined } };
+      return { lo, hi, tail: { lo: d.min === undefined, hi: d.max === undefined }, loOpen: false };
     }
     case 'lognormal': {
       const s2 = Math.log(1 + (d.sd * d.sd) / (d.mean * d.mean));
       const mu = Math.log(d.mean) - 0.5 * s2;
-      return { lo: 0, hi: Math.exp(mu + TAIL_SDS * Math.sqrt(s2)), tail: { lo: false, hi: true } };
+      return { lo: 0, hi: Math.exp(mu + TAIL_SDS * Math.sqrt(s2)), tail: { lo: false, hi: true }, loOpen: true };
     }
   }
 }
 
 /**
+ * Limits a Monte Carlo distribution is tested against: a parameter's [min, max], or, with `minExclusive`, values that
+ * must be greater than `min` (an input such as a current speed or a depth that must be > 0).
+ */
+export interface DistBounds {
+  min?: number;
+  max?: number;
+  /** the lower limit itself is not allowed: every value must be > min */
+  minExclusive?: boolean;
+}
+
+/** Text of a parameter's limits: "0 to 1", "−∞ to 10", or "> 0" when the lower limit is exclusive. */
+export function boundsText(p: DistBounds): string {
+  if (p.minExclusive && p.min !== undefined) return `> ${formatParamValue(p.min)}${p.max === undefined ? '' : ` and ≤ ${formatParamValue(p.max)}`}`;
+  return `${p.min === undefined ? '−∞' : formatParamValue(p.min)} to ${p.max === undefined ? '∞' : formatParamValue(p.max)}`;
+}
+
+/** True when a value lies inside the limits (exclusive lower limit when `minExclusive`). */
+export function withinBounds(p: DistBounds, v: number): boolean {
+  if (!Number.isFinite(v)) return false;
+  if (p.min !== undefined && (p.minExclusive ? !(v > p.min) : v < p.min)) return false;
+  return !(p.max !== undefined && v > p.max);
+}
+
+/**
  * Problem when a Monte Carlo distribution reaches outside the parameter's limits [p.min, p.max] (the range tested is
  * distSupport), or null. Without it, a range typed in % for a 0–1 fraction (uniform 0–100) would be accepted, its
- * median would become the central value of a MISSING parameter and every draw would leave the limits.
+ * median would become the central value of a MISSING parameter and every draw would leave the limits. With an
+ * exclusive lower limit (`minExclusive`), a range that reaches the limit itself is outside too; a lognormal, which only
+ * approaches 0, stays inside "> 0".
  */
-export function distBoundsProblem(p: Pick<ReefParam, 'min' | 'max'>, d: Dist): string | null {
+export function distBoundsProblem(p: DistBounds, d: Dist): string | null {
   const s = distSupport(d);
   if (!s) return null;
   const tolLo = p.min === undefined ? 0 : 1e-12 * Math.max(1, Math.abs(p.min));
   const tolHi = p.max === undefined ? 0 : 1e-12 * Math.max(1, Math.abs(p.max));
-  const belowMin = p.min !== undefined && s.lo < p.min - tolLo;
+  const belowMin = p.min !== undefined && (p.minExclusive ? s.lo < p.min || (s.lo === p.min && !s.loOpen) : s.lo < p.min - tolLo);
   const aboveMax = p.max !== undefined && s.hi > p.max + tolHi;
   if (!belowMin && !aboveMax) return null;
-  const lim = `${p.min === undefined ? '−∞' : formatParamValue(p.min)} to ${p.max === undefined ? '∞' : formatParamValue(p.max)}`;
   const reach = `${formatParamValue(s.lo)} to ${formatParamValue(s.hi)}`;
   const notes: string[] = [];
   if (d.kind === 'lognormal') notes.push(`A lognormal reaches from 0 up to (tested at) exp(μ + ${TAIL_SDS}σ): use a bounded distribution.`);
   else if (d.kind === 'normal' && ((belowMin && s.tail.lo) || (aboveMax && s.tail.hi))) {
-    notes.push(`An untruncated normal is tested at mean ± ${TAIL_SDS} SD: truncate it at the limits.`);
-  }
+    notes.push(`An untruncated normal is tested at mean ± ${TAIL_SDS} SD: truncate it ${p.minExclusive && belowMin ? `above ${formatParamValue(p.min!)}` : 'at the limits'}.`);
+  } else if (p.minExclusive && belowMin && s.lo === p.min) notes.push(`The range must start above ${formatParamValue(p.min!)}, not at it.`);
   if (aboveMax && p.min === 0 && p.max === 1) notes.push('Fractions are entered from 0 to 1, not in %.');
-  return `The distribution reaches ${reach}, outside this parameter’s limits (${lim}).${notes.length ? ` ${notes.join(' ')}` : ''}`;
+  return `The distribution reaches ${reach}, outside this parameter’s limits (${boundsText(p)}).${notes.length ? ` ${notes.join(' ')}` : ''}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -524,14 +550,10 @@ export function parseNumberList(text: string): number[] | null {
 }
 
 /**
- * Turn a distribution form into a validated Dist, or an error message. With `bounds` (the parameter), a distribution
- * that reaches outside the parameter's limits is rejected too (distBoundsProblem).
+ * Turn a distribution form into a validated Dist, or an error message. With `bounds` (the parameter's limits), a
+ * distribution that reaches outside them is rejected too (distBoundsProblem).
  */
-export function formToDist(
-  form: DistForm,
-  name = 'parameter',
-  bounds?: Pick<ReefParam, 'min' | 'max'>,
-): { dist: Dist; error: null } | { dist: null; error: string } {
+export function formToDist(form: DistForm, name = 'parameter', bounds?: DistBounds): { dist: Dist; error: null } | { dist: null; error: string } {
   const num = (s: string, label: string, optional = false): number | undefined | string => {
     const t = s.trim();
     if (t === '') return optional ? undefined : `${label}: enter a number.`;
@@ -609,12 +631,19 @@ export function kindsFor(p: ReefParam, original: ReefParam | undefined): Dist['k
   return base === 'empirical' ? [...scalar, 'empirical'] : scalar;
 }
 
-/** A starting form when the user switches a parameter to another kind (prefilled from its current marginal). */
-export function seedForm(kind: Dist['kind'], p: ReefParam, params: readonly ReefParam[], original: ReefParam | undefined): DistForm {
+/**
+ * A starting form when the user switches a parameter to another kind: prefilled from its current marginal, or ±10%
+ * around its central value when it is fixed. A fixed parameter without a central value starts from the original's
+ * range (never from a range around 0). The seeded range stays inside `bounds` (default: the parameter's own limits;
+ * with an exclusive lower limit it starts above it, and a seeded normal is truncated only where its 4-SD tail would
+ * reach the limit).
+ */
+export function seedForm(kind: Dist['kind'], p: ReefParam, params: readonly ReefParam[], original: ReefParam | undefined, bounds: DistBounds = p): DistForm {
   if (kind === p.dist.kind) return distToForm(p.dist);
   if (kind === original?.dist.kind) return distToForm(original.dist);
-  const r = paramRange(p, params);
-  const mid = r && Number.isFinite(r.mid) ? r.mid : Number.isFinite(p.value) ? p.value : 0;
+  const basis = p.dist.kind === 'fixed' && !Number.isFinite(p.value) && original && original.dist.kind !== 'fixed' ? original : p;
+  const r = paramRange(basis, params);
+  const mid = r && Number.isFinite(r.mid) ? r.mid : Number.isFinite(basis.value) ? basis.value : 0;
   let lo = r && Number.isFinite(r.lo) ? r.lo : mid;
   let hi = r && Number.isFinite(r.hi) ? r.hi : mid;
   if (!(hi > lo)) {
@@ -623,11 +652,18 @@ export function seedForm(kind: Dist['kind'], p: ReefParam, params: readonly Reef
     lo = mid - spread;
     hi = mid + spread;
   }
-  if (p.min !== undefined && lo < p.min) lo = p.min;
-  if (p.max !== undefined && hi > p.max) hi = p.max;
+  const { min, max, minExclusive } = bounds;
+  if (min !== undefined && (minExclusive ? !(lo > min) : lo < min)) lo = minExclusive ? min + (hi > min ? (hi - min) / 100 : 1) : min;
+  if (max !== undefined && hi > max) hi = max;
   if (!(hi > lo)) hi = lo + 1;
   const sd = Math.abs(hi - lo) / 3.92 || Math.abs(mid) * 0.1 || 1;
   const n = (x: number) => (Number.isFinite(x) ? full(Number(x.toPrecision(6))) : '');
+  // truncation below for a seeded normal: at an inclusive limit; above an exclusive one only where the tail reaches it
+  const normalLo = (): string => {
+    if (min === undefined) return '';
+    if (!minExclusive) return n(min);
+    return parseParamText(n(mid), false) - TAIL_SDS * parseParamText(n(sd), false) > min ? '' : n(lo);
+  };
   switch (kind) {
     case 'fixed':
       return { ...EMPTY_FORM, kind };
@@ -636,7 +672,7 @@ export function seedForm(kind: Dist['kind'], p: ReefParam, params: readonly Reef
     case 'loguniform':
       return { ...EMPTY_FORM, kind, a: n(lo > 0 ? lo : hi > 0 ? hi / 100 : 1e-3), b: n(hi > 0 ? hi : 1) };
     case 'normal':
-      return { ...EMPTY_FORM, kind, a: n(mid), b: n(sd), c: p.min !== undefined ? n(p.min) : '', d: p.max !== undefined ? n(p.max) : '' };
+      return { ...EMPTY_FORM, kind, a: n(mid), b: n(sd), c: normalLo(), d: max !== undefined ? n(max) : '' };
     case 'lognormal':
       return { ...EMPTY_FORM, kind, a: n(mid > 0 ? mid : hi > 0 ? hi / 2 : 1), b: n(sd) };
     case 'triangular':

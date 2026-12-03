@@ -25,9 +25,15 @@ describe('REEF_TARGETS', () => {
     expect(psi.filter((c) => c.quantity.startsWith('T_eq ')).length).toBe(12);
     expect(psi.filter((c) => c.quantity.startsWith('DIC_eq ')).length).toBe(12);
     const ledger = REEF_TARGETS.find((t) => t.id === 'REEF-LEDGER')!.run();
-    const splits = ledger.filter((c) => c.quantity.includes('L3 + L5 = L4') || c.quantity.includes('L5b + L6 = L5'));
-    expect(splits.length).toBeGreaterThan(0);
+    const splits = ledger.filter((c) => c.quantity.includes('L3 + L5 + Lheld = L4') || c.quantity.includes('L5b + L6 = L5'));
+    expect(splits.filter((c) => c.quantity.includes('L3 + L5 + Lheld = L4')).length).toBe(3);
+    expect(splits.filter((c) => c.quantity.includes('L5b + L6 = L5')).length).toBe(3);
     for (const c of splits) expect(c.quantity).toContain('bookkeeping identity');
+    // H1: the closed box without gas transfer holds its whole committed flux (nothing realised or exported)
+    const closed = ledger.filter((c) => c.quantity.startsWith('SR1, closed box with no gas transfer'));
+    expect(closed.map((c) => c.quantity)).toEqual(['SR1, closed box with no gas transfer: Lheld = L4', 'SR1, closed box with no gas transfer: |L3| + |L5| + |L5b| = 0']);
+    expect(closed[0].expected).toBeLessThan(-50);
+    for (const c of closed) expect(c.pass).toBe(true);
   });
 
   it('E18 break-even and E19 shares are checked at the printed precision', () => {

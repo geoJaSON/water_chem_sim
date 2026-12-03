@@ -9,6 +9,7 @@
  * keeps his sign (+ = source) and is labelled; stored carbon is a stock, never removal.
  */
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import type { EngineOptions } from '../../../engine';
 import { CONSTANT_PRESETS } from '../../../engine/presets';
 import { activeParamIds, displayParamIds, runReefModel, type Dist, type ReefModelResult, type ReefSwitches } from '../../../models/reef';
 import { Callout, Segmented } from '../../components';
@@ -16,9 +17,9 @@ import { downloadText, fileStamp, safeFilename } from '../../lib/download';
 import { attempt, describeError } from '../../lib/errors';
 import { formatNumber } from '../../lib/format';
 import { isRecord, readStored, writeStored } from '../../lib/storage';
-import { useSettings } from '../../settings';
+import { ATMOSPHERE_LIMITS_TEXT, sanitizeAtmosphere, useSettings, type AtmosphereSettings } from '../../settings';
 import { K1K2_INFO, PH_SCALE_LABEL } from '../../settings/optionInfo';
-import { sanitizeAnomalyState, type AnomalyToolsState } from './anomalyModel';
+import { restoreAnomalyState, type AnomalyToolsState } from './anomalyModel';
 import { AnomalyTools } from './AnomalyTools';
 import { Tabs, TabPanel } from './common';
 import { HorizonView } from './HorizonView';
@@ -77,15 +78,70 @@ function initialStored(): Stored {
   const rec = isRecord(raw) ? raw : {};
   const u = isRecord(rec.ui) ? rec.ui : {};
   const restored = restoreState(raw);
+  const anomaly = restoreAnomalyState(rec.anomaly);
   return {
     state: restored.state,
-    anomaly: sanitizeAnomalyState(rec.anomaly),
+    anomaly: anomaly.state,
     ui: { view: u.view === 'anomaly' ? 'anomaly' : 'model', tab: RESULT_TABS.find((t) => t.id === u.tab)?.id ?? 'ledgers' },
-    restoreWarnings: restored.warnings,
+    restoreWarnings: [...restored.warnings, ...anomaly.warnings],
   };
 }
 
 const OPTION_KEYS = ['k1k2', 'kso4', 'kf', 'totalBoron', 'pHScale'] as const;
+
+/**
+ * The constants and atmosphere saved in an imported scenario file, compared with the active Settings (a file never
+ * changes Settings by itself). The saved atmosphere is offered only when both of its values are valid
+ * (sanitizeAtmosphere); an invalid one is reported and ignored. Both buttons change Settings for every tab and say so.
+ */
+export function ImportedSettingsNote({
+  settings,
+  options,
+  atmosphere,
+  onUseConstants,
+  onUseAtmosphere,
+}: {
+  settings: unknown;
+  options: EngineOptions;
+  atmosphere: AtmosphereSettings;
+  onUseConstants: (presetId: string) => void;
+  onUseAtmosphere: (atmosphere: AtmosphereSettings) => void;
+}) {
+  const file = isRecord(settings) ? settings : null;
+  const fileOptions = file && file.options != null ? (isRecord(file.options) ? file.options : {}) : null;
+  const fileConstants = fileOptions ? CONSTANT_PRESETS.find((c) => OPTION_KEYS.every((k) => c.options[k] === fileOptions[k])) : undefined;
+  const constantsDiffer = !!fileOptions && OPTION_KEYS.some((k) => fileOptions[k] !== options[k]);
+  const atmosphereSaved = !!file && file.atmosphere != null;
+  const fileAtm = atmosphereSaved ? sanitizeAtmosphere(file!.atmosphere) : null;
+  const atmDiffers = !!fileAtm && (fileAtm.xCO2 !== atmosphere.xCO2 || fileAtm.pressureAtm !== atmosphere.pressureAtm);
+  return (
+    <>
+      {constantsDiffer ? (
+        <p>
+          The file was saved with different constants{fileConstants ? ` (${fileConstants.label})` : ''}; the active constants are used.{' '}
+          {fileConstants ? (
+            <>
+              <button type="button" className="btn btn--small" onClick={() => onUseConstants(fileConstants.id)}>
+                Use {fileConstants.label}
+              </button>{' '}
+              (this changes Constants for every tab).
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {atmDiffers && fileAtm ? (
+        <p>
+          The file was saved with xCO₂ {fileAtm.xCO2} ppm at {fileAtm.pressureAtm} atm (Settings: {atmosphere.xCO2} ppm at {atmosphere.pressureAtm} atm).{' '}
+          <button type="button" className="btn btn--small" onClick={() => onUseAtmosphere(fileAtm)}>
+            Use that atmosphere
+          </button>{' '}
+          (this changes the atmosphere in Settings for every tab).
+        </p>
+      ) : null}
+      {atmosphereSaved && !fileAtm ? <p>The atmosphere saved in the file is not valid and is ignored (accepted: {ATMOSPHERE_LIMITS_TEXT}).</p> : null}
+    </>
+  );
+}
 
 export default function ReefModule() {
   const { options, atmosphere, activePreset, applyPreset, setAtmosphere, openSettings, setWorkingConditions } = useSettings();
@@ -184,21 +240,16 @@ export default function ReefModule() {
     if (!file) return;
     try {
       const imp = parseScenarioFile(await file.text());
+      // the anomaly-tool inputs are validated like a stored session; what cannot be used is listed with the file's warnings
+      const anomalyRestore = imp.anomalyTools !== null ? restoreAnomalyState(imp.anomalyTools) : null;
       setState(imp.state);
-      if (imp.anomalyTools !== null) setAnomaly(sanitizeAnomalyState(imp.anomalyTools));
+      if (anomalyRestore) setAnomaly(anomalyRestore.state);
       setRevision((n) => n + 1);
-      setImportInfo({ ok: imp, error: null });
+      setImportInfo({ ok: anomalyRestore?.warnings.length ? { ...imp, warnings: [...imp.warnings, ...anomalyRestore.warnings] } : imp, error: null });
     } catch (err) {
       setImportInfo({ ok: null, error: describeError(err) });
     }
   };
-
-  // file settings vs active settings
-  const fileSettings = importInfo?.ok?.settings as { options?: Record<string, unknown>; atmosphere?: { xCO2?: unknown; pressureAtm?: unknown } } | null | undefined;
-  const fileConstants = fileSettings?.options ? CONSTANT_PRESETS.find((c) => OPTION_KEYS.every((k) => c.options[k] === fileSettings.options![k])) : undefined;
-  const fileConstantsDiffer = !!fileSettings?.options && OPTION_KEYS.some((k) => fileSettings.options![k] !== options[k]);
-  const fileAtm = fileSettings?.atmosphere && typeof fileSettings.atmosphere.xCO2 === 'number' && typeof fileSettings.atmosphere.pressureAtm === 'number' ? (fileSettings.atmosphere as { xCO2: number; pressureAtm: number }) : null;
-  const fileAtmDiffers = !!fileAtm && (fileAtm.xCO2 !== atm.xCO2 || fileAtm.pressureAtm !== atm.pressureAtm);
 
   const recommended = CONSTANT_PRESETS.find((c) => c.id === scenario.constantsPresetId);
   const t23 = CONSTANT_PRESETS.find((c) => c.id === 'tomasetti2023');
@@ -280,7 +331,7 @@ export default function ReefModule() {
           atmosphere</strong>, negative when it is released. Carbon stored in shell or sediment is reported separately as a stock and is never called removal:
           forming CaCO₃ commits a release of ψ mol CO₂ per mol once the water re-equilibrates, with ψ computed from the water in every month (never assumed). Fodrie’s F keeps his own sign (+ =
           source) and is labelled. The committed effect (L4) is then split into what is realised locally, exported unequilibrated, realised downstream within the
-          horizon, or deferred.
+          horizon, or deferred; in a closed box with no gas transfer it is held in the box and never realised.
         </p>
         <p>
           Many inputs have no measurement in the literature (flagged <strong>MISSING</strong> or MA): they are explicit, wide, user-set ranges, so the result
@@ -328,24 +379,7 @@ export default function ReefModule() {
           ) : (
             'Every input was read; parameter values and distributions are reproduced exactly.'
           )}
-          {fileConstantsDiffer ? (
-            <p>
-              The file was saved with different constants{fileConstants ? ` (${fileConstants.label})` : ''}; the active constants are used.{' '}
-              {fileConstants ? (
-                <button type="button" className="btn btn--small" onClick={() => applyPreset(fileConstants.id)}>
-                  Use {fileConstants.label}
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-          {fileAtmDiffers && fileAtm ? (
-            <p>
-              The file was saved with xCO₂ {fileAtm.xCO2} ppm at {fileAtm.pressureAtm} atm.{' '}
-              <button type="button" className="btn btn--small" onClick={() => setAtmosphere(fileAtm)}>
-                Use that atmosphere
-              </button>
-            </p>
-          ) : null}
+          <ImportedSettingsNote settings={importInfo.ok.settings} options={options} atmosphere={atm} onUseConstants={applyPreset} onUseAtmosphere={setAtmosphere} />
         </Callout>
       ) : null}
 
@@ -394,12 +428,17 @@ export default function ReefModule() {
               </span>
               <span className="rf-constants__tools">
                 {recommended && activePreset?.id !== recommended.id ? (
-                  <button type="button" className="btn btn--small" onClick={() => applyPreset(recommended.id)}>
+                  <button type="button" className="btn btn--small" onClick={() => applyPreset(recommended.id)} title="Changes Constants for every tab">
                     Use {recommended.label}
                   </button>
                 ) : null}
                 {scenario.atmosphere.xCO2 !== atm.xCO2 || scenario.atmosphere.pressureAtm !== atm.pressureAtm ? (
-                  <button type="button" className="btn btn--small" onClick={() => setAtmosphere(scenario.atmosphere)}>
+                  <button
+                    type="button"
+                    className="btn btn--small"
+                    onClick={() => setAtmosphere(scenario.atmosphere)}
+                    title={`Sets the atmosphere in Settings to ${scenario.atmosphere.xCO2} ppm at ${scenario.atmosphere.pressureAtm} atm for every tab`}
+                  >
                     Use {scenario.atmosphere.xCO2} ppm
                   </button>
                 ) : null}

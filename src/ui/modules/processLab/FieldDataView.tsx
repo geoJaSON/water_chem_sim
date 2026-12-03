@@ -15,11 +15,13 @@ import { formatNumber } from '../../lib/format';
 import { PH_SCALE_LABEL } from '../../settings/optionInfo';
 import { TOMASETTI_CITATION } from '../../../data/tomasetti2023';
 import { CONSTANT_PRESETS } from '../../../engine/presets';
-import { sameConstants } from './logic/scenario';
+import { csvTooLargeToStoreText, sameConstants, STORED_CSV_LIMIT } from './logic/scenario';
 import {
   anomalies,
+  csvProblemsTitle,
   defaultControlGroup,
   groupsOf,
+  ignoredRowsText,
   meanConditions,
   parseFieldCsv,
   RATIO_UNSTABLE_DIC,
@@ -300,9 +302,15 @@ export function FieldDataView({ current, options, settings, update, onUseAsStart
               )}
             </p>
           ) : null}
-          {parsed && parsed.errors.length > 0 ? (
-            <Callout tone={parsed.samples.length ? 'warn' : 'info'} title={parsed.samples.length ? `${parsed.errors.length} row(s) skipped` : 'Nothing to show yet'}>
+          {settings.csv.length > STORED_CSV_LIMIT ? (
+            <Callout tone="warn" title="This CSV is not kept after a reload">
+              {csvTooLargeToStoreText(settings.csv.length)}
+            </Callout>
+          ) : null}
+          {parsed && (parsed.errors.length > 0 || parsed.ignoredRows > 0) ? (
+            <Callout tone={parsed.samples.length ? 'warn' : 'info'} title={csvProblemsTitle(parsed)}>
               <ul>
+                {parsed.ignoredRows > 0 ? <li>{ignoredRowsText(parsed.ignoredRows)}</li> : null}
                 {parsed.errors.slice(0, 8).map((e) => (
                   <li key={e}>{e}</li>
                 ))}

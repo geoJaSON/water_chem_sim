@@ -7,8 +7,26 @@
  * otherwise; "of total" for seacarb's errors()), rows compared, largest absolute and relative error, the worst row and
  * the failure count. Here the quantities are grouped by kind (constants, pH, state quantities, buffers,
  * uncertainties). The seacarb report adds, per quantity, the largest error in its own measure and ÷ the row's
- * tolerance (its errors() tolerance varies by row), and the comparison with stock seacarb (`stock`). Pure TS (no DOM).
+ * tolerance (its errors() tolerance varies by row), and the comparison with stock seacarb (`stock`).
+ * Each report also records the pass/fail state of every test of the file that wrote it (`tests`); the writers save a
+ * report only after a complete run of that file (tests/helpers/validationReport.ts). A report that lacks a section the
+ * tab lists is partial, and is flagged here (missingSections). Pure TS (no DOM).
  */
+
+/** Sections of validation/report_pyco2sys.json (tests/engine.pyco2sys.test.ts, SECTIONS there), in display order. */
+export const PYCO2SYS_MAIN_SECTIONS: readonly [key: string, label: string][] = [
+  ['constants', 'Constants grid'],
+  ['systems', 'Solved systems'],
+  ['uncertainty', 'Uncertainty propagation'],
+  ['spotChecks', 'Spot checks (salt totals, freshwater)'],
+];
+
+/** Sections of validation/fixtures/pyco2sys_extra_report.json (tests/engine.pyco2sys_extra.test.ts, SECTIONS there). */
+export const PYCO2SYS_EXTRA_SECTIONS: readonly [key: string, label: string][] = [
+  ['totals', 'Salt-total overrides'],
+  ['uncertainty', 'Uncertainty at output conditions, T and S'],
+  ['atmosphere', 'Barometric pressure ≠ 1 atm'],
+];
 
 export interface ReportWorst {
   /** fixture row index (PyCO2SYS reports; the seacarb report names the row in `context`) */
@@ -74,16 +92,29 @@ export interface ReportSection {
   pyco2sysForwardScheme?: ReportSection;
 }
 
+/** Pass/fail of every test of the file that wrote a report, in that run. */
+export interface ReportTests {
+  total: number;
+  passed: number;
+  failed: number;
+  /** with their describe path ("suite > test") */
+  failedNames: string[];
+}
+
 export interface ComparisonReport {
   generatedBy?: string;
   generatedAt?: string;
   reference?: string;
   tolerances?: Record<string, string>;
+  /**
+   * allWithinTolerance: no value outside tolerance, no row that threw (solveErrors) and no failed test. In reports written
+   * before the writers recorded solve errors and test results, it counted values only.
+   */
   summary?: { comparisons: number; failures: number; allWithinTolerance: boolean; forwardScheme?: { comparisons: number; failures: number }; solveErrors?: number };
   /** labels of the report's quantity groups, used instead of KIND_LABELS (seacarb report) */
   kindLabels?: Record<string, string>;
-  /** pass/fail of every test of the suite that wrote the report (seacarb report) */
-  tests?: { total: number; passed: number; failed: number; failedNames: string[] };
+  /** pass/fail of every test of the file that wrote the report (absent from reports written before it was recorded) */
+  tests?: ReportTests;
   [section: string]: unknown;
 }
 
@@ -220,35 +251,114 @@ export interface ReportSummary {
   failures: number;
   tolerances: [string, string][];
   groups: GroupSummary[];
-  /** rows of each section's fixture */
-  sectionRows: { section: string; label: string; rows: number | null; solveErrors: number }[];
+  /** rows of each section's fixture, the rows that threw instead of being compared, and the first few of those errors */
+  sectionRows: { section: string; label: string; rows: number | null; solveErrors: number; solveErrorExamples: string[] }[];
+  /** listed sections the report does not contain: the report is partial and covers only the other sections */
+  missingSections: { section: string; label: string }[];
+  /** rows that threw instead of being compared (the report's own count, else the listed sections' sum) */
+  solveErrors: number;
+  /** pass/fail of every test of the file that wrote the report; null when the report does not record it */
+  tests: ReportTests | null;
+  /**
+   * The report supports "all within tolerance": every listed section is present, the report records its tests and none
+   * failed, no row threw, no value (forward-step comparisons included) is outside tolerance, and the report's own
+   * summary does not say otherwise.
+   */
+  allWithinTolerance: boolean;
+}
+
+/** Solve errors shown per section. */
+const SOLVE_ERROR_EXAMPLES = 3;
+
+/** A solve error as text: the seacarb report stores strings, the PyCO2SYS reports { row, context, message }. */
+export function solveErrorText(e: unknown): string {
+  if (typeof e === 'string') return e;
+  if (typeof e === 'object' && e !== null) {
+    const { row, context, message } = e as { row?: unknown; context?: unknown; message?: unknown };
+    const head = [typeof row === 'number' ? `row ${row}` : null, typeof message === 'string' ? message : null].filter((x) => x !== null).join(': ');
+    if (head) return typeof context === 'string' && context ? `${head} (${context})` : head;
+    return JSON.stringify(e);
+  }
+  return String(e);
+}
+
+/** The report's `tests` block, or null when it is absent or not in the expected form. */
+function readTests(x: unknown): ReportTests | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const t = x as Partial<ReportTests>;
+  const count = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  if (!count(t.total) || !count(t.passed) || !count(t.failed) || !Array.isArray(t.failedNames)) return null;
+  return { total: t.total, passed: t.passed, failed: t.failed, failedNames: t.failedNames.map(String) };
 }
 
 /**
  * Summary of a whole report. `sections` lists [key, label] in display order; a section's nested
  * `pyco2sysForwardScheme` (supplementary comparison) is added after it with the label "<label>, forward steps".
+ * A listed section the report lacks goes to `missingSections`.
  */
 export function summarizeReport(report: ComparisonReport, sections: readonly [key: string, label: string][]): ReportSummary {
   const groups: GroupSummary[] = [];
   const sectionRows: ReportSummary['sectionRows'] = [];
+  const missingSections: ReportSummary['missingSections'] = [];
   for (const [key, label] of sections) {
     const data = report[key];
-    if (!isSection(data)) continue;
+    if (!isSection(data)) {
+      missingSections.push({ section: key, label });
+      continue;
+    }
     groups.push(...summarizeSection(key, label, data, report.kindLabels));
-    sectionRows.push({ section: key, label, rows: data.fixtureRows ?? data.rows ?? null, solveErrors: data.solveErrors?.length ?? 0 });
+    const errors = [...(Array.isArray(data.solveErrors) ? data.solveErrors : [])];
     const fwd = data.pyco2sysForwardScheme;
-    if (fwd && isSection(fwd)) groups.push(...summarizeSection(`${key}.forward`, `${label}, PyCO2SYS forward steps`, fwd, report.kindLabels));
+    if (fwd && isSection(fwd)) {
+      groups.push(...summarizeSection(`${key}.forward`, `${label}, PyCO2SYS forward steps`, fwd, report.kindLabels));
+      if (Array.isArray(fwd.solveErrors)) errors.push(...fwd.solveErrors);
+    }
+    sectionRows.push({
+      section: key,
+      label,
+      rows: data.fixtureRows ?? data.rows ?? null,
+      solveErrors: errors.length,
+      solveErrorExamples: errors.slice(0, SOLVE_ERROR_EXAMPLES).map(solveErrorText),
+    });
   }
+  const main = groups.filter((g) => !g.section.endsWith('.forward'));
+  const comparisons = report.summary?.comparisons ?? main.reduce((a, g) => a + g.comparisons, 0);
+  const failures = report.summary?.failures ?? main.reduce((a, g) => a + g.failures, 0);
+  const solveErrors = report.summary?.solveErrors ?? sectionRows.reduce((a, s) => a + s.solveErrors, 0);
+  const tests = readTests(report.tests);
   return {
     generatedBy: report.generatedBy ?? null,
     generatedAt: report.generatedAt ?? null,
     reference: report.reference ?? null,
-    comparisons: report.summary?.comparisons ?? groups.filter((g) => !g.section.endsWith('.forward')).reduce((a, g) => a + g.comparisons, 0),
-    failures: report.summary?.failures ?? groups.filter((g) => !g.section.endsWith('.forward')).reduce((a, g) => a + g.failures, 0),
+    comparisons,
+    failures,
     tolerances: Object.entries(report.tolerances ?? {}),
     groups,
     sectionRows,
+    missingSections,
+    solveErrors,
+    tests,
+    allWithinTolerance:
+      missingSections.length === 0 &&
+      tests !== null &&
+      tests.failed === 0 &&
+      solveErrors === 0 &&
+      failures === 0 &&
+      groups.every((g) => g.failures === 0) &&
+      report.summary?.allWithinTolerance !== false,
   };
+}
+
+/** The note under the "Outside tolerance" count: "all within tolerance" only when the summary supports it, else why not. */
+export function outcomeNote(s: ReportSummary): string {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (s.allWithinTolerance) return 'all within tolerance';
+  if (s.missingSections.length > 0) return 'partial report';
+  if (s.failures > 0 || s.groups.some((g) => g.failures > 0)) return 'see the table';
+  if (s.solveErrors > 0) return `${plural(s.solveErrors, 'row', 'rows')} not evaluated`;
+  if (s.tests === null) return 'test results not recorded';
+  if (s.tests.failed > 0) return `${plural(s.tests.failed, 'test', 'tests')} failed`;
+  return 'not all within tolerance (report summary)';
 }
 
 /** Rows per option value for one coverage group of a section (e.g. k1k2), sorted by option name. */

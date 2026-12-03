@@ -5,6 +5,9 @@
  *  - Transit-time kernel (CRIT G4-1, E7): a water parcel crossing a reef of path length L at speed u over depth h
  *    gains ΔTA = −2·G_season/(M_CaCO₃·h·ρ)·(L/u), with G_season = m_s × annual areal calcification; ΔDIC = ΔTA/2
  *    (calcification only, P1) and ΔpH, ΔΩ, ΔpCO₂ from the engine at a base state; distributions of u, h, L, m_s, G.
+ *    Every input stays inside its physical limits (u, h, L, m_s > 0; G ≥ 0: TRANSIT_INPUT_LIMITS), in the kernel and over
+ *    the whole range of each distribution; a 'fixed' input uses its central value. An anomaly that would remove all the
+ *    base water's TA or DIC is an error (the kernel is linear in L/u, with no depletion limit), never a result.
  *  - Slack-water residence (CRIT E8): u = U₀ sin(ωt) ⇒ t ≈ √(2L/(U₀ω)) to travel L from slack; up to ≈2.4× longer for a
  *    parcel that turns over the reef. Tidal-prism current (CRIT E9): u ≈ A_bay·R/((T/2)·A_section).
  *  - Two-vector decomposition (synthesis A3.5): CaCO₃-eq = −ΔTA/2; DIC_org = ΔDIC − ΔTA/2 (critique convention:
@@ -19,7 +22,7 @@
  */
 import { tomasettiPairs, type TomasettiSample } from '../../data/tomasetti2023';
 import { fromTADIC, seawaterDensity, type EngineOptions } from '../../engine';
-import { M_CACO3, quantileOf, type Dist, type ReefParam } from './params';
+import { M_CACO3, quantileOf, validateDist, type Dist, type ReefParam } from './params';
 import { createRng } from './random';
 import { covariance, mean, quantileSorted, standardDeviation, studentTQuantile, studentTTwoSidedP } from './stats';
 
@@ -68,16 +71,72 @@ export function tidalPrismCurrent(bayArea: number, tidalRange: number, sectionAr
 }
 
 export interface TransitKernelInput {
-  /** annual areal calcification, kg CaCO₃ m⁻² yr⁻¹ (of the area the parcel crosses) */
+  /** annual areal calcification, kg CaCO₃ m⁻² yr⁻¹ (of the area the parcel crosses), ≥ 0 */
   G: number;
-  /** summer ÷ annual-mean multiplier m_s */
+  /** summer ÷ annual-mean multiplier m_s, > 0 */
   multiplier: number;
+  /** water depth h, m, > 0 */
   depth: number;
+  /** path length L across the reef, m, > 0 */
   pathLength: number;
+  /** current speed u, cm s⁻¹, > 0 */
   currentCmPerS: number;
   /** base (control) water */
   base: { alkalinity: number; dic: number; temperature: number; salinity: number };
   options: EngineOptions;
+}
+
+/** The five kernel inputs that transitTimeDistribution samples. */
+export type TransitInputKey = 'G' | 'multiplier' | 'depth' | 'pathLength' | 'currentCmPerS';
+
+/** Sampling order: every draw takes one uniform per input in this order (a fixed input too, so fixing one input leaves the draws of the others unchanged). */
+export const TRANSIT_INPUT_KEYS: readonly TransitInputKey[] = ['G', 'multiplier', 'depth', 'pathLength', 'currentCmPerS'];
+
+export interface TransitInputLimit {
+  /** name used in messages */
+  name: string;
+  symbol: string;
+  /** unit used in messages ('' for none) */
+  unit: string;
+  /** lower limit */
+  min: number;
+  /** true: the input must be greater than `min` (the limit itself is not allowed) */
+  minExclusive: boolean;
+  /** what a value outside the limit does to the kernel */
+  why: string;
+}
+
+/** Physical limits of the kernel inputs (the point kernel of the Reef tab enforces the same): u, h, L and m_s > 0; G ≥ 0. */
+export const TRANSIT_INPUT_LIMITS: Readonly<Record<TransitInputKey, TransitInputLimit>> = {
+  G: {
+    name: 'areal calcification G',
+    symbol: 'G',
+    unit: 'kg CaCO₃ m⁻² yr⁻¹',
+    min: 0,
+    minExclusive: false,
+    why: 'a negative G would be net dissolution and reverse the sign of the anomaly',
+  },
+  multiplier: { name: 'summer multiplier m_s', symbol: 'm_s', unit: '', min: 0, minExclusive: true, why: 'a multiplier ≤ 0 would remove the anomaly or reverse its sign' },
+  depth: { name: 'water depth h', symbol: 'h', unit: 'm', min: 0, minExclusive: true, why: 'the TA drawdown rate is inversely proportional to h and diverges as h → 0' },
+  pathLength: { name: 'path length L', symbol: 'L', unit: 'm', min: 0, minExclusive: true, why: 'a path length ≤ 0 would remove the anomaly or reverse its sign' },
+  currentCmPerS: {
+    name: 'current speed u',
+    symbol: 'u',
+    unit: 'cm s⁻¹',
+    min: 0,
+    minExclusive: true,
+    why: 'the contact time L/u diverges as u → 0 and changes sign below 0',
+  },
+};
+
+/** Number in a message (4 significant digits). */
+const fmtNum = (x: number): string => (Number.isFinite(x) ? String(Number(x.toPrecision(4))) : String(x));
+const withUnit = (x: string, l: TransitInputLimit): string => (l.unit ? `${x} ${l.unit}` : x);
+const limitText = (l: TransitInputLimit): string => withUnit(`${l.minExclusive ? '>' : '≥'} ${l.min}`, l);
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+function inLimit(x: number, l: TransitInputLimit): boolean {
+  return Number.isFinite(x) && (l.minExclusive ? x > l.min : x >= l.min);
 }
 
 export interface TransitKernelResult {
@@ -91,13 +150,27 @@ export interface TransitKernelResult {
   dpCO2: number;
 }
 
-/** One evaluation of the transit-time kernel with the engine (calcification only: ΔDIC = ΔTA/2). */
+/**
+ * One evaluation of the transit-time kernel with the engine (calcification only: ΔDIC = ΔTA/2). Throws, naming the
+ * input, when an input is outside its physical limits (TRANSIT_INPUT_LIMITS), and when the anomaly would remove all the
+ * TA or DIC of the base water: the kernel is linear in the contact time L/u and has no depletion limit.
+ */
 export function transitTimeKernel(k: TransitKernelInput): TransitKernelResult {
+  for (const key of TRANSIT_INPUT_KEYS) {
+    const l = TRANSIT_INPUT_LIMITS[key];
+    if (!inLimit(k[key], l)) throw new Error(`Transit-time kernel: the ${l.name} must be a finite number ${limitText(l)} (got ${k[key]}): ${l.why}.`);
+  }
   const rho = seawaterDensity(k.base.temperature, k.base.salinity);
   const rate = calcificationTARate(k.G, k.depth, rho, k.multiplier);
   const residenceHours = k.pathLength / (k.currentCmPerS / 100) / 3600;
   const dTA = -rate * residenceHours;
   const dDIC = dTA / 2;
+  const { alkalinity: TA, dic: DIC } = k.base;
+  if (Number.isFinite(TA) && Number.isFinite(DIC) && !(TA + dTA > 0 && DIC + dDIC >= 0)) {
+    throw new Error(
+      `Transit-time kernel: ΔTA = ${fmtNum(dTA)} µmol kg⁻¹ (${fmtNum(rate)} µmol kg⁻¹ h⁻¹ over a contact time L/u of ${fmtNum(residenceHours)} h) would remove all the TA or DIC of the base water (TA ${fmtNum(TA)}, DIC ${fmtNum(DIC)} µmol kg⁻¹). The kernel is linear in the contact time and has no depletion limit, so a current speed or a depth near 0 makes it diverge.`,
+    );
+  }
   const cond = { temperature: k.base.temperature, salinity: k.base.salinity };
   const a = fromTADIC(k.base.alkalinity, k.base.dic, cond, {}, k.options);
   const b = fromTADIC(k.base.alkalinity + dTA, k.base.dic + dDIC, cond, {}, k.options);
@@ -110,50 +183,115 @@ export interface TransitDistributionSpec {
   depth: Dist;
   pathLength: Dist;
   currentCmPerS: Dist;
+  /** central values: the value used in every draw for an input whose distribution is 'fixed' (other inputs ignore it) */
+  values?: Partial<Record<TransitInputKey, number>>;
   base: TransitKernelInput['base'];
   options: EngineOptions;
 }
 
 /** Default distributions from the synthesis (C1–C2; CRIT G4-1): u log-uniform 0.2–20 cm s⁻¹, h 1.5–2.5 m, L 5–10 m, m_s 1–3, G SR1 22.2 ± 10.8 kg m⁻² yr⁻¹. */
-export function defaultTransitSpec(base: TransitKernelInput['base'], options: EngineOptions): TransitDistributionSpec {
+export function defaultTransitDists(): Record<TransitInputKey, Dist> {
   return {
     G: { kind: 'lognormal', mean: 22.2, sd: 10.8 },
     multiplier: { kind: 'uniform', min: 1, max: 3 },
     depth: { kind: 'uniform', min: 1.5, max: 2.5 },
     pathLength: { kind: 'uniform', min: 5, max: 10 },
     currentCmPerS: { kind: 'loguniform', min: 0.2, max: 20 },
-    base,
-    options,
   };
 }
 
-function pseudo(id: string, dist: Dist): ReefParam {
-  return { id, label: id, symbol: id, unit: '', group: 'site', value: NaN, dist, source: '', status: 'MA', note: '' };
+/** The default distributions (defaultTransitDists) at a base water. */
+export function defaultTransitSpec(base: TransitKernelInput['base'], options: EngineOptions): TransitDistributionSpec {
+  return { ...defaultTransitDists(), base, options };
 }
 
-/** Monte Carlo of the transit-time kernel; returns the draws and percentiles of ΔTA, ΔpH, ΔΩ. */
+/** SDs at which an untruncated normal tail is cut for the limit test (the Reef tab's distribution editor uses the same). */
+const TAIL_SDS = 4;
+
+/**
+ * Lowest value a distribution can reach, read as the Reef tab's distribution editor reads it: the minimum of a bounded
+ * distribution; the truncation limit of a normal, or mean − 4 SD on an untruncated side; 0 for a lognormal (`open`:
+ * approached, never reached); the smallest listed value of an empirical distribution. Null for fixed and Dirichlet.
+ */
+function lowerReach(d: Dist): { lo: number; open: boolean } | null {
+  switch (d.kind) {
+    case 'uniform':
+    case 'loguniform':
+    case 'triangular':
+      return { lo: d.min, open: false };
+    case 'beta':
+      return { lo: d.min ?? 0, open: false };
+    case 'normal': {
+      const tail = d.mean - TAIL_SDS * d.sd;
+      return { lo: d.min ?? (d.max !== undefined ? Math.min(tail, d.max) : tail), open: false };
+    }
+    case 'lognormal':
+      return { lo: 0, open: true };
+    case 'empirical': {
+      let lo = Infinity;
+      for (const x of d.values) if (x < lo) lo = x;
+      return { lo, open: false };
+    }
+    case 'fixed':
+    case 'dirichlet':
+      return null;
+  }
+}
+
+/**
+ * Problem with one input's distribution for transitTimeDistribution, or null. The message names the input and the
+ * cause:
+ *  - the distribution must be valid (validateDist); a Dirichlet share is not an input of the kernel;
+ *  - 'fixed' uses `value` (the input's central value), which must be finite and inside the limit (TRANSIT_INPUT_LIMITS);
+ *  - any other distribution must stay inside the limit over its whole range (lowest reach as described in lowerReach).
+ */
+export function transitInputProblem(key: TransitInputKey, dist: Dist, value?: number): string | null {
+  const l = TRANSIT_INPUT_LIMITS[key];
+  const name = capital(l.name);
+  try {
+    validateDist(dist, l.name);
+  } catch (e) {
+    return `${name}: ${(e instanceof Error ? e.message : String(e)).replace(/^Parameter [^:]+: /, '')}`;
+  }
+  if (dist.kind === 'dirichlet') return `${name}: a Dirichlet share is not an input of the transit-time kernel.`;
+  if (dist.kind === 'fixed') {
+    if (value === undefined || !Number.isFinite(value)) return `${name}: “Fixed” needs a central value (a finite number ${limitText(l)}); none was given.`;
+    return inLimit(value, l) ? null : `${name}: the fixed value ${withUnit(fmtNum(value), l)} is outside the limit (${limitText(l)}): ${l.why}.`;
+  }
+  const r = lowerReach(dist)!;
+  const ok = l.minExclusive ? r.lo > l.min || (r.lo === l.min && r.open) : r.lo >= l.min;
+  return ok ? null : `${name}: the distribution reaches ${withUnit(fmtNum(r.lo), l)}; it must stay ${limitText(l)}: ${l.why}.`;
+}
+
+function pseudo(id: string, dist: Dist, value: number): ReefParam {
+  return { id, label: id, symbol: id, unit: '', group: 'site', value, dist, source: '', status: 'MA', note: '' };
+}
+
+/**
+ * Monte Carlo of the transit-time kernel; returns the draws and percentiles of ΔTA, ΔpH, ΔΩ. Throws before drawing
+ * when an input's distribution is invalid or reaches outside its physical limits, or when a fixed input has no valid
+ * central value in `spec.values` (transitInputProblem); a draw that the kernel cannot evaluate stops the run with its
+ * inputs named (no draw is dropped).
+ */
 export function transitTimeDistribution(spec: TransitDistributionSpec, n = 2000, seed = 1) {
+  const problems = TRANSIT_INPUT_KEYS.map((k) => transitInputProblem(k, spec[k], spec.values?.[k])).filter((p): p is string => p !== null);
+  if (problems.length > 0) throw new Error(problems.join(' '));
   const rng = createRng(seed);
-  const ps = {
-    G: pseudo('G', spec.G),
-    multiplier: pseudo('multiplier', spec.multiplier),
-    depth: pseudo('depth', spec.depth),
-    pathLength: pseudo('pathLength', spec.pathLength),
-    currentCmPerS: pseudo('currentCmPerS', spec.currentCmPerS),
-  };
+  const ps = {} as Record<TransitInputKey, ReefParam>;
+  for (const k of TRANSIT_INPUT_KEYS) ps[k] = pseudo(k, spec[k], spec[k].kind === 'fixed' ? spec.values![k]! : Number.NaN);
   const dTA = new Float64Array(n);
   const dpH = new Float64Array(n);
   const dOmega = new Float64Array(n);
+  const draw = {} as Record<TransitInputKey, number>;
   for (let i = 0; i < n; i++) {
-    const r = transitTimeKernel({
-      G: quantileOf(ps.G, rng.uniform()),
-      multiplier: quantileOf(ps.multiplier, rng.uniform()),
-      depth: quantileOf(ps.depth, rng.uniform()),
-      pathLength: quantileOf(ps.pathLength, rng.uniform()),
-      currentCmPerS: quantileOf(ps.currentCmPerS, rng.uniform()),
-      base: spec.base,
-      options: spec.options,
-    });
+    for (const k of TRANSIT_INPUT_KEYS) draw[k] = quantileOf(ps[k], rng.uniform());
+    let r: TransitKernelResult;
+    try {
+      r = transitTimeKernel({ ...draw, base: spec.base, options: spec.options });
+    } catch (e) {
+      const inputs = TRANSIT_INPUT_KEYS.map((k) => `${TRANSIT_INPUT_LIMITS[k].symbol} ${withUnit(fmtNum(draw[k]), TRANSIT_INPUT_LIMITS[k])}`).join(', ');
+      throw new Error(`Draw ${i + 1} of ${n} (${inputs}): ${(e instanceof Error ? e.message : String(e)).replace(/^Transit-time kernel: /, '')}`);
+    }
     dTA[i] = r.dTA;
     dpH[i] = r.dpH;
     dOmega[i] = r.dOmegaCalcite;

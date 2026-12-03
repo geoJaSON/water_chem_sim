@@ -6,11 +6,16 @@
  * Kinds offered here: constant, pulse (optionally repeated), diel cycle (hour of the maximum, t = 0 is midnight),
  * seasonal cycle (day of the maximum, period) and a user time series (days, linear or step, held or periodic).
  * Any kind except a pulse can be clipped at ≥ 0 (e.g. light-driven production that must not reverse at night).
+ *
+ * A time series is limited to MAX_SERIES_CHARS characters wherever its text comes from (typed or pasted, a scenario
+ * file, browser storage): a longer series is kept as it is, never cut or replaced, and reported as a field error
+ * wherever it is used, so the scenario does not run until the series is shortened.
  */
 import { validateForcing, type Forcing } from '../../../models/forcing';
 import { parseInputNumber } from '../../components/NumberField';
 import { formatNumber } from '../../lib/format';
 import { isRecord } from '../../lib/storage';
+import { reportNotRecord, reportReplaced, textValue } from './sanitize';
 
 export type ForcingKind = 'constant' | 'pulse' | 'diel' | 'seasonal' | 'series';
 
@@ -108,11 +113,25 @@ export interface ParsedSeries {
 }
 
 /**
+ * Longest series text that is read and run, in characters: at about 15 characters a line, some 13,000 "time value"
+ * lines (hourly values for about a year and a half). It bounds the parsing done on every edit.
+ */
+export const MAX_SERIES_CHARS = 200_000;
+
+const count = (n: number) => n.toLocaleString('en-US');
+
+/** Field error for a series over MAX_SERIES_CHARS (its text is kept as it is). */
+export function seriesTooLongText(length: number): string {
+  return `This series has ${count(length)} characters, more than the ${count(MAX_SERIES_CHARS)} that can be used: use fewer points or fewer digits.`;
+}
+
+/**
  * Parse "time value" lines (days). Blank lines and lines starting with # are ignored; a text header line is skipped.
  * A line with more than two numbers is rejected (never truncated): a decimal comma ("12,5") would otherwise split
- * into two numbers and be read as 12.
+ * into two numbers and be read as 12. A text over MAX_SERIES_CHARS is not parsed: it is reported as an error.
  */
 export function parseSeriesText(text: string): ParsedSeries {
+  if (text.length > MAX_SERIES_CHARS) return { times: [], values: [], error: seriesTooLongText(text.length) };
   const times: number[] = [];
   const values: number[] = [];
   const lines = text.split(/\r\n|\n|\r/);
@@ -305,34 +324,42 @@ export function describeForcing(form: ForcingForm, unit = ''): string {
       return `seasonal ${form.mean} ± ${form.amplitude}${u}, maximum on day ${form.peakDay}${form.period.trim() !== '' && form.period.trim() !== '365.25' ? `, period ${form.period} d` : ''}${clip}`;
     case 'series': {
       const s = parseSeriesText(form.series);
-      return `series of ${s.times.length} point${s.times.length === 1 ? '' : 's'} (${form.interpolation}, ${form.outside === 'periodic' ? `periodic ${form.seriesPeriod} d` : 'held outside'})${clip}`;
+      const what = s.error ? 'series that cannot be read' : `series of ${s.times.length} point${s.times.length === 1 ? '' : 's'}`;
+      return `${what} (${form.interpolation}, ${form.outside === 'periodic' ? `periodic ${form.seriesPeriod} d` : 'held outside'})${clip}`;
     }
   }
 }
 
-const str = (v: unknown, fallback: string, max = 20000) => (typeof v === 'string' && v.length <= max ? v : fallback);
-
-/** Accept a stored/imported forcing form; unknown or invalid fields fall back to `fallback`. */
-export function sanitizeForcing(raw: unknown, fallback: ForcingForm): ForcingForm {
-  if (!isRecord(raw)) return { ...fallback };
+/**
+ * Accept a stored/imported forcing form. A field present but unusable falls back to `fallback` and is listed in
+ * `warnings` under `path` (e.g. "wind.kind"). The series text is kept whatever its length: one over MAX_SERIES_CHARS
+ * is reported where it is parsed, exactly as when it is typed.
+ */
+export function sanitizeForcing(raw: unknown, fallback: ForcingForm, warnings?: string[], path = ''): ForcingForm {
+  if (!isRecord(raw)) {
+    reportNotRecord(raw, path, warnings);
+    return { ...fallback };
+  }
   const kind = FORCING_KINDS.includes(raw.kind as ForcingKind) ? (raw.kind as ForcingKind) : fallback.kind;
-  return {
+  const out: ForcingForm = {
     kind,
-    value: str(raw.value, fallback.value, 64),
-    base: str(raw.base, fallback.base, 64),
-    start: str(raw.start, fallback.start, 64),
-    duration: str(raw.duration, fallback.duration, 64),
-    every: str(raw.every, fallback.every, 64),
-    count: str(raw.count, fallback.count, 64),
-    mean: str(raw.mean, fallback.mean, 64),
-    amplitude: str(raw.amplitude, fallback.amplitude, 64),
-    peakHour: str(raw.peakHour, fallback.peakHour, 64),
-    peakDay: str(raw.peakDay, fallback.peakDay, 64),
-    period: str(raw.period, fallback.period, 64),
+    value: textValue(raw.value, fallback.value),
+    base: textValue(raw.base, fallback.base),
+    start: textValue(raw.start, fallback.start),
+    duration: textValue(raw.duration, fallback.duration),
+    every: textValue(raw.every, fallback.every),
+    count: textValue(raw.count, fallback.count),
+    mean: textValue(raw.mean, fallback.mean),
+    amplitude: textValue(raw.amplitude, fallback.amplitude),
+    peakHour: textValue(raw.peakHour, fallback.peakHour),
+    peakDay: textValue(raw.peakDay, fallback.peakDay),
+    period: textValue(raw.period, fallback.period),
     clipZero: typeof raw.clipZero === 'boolean' ? raw.clipZero : fallback.clipZero,
-    series: str(raw.series, fallback.series),
+    series: typeof raw.series === 'string' ? raw.series : fallback.series,
     interpolation: raw.interpolation === 'step' || raw.interpolation === 'linear' ? raw.interpolation : fallback.interpolation,
     outside: raw.outside === 'periodic' || raw.outside === 'hold' ? raw.outside : fallback.outside,
-    seriesPeriod: str(raw.seriesPeriod, fallback.seriesPeriod, 64),
+    seriesPeriod: textValue(raw.seriesPeriod, fallback.seriesPeriod),
   };
+  reportReplaced(raw, out, path, warnings);
+  return out;
 }

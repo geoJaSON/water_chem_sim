@@ -7,13 +7,15 @@
  * check. Status X targets are cross-checks or diagnostics, "not pass/fail targets": they must run and give finite
  * values, and their failing checks are reported (in the JSON report and on the console) but do not fail the suite.
  * The same targets run live in the app (Validation tab).
+ * The report also holds the pass/fail state of every test of this file; it is written only when every test of the file
+ * ran (not for a run filtered by test name), like the other validation reports (tests/helpers/validationReport.ts).
  */
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ENGINE_TARGETS, REEF_TARGETS, type TargetCheck, type ValidationTarget } from '../src/validation';
 import { ENGINE_TARGET_INFO } from '../src/validation/engineTargets';
+import { writeReportAfterCompleteRun, type TestsBlock } from './helpers/validationReport';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPORT = resolve(ROOT, 'validation/report_targets.json');
@@ -125,7 +127,8 @@ describe.each([
   });
 });
 
-afterAll(() => {
+/** The report (see the header), with the pass/fail state of every test of this file. */
+function buildReport(tests: TestsBlock): Record<string, unknown> {
   const list = ALL.map(({ target }) => outcomes.get(target)).filter((o): o is Outcome => !!o);
   const tally = <K extends string>(key: (o: Outcome) => K) => {
     const out: Record<string, { targets: number; checks: number; passed: number; failed: number; errors: number }> = {};
@@ -143,7 +146,7 @@ afterAll(() => {
   const checks = list.reduce((a, o) => a + o.checks.length, 0);
   const passed = list.reduce((a, o) => a + o.checks.filter((c) => c.pass).length, 0);
   const passFailFailures = list.filter((o) => o.target.status !== 'X').reduce((a, o) => a + o.checks.filter((c) => !c.pass).length, 0);
-  const report = {
+  return {
     generatedBy: 'tests/targets.test.ts',
     generatedAt: new Date().toISOString(),
     rules:
@@ -160,6 +163,7 @@ afterAll(() => {
       byModule: tally((o) => o.target.module),
       byList: tally((o) => o.group),
     },
+    tests,
     targets: list.map((o) => ({
       id: o.target.id,
       list: o.group,
@@ -175,15 +179,9 @@ afterAll(() => {
       checks: o.checks,
     })),
   };
-  mkdirSync(dirname(REPORT), { recursive: true });
-  // Write, then rename, so a reader never sees a half-written file.
-  const json = JSON.stringify(report, null, 1);
-  const tmp = `${REPORT}.${process.pid}.tmp`;
-  try {
-    writeFileSync(tmp, json);
-    renameSync(tmp, REPORT);
-  } catch {
-    rmSync(tmp, { force: true });
-    writeFileSync(REPORT, json);
-  }
+}
+
+// Vitest reads the first argument of a hook as fixtures and requires a destructuring pattern; the file is the second.
+afterAll(({}, file) => {
+  writeReportAfterCompleteRun({ path: REPORT, tasks: file.tasks, build: buildReport, stringify: (r) => JSON.stringify(r, null, 1) });
 });

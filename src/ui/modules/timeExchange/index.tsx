@@ -12,14 +12,17 @@ import { downloadText, fileStamp, safeFilename } from '../../lib/download';
 import { describeError } from '../../lib/errors';
 import { formatNumber } from '../../lib/format';
 import { readStored, writeStored } from '../../lib/storage';
-import { useSettings } from '../../settings';
+import { useSettings, type AtmosphereSettings } from '../../settings';
 import { K1K2_INFO, PH_SCALE_LABEL } from '../../settings/optionInfo';
 import { ConfigPanel } from './ConfigPanel';
 import { ExplainPanel } from './ExplainPanel';
+import { ImportNotice } from './ImportNotice';
 import {
   buildBoxConfig,
+  ownAtmosphereFrom,
   parseScenarioFile,
   parseSweep,
+  sameOptions,
   serializeScenario,
   STORAGE_KEY,
   type BuildContext,
@@ -39,6 +42,13 @@ interface RunMeta {
   key: string;
 }
 
+interface ImportInfo {
+  ok: ImportedScenario | null;
+  error: string | null;
+  /** the saved Settings atmosphere, once the tab was switched to it (its own xCO₂) */
+  appliedAtmosphere?: AtmosphereSettings | null;
+}
+
 function initialState(options: BuildContext['options']): RestoredState {
   return restoreState(readStored(STORAGE_KEY), options);
 }
@@ -46,9 +56,6 @@ function initialState(options: BuildContext['options']): RestoredState {
 /** Identity of the inputs a run depends on (the name never matters; the comparison list only for comparisons). */
 const singleKey = (form: ScenarioForm, ctx: BuildContext) => JSON.stringify([{ ...form, name: '', sweep: '' }, ctx.options, ctx.atmosphere]);
 const sweepKey = (form: ScenarioForm, ctx: BuildContext) => JSON.stringify([{ ...form, name: '' }, ctx.options, ctx.atmosphere]);
-
-const OPTION_KEYS = ['k1k2', 'kso4', 'kf', 'totalBoron', 'pHScale'] as const;
-const sameOptions = (a: BuildContext['options'], b: BuildContext['options']) => OPTION_KEYS.every((k) => a[k] === b[k]);
 
 const FIELD_NAMES: Record<string, string> = {
   initial: 'Initial water',
@@ -96,12 +103,12 @@ function RunStatus({ state, what }: { state: RunnerState<RunMeta>; what: string 
 }
 
 export default function TimeExchangeModule() {
-  const { options, atmosphere, activePreset, applyPreset, openSettings, setWorkingConditions } = useSettings();
+  const { options, atmosphere, activePreset, applyPreset, setOption, openSettings, setWorkingConditions } = useSettings();
   const ctx = useMemo<BuildContext>(() => ({ options, atmosphere: { xCO2: atmosphere.xCO2, pressureAtm: atmosphere.pressureAtm } }), [options, atmosphere]);
   const [init] = useState<RestoredState>(() => initialState(options));
   const [form, setForm] = useState<ScenarioForm>(init.form);
   const [baseline, setBaseline] = useState<PresetBuild | null>(init.baseline);
-  const [importInfo, setImportInfo] = useState<{ ok: ImportedScenario | null; error: string | null } | null>(null);
+  const [importInfo, setImportInfo] = useState<ImportInfo | null>(null);
   const [restoreNotes, setRestoreNotes] = useState<string[]>(init.warnings);
   const fileRef = useRef<HTMLInputElement>(null);
   const single = useBoxRunner<RunMeta>();
@@ -166,7 +173,8 @@ export default function TimeExchangeModule() {
   };
 
   const onExport = () => {
-    const text = serializeScenario(form, { options, atmosphere: ctx.atmosphere });
+    // records the air this scenario runs with (atmosphereUsed) next to the Settings in use
+    const text = serializeScenario(form, ctx);
     downloadText(text, `${safeFilename(form.name || 'time-exchange-scenario')}_${fileStamp()}.json`, 'application/json;charset=utf-8');
   };
 
@@ -176,13 +184,35 @@ export default function TimeExchangeModule() {
     if (!file) return;
     try {
       const imp = parseScenarioFile(await file.text());
-      setForm(imp.scenario);
       const p = findScenarioPreset(imp.scenario.presetId);
+      if (imp.scenario.presetId !== null && !p) {
+        imp.warnings.push(`The scenario was loaded from a preset ("${imp.scenario.presetId}") that is not in this version; its sources are not shown.`);
+      }
+      setForm(imp.scenario);
       setBaseline(p ? loadPreset(p, { options }) : null);
-      setImportInfo({ ok: imp, error: null });
+      setImportInfo({ ok: imp, error: null, appliedAtmosphere: null });
       setRestoreNotes([]);
     } catch (err) {
       setImportInfo({ ok: null, error: describeError(err) });
+    }
+  };
+
+  // the tab's own xCO₂ with the saved values: reproduces a run that followed Settings; Settings are not changed
+  const onUseSavedAtmosphere = (saved: AtmosphereSettings) => {
+    setForm((f) => ({ ...f, atmosphere: ownAtmosphereFrom(f.atmosphere, saved) }));
+    setImportInfo((i) => (i ? { ...i, appliedAtmosphere: saved } : i));
+  };
+
+  // changes Constants for every tab (the notice says so)
+  const onApplyConstants = (saved: BuildContext['options']) => {
+    const preset = CONSTANT_PRESETS.find((c) => sameOptions(c.options, saved));
+    if (preset) applyPreset(preset.id);
+    else {
+      setOption('k1k2', saved.k1k2);
+      setOption('kso4', saved.kso4);
+      setOption('kf', saved.kf);
+      setOption('totalBoron', saved.totalBoron);
+      setOption('pHScale', saved.pHScale);
     }
   };
 
@@ -194,9 +224,6 @@ export default function TimeExchangeModule() {
   const sweepCheck = useMemo(() => sweepFor(deferred), [sweepFor, deferred]);
   const sweepParse = parseSweep(form.sweep);
   const errorEntries = Object.entries(built.errors);
-  const importedOptions = importInfo?.ok?.settings?.options ?? null;
-  const importedDiffers = importedOptions !== null && !sameOptions(importedOptions, options);
-  const importedConstants = importedDiffers ? CONSTANT_PRESETS.find((c) => sameOptions(c.options, importedOptions)) : undefined;
 
   return (
     <div className="module module--time">
@@ -258,27 +285,15 @@ export default function TimeExchangeModule() {
           {importInfo.error}
         </Callout>
       ) : importInfo?.ok ? (
-        <Callout tone={importInfo.ok.warnings.length ? 'warn' : 'info'} title="Scenario imported">
-          {importInfo.ok.warnings.length ? (
-            <ul>
-              {importInfo.ok.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          ) : (
-            'All inputs were read.'
-          )}
-          {importedDiffers ? (
-            <p>
-              The file was saved with different constants{importedConstants ? ` (${importedConstants.label})` : ''}; the active constants are used.{' '}
-              {importedConstants ? (
-                <button type="button" className="btn btn--small" onClick={() => applyPreset(importedConstants.id)}>
-                  Use {importedConstants.label}
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-        </Callout>
+        <ImportNotice
+          imported={importInfo.ok}
+          form={form}
+          options={options}
+          settingsAtmosphere={ctx.atmosphere}
+          appliedAtmosphere={importInfo.appliedAtmosphere ?? null}
+          onUseSavedAtmosphere={onUseSavedAtmosphere}
+          onApplyConstants={onApplyConstants}
+        />
       ) : null}
 
       <div className="tx">

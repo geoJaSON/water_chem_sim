@@ -44,8 +44,9 @@
  *
  * The chemistry engine is used only through src/engine/index.ts.
  */
-import { atmosphericPCO2, dicAtPCO2, getConstants, isocapnicSlope, seawaterDensity, validityWarnings, type EngineOptions } from '../engine';
+import { dicAtPCO2, getConstants, isocapnicSlope, seawaterDensity, validityWarnings, type EngineOptions } from '../engine';
 import {
+  airCO2At,
   CONCENTRATION_FIELDS,
   engineConditions,
   engineNutrients,
@@ -532,10 +533,11 @@ export function runBox(config: BoxConfig): BoxResult {
     if (!(xCO2 >= 0)) throw new Error(`Atmospheric xCO₂ must be ≥ 0 ppm (got ${xCO2} at t = ${t} d).`);
     if (!(pAtm > 0)) throw new Error(`Atmospheric pressure must be > 0 atm (got ${pAtm} at t = ${t} d).`);
     const g = gasTransferVelocity(wind, T, s, gt);
-    const consts = getConstants({ temperature: T, salinity: s, pressure }, options);
-    const f1 = consts.fugacityFactor;
-    const pCO2Air = atmosphericPCO2(xCO2, T, s, pAtm);
-    const fCO2Air = pCO2Air * Math.pow(f1, pAtm);
+    const cond = { temperature: T, salinity: s, pressure };
+    const consts = getConstants(cond, options);
+    // fCO₂ of the air at pressure pAtm and the pCO₂ of water in equilibrium with it (processes.airCO2At, shared with
+    // the Process lab and the Carbonate system tab).
+    const air = airCO2At({ xCO2, pressureAtm: pAtm }, cond, options, consts);
     env.T = T;
     env.S = s;
     env.dSdt = dSdt;
@@ -545,8 +547,8 @@ export function runBox(config: BoxConfig): BoxResult {
     env.kO2 = o2On ? oxygenTransferVelocity(g.kCmPerHour, T, g.exponent) * CM_PER_HOUR_TO_M_PER_DAY : 0;
     env.rho = seawaterDensity(T, s);
     env.K0 = consts.K0;
-    env.fCO2Air = fCO2Air;
-    env.pCO2Eq = fCO2Air / f1;
+    env.fCO2Air = air.fCO2Air;
+    env.pCO2Eq = air.pCO2Equilibrium;
     env.o2Sat = o2On ? oxygenSaturation(T, s, pAtm) : 0;
     env.xCO2 = xCO2;
     env.pressureAtm = pAtm;

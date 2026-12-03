@@ -8,15 +8,24 @@
  *   - user CSV parsing (header aliases, units in headers and unit suffixes such as the app's own export headers, fill
  *     values, bad rows reported), the pairing column chosen by priority with Date + Time paired together, ambiguous
  *     control labels left out, and the control group never taken from file order;
- *   - scenario state round trip and sanitising (the mixing end-member's air-equilibrium flag; restore warnings).
+ *   - scenario state round trip and sanitising (the mixing end-member's air-equilibrium flag; restore warnings);
+ *   - external review H2 (Process lab part): a scenario whose lab followed the Settings atmosphere, reopened under
+ *     another Settings atmosphere, is flagged with both atmospheres, and using the saved one for the tab reproduces the
+ *     saved results (800 vs 425 ppm: starting DIC 1969.6327, not 1870.0500); no notice for the lab's own xCO₂ or pCO₂;
+ *     the saved atmosphere is validated; files without constants or atmosphere say so;
+ *   - external review H3: a field-data CSV of any length survives a scenario file (19,900 rows × 18 columns, over
+ *     5,000,000 characters); a CSV too large for browser storage is reported when it is dropped and on restore; rows
+ *     after the 20,000-row cap are counted as ignored, not as one skipped row.
  */
 import { describe, expect, it } from 'vitest';
 import { CONSTANT_PRESETS } from '../src/engine/presets';
-import { DEFAULT_OPTIONS } from '../src/engine';
-import { makeWaterState } from '../src/processes';
+import { DEFAULT_OPTIONS, type EngineOptions } from '../src/engine';
+import { makeWaterState, type Atmosphere } from '../src/processes';
 import { tomasettiPairs } from '../src/data/tomasetti2023';
 import {
   anomalies,
+  CSV_ROW_LIMIT,
+  csvProblemsTitle,
   decompose,
   defaultControlGroup,
   groupsOf,
@@ -26,14 +35,25 @@ import {
   summarize,
   tomasettiSamples,
 } from '../src/ui/modules/processLab/logic/fieldData';
+import { committedAir, runLab } from '../src/ui/modules/processLab/logic/lab';
 import {
+  csvTooLargeToStoreText,
   defaultLabState,
+  describeConstantSet,
+  differingConstants,
   parseScenarioFile,
+  readSavedAtmosphere,
   restoreLabState,
   sanitizeAction,
   sanitizeLabState,
+  savedAtmosphereMismatch,
+  scenarioLoadNotice,
+  storableState,
+  STORED_CSV_LIMIT,
   toScenarioFile,
+  type LabState,
 } from '../src/ui/modules/processLab/logic/scenario';
+import { buildWater, ownAtmosphereForm, parseConditions, resolveAtmosphere } from '../src/ui/modules/processLab/logic/water';
 
 const t23 = CONSTANT_PRESETS.find((p) => p.id === 'tomasetti2023')!.options;
 
@@ -303,5 +323,284 @@ describe('scenario state', () => {
     expect(r.warnings[0]).toMatch(/different water/);
     expect(r.state.actions).toEqual([{ kind: 'scale', factor: 1.1 }]);
     expect(restoreLabState(defaultLabState()).warnings).toEqual([]);
+  });
+});
+
+/**
+ * The lab's chemistry as index.tsx derives it: the lab atmosphere resolved against the Settings atmosphere, the
+ * starting water built with it, the steps replayed.
+ */
+function labResults(state: LabState, settingsAtmosphere: Atmosphere, options: EngineOptions = DEFAULT_OPTIONS) {
+  const cond = parseConditions(state.start);
+  const atm = resolveAtmosphere(state.atmosphere, settingsAtmosphere, cond.temperature, cond.salinity);
+  if (!atm.ok) throw new Error(atm.error);
+  const built = buildWater(state.start, options, atm.value.atmosphere);
+  if (!built.result?.ok) throw new Error(built.result ? built.result.error : JSON.stringify(built.errors));
+  const run = runLab(built.result.value.water, state.actions, { options, atmosphere: atm.value.atmosphere });
+  const last = run.steps[run.steps.length - 1];
+  return { startDIC: built.result.value.water.dic, finalDIC: last.state.dic, committed: committedAir(last), atmosphere: atm.value.atmosphere };
+}
+
+const AIR_800 = { xCO2: 800, pressureAtm: 1 };
+const AIR_425 = { xCO2: 425, pressureAtm: 1 };
+
+/** Save as the Save button does (pretty-printed JSON) and parse back. */
+function saveAndLoad(state: LabState, settingsAtmosphere: Atmosphere, options: EngineOptions = DEFAULT_OPTIONS) {
+  const text = JSON.stringify(toScenarioFile(state, options, 'test set', settingsAtmosphere, '2026-12-02T00:00:00Z'), null, 2);
+  const parsed = parseScenarioFile(text);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return { text, parsed };
+}
+
+describe('scenario files and the Settings atmosphere (external review H2, Process lab)', () => {
+  it('a lab that followed Settings at 800 ppm, reopened under 425 ppm, is flagged; the saved atmosphere for this tab reproduces DIC 1969.6327', () => {
+    const state = defaultLabState(); // Shinnecock SC mean, start at air equilibrium, atmosphere from Settings
+    expect(state.atmosphere.mode).toBe('settings');
+    expect(state.start.atEquilibrium).toBe(true);
+    const saved = labResults(state, AIR_800);
+    expect(saved.startDIC).toBeCloseTo(1969.6327, 4);
+
+    const { parsed } = saveAndLoad(state, AIR_800);
+    if (!parsed.ok) return;
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.settingsAtmosphere).toEqual(AIR_800);
+    // the reported problem: the lab follows the receiving session's Settings
+    expect(labResults(parsed.state, AIR_425).startDIC).toBeCloseTo(1870.05, 3);
+
+    const notice = scenarioLoadNotice('scenario.json', parsed);
+    expect(notice.title).toBe('Loaded scenario.json');
+    expect(notice.savedAtmosphere).toEqual(AIR_800);
+    expect(savedAtmosphereMismatch(parsed.state.atmosphere.mode, notice.savedAtmosphere, AIR_425)).toEqual(AIR_800);
+    expect(savedAtmosphereMismatch('settings', notice.savedAtmosphere, AIR_800)).toBeUndefined();
+    expect(savedAtmosphereMismatch('settings', notice.savedAtmosphere, { xCO2: 800, pressureAtm: 0.9 })).toEqual(AIR_800);
+
+    // "Use the saved atmosphere for this tab": the lab's own xCO₂ mode with the saved values
+    const pinned = { ...parsed.state, atmosphere: ownAtmosphereForm(parsed.state.atmosphere, AIR_800) };
+    expect(pinned.atmosphere).toEqual({ ...state.atmosphere, mode: 'xco2', xCO2: '800', pressureAtm: '1' });
+    for (const settingsNow of [AIR_425, { xCO2: 600, pressureAtm: 0.9 }]) {
+      const reopened = labResults(pinned, settingsNow);
+      expect(reopened.atmosphere).toEqual(AIR_800);
+      expect(reopened.startDIC).toBe(saved.startDIC);
+    }
+    // the mode is no longer 'settings', so the notice has nothing more to say
+    expect(savedAtmosphereMismatch(pinned.atmosphere.mode, notice.savedAtmosphere, AIR_425)).toBeUndefined();
+  });
+
+  it('with steps, the saved atmosphere reproduces the final DIC and the committed exchange exactly', () => {
+    const state: LabState = {
+      ...defaultLabState(),
+      actions: [
+        { kind: 'process', processId: 'caco3_precipitation', extent: 50 },
+        { kind: 'equilibrate', fraction: 1 },
+      ],
+    };
+    const saved = labResults(state, AIR_800);
+    const { parsed } = saveAndLoad(state, AIR_800);
+    if (!parsed.ok) return;
+    const unpinned = labResults(parsed.state, AIR_425);
+    expect(saved.finalDIC).toBeCloseTo(1880.385, 4);
+    expect(unpinned.finalDIC).toBeCloseTo(1786.1553, 4);
+    expect(saved.committed).toBeCloseTo(-39.2477, 4);
+    expect(unpinned.committed).toBeCloseTo(-33.8947, 4);
+    const notice = scenarioLoadNotice('s.json', parsed);
+    const pinned = { ...parsed.state, atmosphere: ownAtmosphereForm(parsed.state.atmosphere, notice.savedAtmosphere!) };
+    const reopened = labResults(pinned, AIR_425);
+    expect(reopened.finalDIC).toBe(saved.finalDIC);
+    expect(reopened.committed).toBe(saved.committed);
+  });
+
+  it('no atmosphere notice when the lab used its own xCO₂ or air pCO₂ (control): those reopen unchanged', () => {
+    const own: LabState = { ...defaultLabState(), atmosphere: { mode: 'xco2', xCO2: '800', pressureAtm: '1', pCO2: '420' } };
+    const { parsed } = saveAndLoad(own, AIR_800);
+    if (!parsed.ok) return;
+    expect(parsed.warnings).toEqual([]);
+    const notice = scenarioLoadNotice('own.json', parsed);
+    expect(notice.savedAtmosphere).toBeUndefined();
+    expect(savedAtmosphereMismatch(parsed.state.atmosphere.mode, parsed.settingsAtmosphere, AIR_425)).toBeUndefined();
+    for (const settingsNow of [AIR_425, { xCO2: 600, pressureAtm: 0.9 }]) {
+      expect(labResults(parsed.state, settingsNow).startDIC).toBeCloseTo(1969.6327, 4);
+    }
+    const pco2: LabState = { ...defaultLabState(), atmosphere: { mode: 'pco2', xCO2: '425', pressureAtm: '1', pCO2: '780' } };
+    const p = saveAndLoad(pco2, AIR_800).parsed;
+    if (!p.ok) return;
+    expect(scenarioLoadNotice('pco2.json', p).savedAtmosphere).toBeUndefined();
+    expect(labResults(p.state, AIR_425).startDIC).toBe(labResults(pco2, AIR_800).startDIC);
+  });
+
+  it('the saved atmosphere is validated with the Settings bounds; the lab’s own xCO₂ mode accepts every one of them', () => {
+    expect(readSavedAtmosphere({ xCO2: 800, pressureAtm: 1 })).toEqual({ xCO2: 800, pressureAtm: 1 });
+    expect(readSavedAtmosphere({ xCO2: 0, pressureAtm: 0.05 })).toEqual({ xCO2: 0, pressureAtm: 0.05 });
+    expect(readSavedAtmosphere({ xCO2: 1e6, pressureAtm: 10 })).toEqual({ xCO2: 1e6, pressureAtm: 10 });
+    for (const bad of [
+      { xCO2: 'abc', pressureAtm: -3 },
+      { xCO2: 800, pressureAtm: -3 },
+      { xCO2: -1, pressureAtm: 1 },
+      { xCO2: 2e6, pressureAtm: 1 },
+      { xCO2: 800, pressureAtm: 0.04 },
+      { xCO2: 800, pressureAtm: 11 },
+      { xCO2: Number.NaN, pressureAtm: 1 },
+      { xCO2: 800 },
+      null,
+      [800, 1],
+    ]) {
+      expect(readSavedAtmosphere(bad)).toBeUndefined();
+    }
+    // the lab's xCO₂ mode takes the Settings range, 0.05 atm included, so the button always gives a valid atmosphere
+    const edge = resolveAtmosphere(ownAtmosphereForm(defaultLabState().atmosphere, { xCO2: 0, pressureAtm: 0.05 }), AIR_425, 25, 29);
+    expect(edge.ok).toBe(true);
+    if (edge.ok) expect(edge.value.atmosphere).toEqual({ xCO2: 0, pressureAtm: 0.05 });
+    const odd = { xCO2: 412.34567890123456, pressureAtm: 0.987654321 };
+    const r = resolveAtmosphere(ownAtmosphereForm(defaultLabState().atmosphere, odd), AIR_425, 25, 29);
+    expect(r.ok && r.value.atmosphere).toEqual(odd);
+  });
+
+  it('a file whose lab followed Settings but whose Settings atmosphere is missing or unreadable says so', () => {
+    const state = defaultLabState();
+    const file = toScenarioFile(state, DEFAULT_OPTIONS, 'x', AIR_800, '2026-12-02T00:00:00Z');
+    const missing = parseScenarioFile(JSON.stringify({ ...file, settingsAtmosphere: undefined }));
+    expect(missing.ok && missing.warnings).toEqual([expect.stringMatching(/does not record the Settings atmosphere/)]);
+    const invalid = parseScenarioFile(JSON.stringify({ ...file, settingsAtmosphere: { xCO2: 'abc', pressureAtm: -3 } }));
+    expect(invalid.ok && invalid.warnings).toEqual([expect.stringMatching(/Settings atmosphere recorded in the file could not be read/)]);
+    if (invalid.ok) {
+      expect(invalid.settingsAtmosphere).toBeUndefined();
+      expect(scenarioLoadNotice('x.json', invalid).savedAtmosphere).toBeUndefined();
+    }
+    // a lab with its own atmosphere does not depend on it: no warning
+    const own = { ...file, settingsAtmosphere: undefined, state: { ...state, atmosphere: { ...state.atmosphere, mode: 'xco2' } } };
+    const ownParsed = parseScenarioFile(JSON.stringify(own));
+    expect(ownParsed.ok && ownParsed.warnings).toEqual([]);
+  });
+
+  it('constants: a file without them says so; the notice keeps the saved set and names a custom set option by option', () => {
+    const file = toScenarioFile(defaultLabState(), DEFAULT_OPTIONS, 'x', AIR_425, '2026-12-02T00:00:00Z');
+    const none = parseScenarioFile(JSON.stringify({ ...file, constants: undefined }));
+    expect(none.ok && none.warnings).toEqual([expect.stringMatching(/does not record the constants it was saved with/)]);
+    if (none.ok) expect(scenarioLoadNotice('x.json', none).savedConstants).toBeUndefined();
+    const junk = parseScenarioFile(JSON.stringify({ ...file, constants: { k1k2: 'nope' } }));
+    expect(junk.ok && junk.warnings).toEqual([expect.stringMatching(/not recognised/)]);
+
+    const custom: EngineOptions = { k1k2: 'millero2010', kso4: 'khoo1977', kf: 'dickson_riley1979', totalBoron: 'kulinski2018', pHScale: 'seawater' };
+    expect(CONSTANT_PRESETS.some((p) => p.options.k1k2 === custom.k1k2 && p.options.kso4 === custom.kso4 && p.options.totalBoron === custom.totalBoron)).toBe(false);
+    const withCustom = saveAndLoad(defaultLabState(), AIR_425, custom).parsed;
+    expect(withCustom.ok && scenarioLoadNotice('c.json', withCustom).savedConstants).toEqual(custom);
+    expect(describeConstantSet(custom)).toBe(
+      'a custom constant set (K1, K2: Millero (2010); KSO4: Khoo et al. (1977); KF: Dickson & Riley (1979); total boron: Kuliński et al. (2018); pH: seawater scale)',
+    );
+    expect(describeConstantSet(t23)).toBe('“As Tomasetti et al. (2023), CO2SYS-style”');
+    expect(differingConstants(t23, DEFAULT_OPTIONS)).toEqual(['K1, K2', 'KF', 'total boron']);
+    expect(differingConstants(custom, custom)).toEqual([]);
+  });
+});
+
+/** A CSV like a wide multi-sensor export: label, group, TA, DIC, S, T and 12 sensor columns at full precision. */
+function wideCsv(rows: number): string {
+  const sensors = Array.from({ length: 12 }, (_, k) => `sensor_${k + 1}`);
+  const lines = [['label', 'group', 'TA_umol_kg', 'DIC_umol_kg', 'S', 'T_C', ...sensors].join(',')];
+  for (let i = 0; i < rows; i++) {
+    const ta = 2100 + 20 * Math.sin(i);
+    const dic = 1950 + 15 * Math.cos(i);
+    const s = 28 + Math.sin(i / 7);
+    const t = 25 + 2 * Math.sin(i / 11);
+    const values = sensors.map((_, k) => (1000 * Math.sin(i * (k + 1) + 0.5)) / 7);
+    lines.push([`event ${i >> 1}`, i % 2 ? 'reef' : 'SC', ta, dic, s, t, ...values].join(','));
+  }
+  return lines.join('\n');
+}
+
+/** A narrow CSV (label, group, TA, DIC, S, T) of the given number of data rows. */
+function narrowCsv(rows: number): string {
+  const lines = ['label,group,TA,DIC,S,T'];
+  for (let i = 0; i < rows; i++) lines.push(`2021-07-16T08:${String(i % 60).padStart(2, '0')} #${i},${i % 2 ? 'reef' : 'SC'},${2100 + (i % 37)},${1950 + (i % 23)},28.8,25.3`);
+  return lines.join('\n');
+}
+
+function userField(csv: string): LabState['field'] {
+  return { ...defaultLabState().field, source: 'user', csv, control: 'SC' };
+}
+
+describe('field-data CSV size (external review H3)', () => {
+  it('a CSV of 19,900 rows × 18 columns (over 5,000,000 characters) survives a scenario file with every row', () => {
+    const csv = wideCsv(19_900);
+    expect(csv.length).toBeGreaterThan(5_000_000);
+    const before = parseFieldCsv(csv);
+    expect(before.samples).toHaveLength(19_900);
+    expect(before.errors).toEqual([]);
+
+    const state: LabState = { ...defaultLabState(), view: 'field', field: userField(csv) };
+    const { text, parsed } = saveAndLoad(state, AIR_425);
+    expect(text.length).toBeGreaterThan(5_000_000);
+    if (!parsed.ok) return;
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.state.field.source).toBe('user');
+    expect(parsed.state.field.csv).toBe(csv);
+    expect(parseFieldCsv(parsed.state.field.csv).samples).toHaveLength(19_900);
+    // the session keeps it, but it is too large for browser storage: the load notice says so
+    expect(scenarioLoadNotice('big.json', parsed).warnings).toEqual([csvTooLargeToStoreText(csv.length)]);
+  });
+
+  it('the sanitiser keeps a CSV of any length (no silent empty CSV at 5,000,001 characters)', () => {
+    for (const n of [5_000_000, 5_000_001, 7_000_000]) {
+      const csv = 'x'.repeat(n);
+      const warnings: string[] = [];
+      expect(sanitizeLabState({ field: { source: 'user', csv } }, warnings).field.csv).toHaveLength(n);
+      expect(warnings).toEqual([]);
+      expect(restoreLabState({ field: { source: 'user', csv } }).state.field.csv).toHaveLength(n);
+    }
+  });
+
+  it('a CSV too large for browser storage is reported when it is left out and again on restore', () => {
+    const csv = narrowCsv(10_000);
+    expect(csv.length).toBeGreaterThan(STORED_CSV_LIMIT);
+    const state: LabState = { ...defaultLabState(), view: 'field', field: userField(csv) };
+    const stored = JSON.parse(JSON.stringify(storableState(state))) as { field: Record<string, unknown> };
+    expect(stored.field.csv).toBe('');
+    expect(stored.field.csvNotStored).toBe(csv.length);
+    // at that moment (FieldDataView and the load notice show this text)
+    expect(csvTooLargeToStoreText(csv.length)).toBe(
+      `The field-data CSV has ${csv.length.toLocaleString('en-US')} characters, more than the 400,000 kept in browser storage, so it will not be restored when the page is reloaded. Scenario files keep the whole CSV (Save scenario).`,
+    );
+    // and on restore: one warning, not a silent empty CSV
+    const restored = restoreLabState(stored);
+    expect(restored.warnings).toEqual([
+      `The field-data CSV (${csv.length.toLocaleString('en-US')} characters) was more than the 400,000 kept in browser storage, so it was not restored. Load the CSV file or a saved scenario again.`,
+    ]);
+    expect(restored.state.field.csv).toBe('');
+    expect(restored.state.field.source).toBe('user');
+    expect('csvNotStored' in restored.state.field).toBe(false);
+    // the restored session is stored without the marker, so the warning is given once
+    expect(restoreLabState(JSON.parse(JSON.stringify(storableState(restored.state)))).warnings).toEqual([]);
+  });
+
+  it('a CSV up to the storage limit is stored and restored unchanged, with no warning', () => {
+    const csv = 'x'.repeat(STORED_CSV_LIMIT);
+    const state: LabState = { ...defaultLabState(), field: userField(csv) };
+    expect(storableState(state)).toBe(state);
+    const restored = restoreLabState(JSON.parse(JSON.stringify(storableState(state))));
+    expect(restored.warnings).toEqual([]);
+    expect(restored.state.field.csv).toBe(csv);
+  });
+
+  it('rows after the 20,000-row cap are counted as ignored, not reported as "1 row(s) skipped"', () => {
+    const long = parseFieldCsv(narrowCsv(110_000));
+    expect(long.samples).toHaveLength(CSV_ROW_LIMIT);
+    expect(long.errors).toEqual([]);
+    expect(long.skippedRows).toBe(0);
+    expect(long.ignoredRows).toBe(90_000);
+    expect(csvProblemsTitle(long)).toBe('90000 row(s) after the first 20000 ignored');
+
+    const lines = narrowCsv(CSV_ROW_LIMIT + 5).split('\n');
+    lines[3] = 'e,SC,abc,1950,28.8,25.3';
+    lines[10] = 'e,SC,2100,-5,28.8,25.3';
+    const mixed = parseFieldCsv(lines.join('\n'));
+    expect(mixed.skippedRows).toBe(2);
+    expect(mixed.errors).toHaveLength(2);
+    expect(mixed.ignoredRows).toBe(5);
+    expect(csvProblemsTitle(mixed)).toBe('2 row(s) skipped; 5 row(s) after the first 20000 ignored');
+
+    const short = parseFieldCsv(narrowCsv(CSV_ROW_LIMIT));
+    expect(short.ignoredRows).toBe(0);
+    expect(short.samples).toHaveLength(CSV_ROW_LIMIT);
+    expect(parseFieldCsv('TA,DIC,S,T\nx,1,2,3').skippedRows).toBe(1);
+    expect(csvProblemsTitle(parseFieldCsv('TA,DIC,S,T\nx,1,2,3'))).toBe('Nothing to show yet');
   });
 });

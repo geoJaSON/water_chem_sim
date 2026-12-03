@@ -1,8 +1,8 @@
 import { fodrieReefs, FODRIE_CONSTANTS, FODRIE_DISTURBANCE, FODRIE_SETTINGS } from '../data/fodrie2017';
 import { tomasettiPairs } from '../data/tomasetti2023';
-import { atmosphericPCO2, DEFAULT_OPTIONS, dicAtPCO2, stateFromTADIC } from '../engine';
+import { DEFAULT_OPTIONS, dicAtPCO2, stateFromTADIC } from '../engine';
 import { CONSTANT_PRESETS } from '../engine/presets';
-import { engineConditions, engineNutrients, makeWaterState } from '../processes';
+import { airCO2, engineConditions, engineNutrients, makeWaterState } from '../processes';
 import {
   allometricMass,
   CACO3_CARBON_FRACTION,
@@ -52,7 +52,8 @@ import { check, type TargetCheck, type ValidationTarget } from './types';
  * Reef-model and accounting targets (owned by the reef-model agent): synthesis E4 (allometric calcification through the
  * model), E16 (a)–(e), (g), (i), E18–E21 and the internal identities of docs/REEF_MODEL.md §9. Every expected value is
  * a printed (or [C]/[D]) number from the synthesis or its sources; every actual value is computed by src/models/reef.
- * The split identities of REEF-LEDGER (L3 + L5 = L4, L5b + L6 = L5) hold by construction: they are bookkeeping checks.
+ * The split identities of REEF-LEDGER (L3 + L5 + Lheld = L4, L5b + L6 = L5) hold by construction: they are bookkeeping
+ * checks.
  */
 
 const T23_OPTIONS = CONSTANT_PRESETS.find((p) => p.id === 'tomasetti2023')!.options;
@@ -317,8 +318,9 @@ function E21(): TargetCheck[] {
 
 /**
  * ψ_m against an independent re-solve of the equilibration state: T_eq from the temperature cycle at mid-month + the
- * preset's lag (median 45 d, so the lag path is exercised), the moist-air pCO₂ at T_eq (1 atm: pCO₂_eq = pCO₂_air), DIC
- * in equilibrium with it at ambient TA, then ψ from the engine's full solve at that DIC.
+ * preset's lag (median 45 d, so the lag path is exercised), the pCO₂ of water in equilibrium with the moist air at T_eq
+ * (processes.airCO2, the one barometric-pressure adjustment the reef model also uses; equal to the moist-air pCO₂ at
+ * 1 atm), DIC in equilibrium with it at ambient TA, then ψ from the engine's full solve at that DIC.
  */
 function identityPsi(): TargetCheck[] {
   const s = reefPreset('tomasetti2023-sr1');
@@ -327,7 +329,6 @@ function identityPsi(): TargetCheck[] {
   const out: TargetCheck[] = [];
   for (const m of r.months) {
     const Teq = temperatureAt(s, v, m.midDay + v.T_eq_lag);
-    const pAir = atmosphericPCO2(ATM.xCO2, Teq, m.salinity, ATM.pressureAtm);
     const w = makeWaterState({
       temperature: Teq,
       salinity: m.salinity,
@@ -338,6 +339,7 @@ function identityPsi(): TargetCheck[] {
       silicate: v.Si_amb,
       nitrate: v.NO3_amb,
     });
+    const pAir = airCO2(ATM, w, T23_OPTIONS).pCO2Equilibrium;
     const cond = engineConditions(w);
     const nut = engineNutrients(w, T23_OPTIONS);
     const dicEq = dicAtPCO2(m.alkalinity, pAir, cond, nut, T23_OPTIONS);
@@ -369,14 +371,19 @@ function identitySplits(): TargetCheck[] {
     const s = reefPreset(id);
     const r = runReefModel({ scenario: s, options: scenarioEngineOptions(s), atmosphere: ATM });
     const a = r.atmospheric;
-    const bookkeeping = 'bookkeeping identity: holds by construction (exported = committed − local, deferred = exported − downstream)';
-    out.push(check(`${id}: L3 + L5 = L4 (bookkeeping identity)`, a.L4, a.L3 + a.L5, 1e-12 * Math.max(1, Math.abs(a.L4)), 'abs', 'mol C m⁻² yr⁻¹', bookkeeping));
+    const bookkeeping = 'bookkeeping identity: holds by construction (exported = committed − local − held, deferred = exported − downstream)';
+    out.push(check(`${id}: L3 + L5 + Lheld = L4 (bookkeeping identity)`, a.L4, a.L3 + a.L5 + a.Lheld, 1e-12 * Math.max(1, Math.abs(a.L4)), 'abs', 'mol C m⁻² yr⁻¹', bookkeeping));
     out.push(check(`${id}: L5b + L6 = L5 (bookkeeping identity)`, a.L5, a.L5b + a.L6, 1e-12 * Math.max(1, Math.abs(a.L5)), 'abs', 'mol C m⁻² yr⁻¹', bookkeeping));
     const scale = Math.max(1, Math.abs(r.L1.netCalcification), Math.abs(r.L1.organicBuried));
     out.push(check(`${id}: carbon conservation residual`, 0, r.checks.carbonResidual, 1e-10 * scale, 'abs', 'mol C m⁻² yr⁻¹'));
     out.push(check(`${id}: TA conservation residual (explicit conservative TA)`, 0, r.checks.alkalinityResidual, 1e-10 * scale, 'abs', 'mol m⁻² yr⁻¹'));
     out.push(check(`${id}: terms = reef box − control box`, 0, r.checks.decompositionResidual, 1e-10 * scale, 'abs', 'mol m⁻² yr⁻¹'));
   }
+  // closed box (τ_res = ∞) with no gas transfer (k₆₀₀ = 0): nothing equilibrates and nothing leaves, so L4 is held
+  const closed = runReefModel({ scenario: identityScenario({ tau_res: Infinity, k600: 0 }), options: T23_OPTIONS, atmosphere: ATM, detail: false }).atmospheric;
+  const limit = 'limit case of the split: nothing equilibrates and nothing leaves the box';
+  out.push(check('SR1, closed box with no gas transfer: Lheld = L4', closed.L4, closed.Lheld, 1e-12 * Math.max(1, Math.abs(closed.L4)), 'abs', 'mol C m⁻² yr⁻¹', limit));
+  out.push(check('SR1, closed box with no gas transfer: |L3| + |L5| + |L5b| = 0', 0, Math.abs(closed.L3) + Math.abs(closed.L5) + Math.abs(closed.L5b), 0, 'abs', 'mol C m⁻² yr⁻¹', limit));
   return out;
 }
 
@@ -571,7 +578,7 @@ export const REEF_TARGETS: ValidationTarget[] = [
     source: 'REEF_MODEL.md §9; synthesis B6',
     status: 'R',
     description:
-      'Carbon and explicit-conservative TA closure of the incremental ledger; ledger terms = reef box − control box. L3 + L5 = L4 and L5b + L6 = L5 are bookkeeping identities (they hold by construction) and are listed for completeness.',
+      'Carbon and explicit-conservative TA closure of the incremental ledger; ledger terms = reef box − control box. L3 + L5 + Lheld = L4 and L5b + L6 = L5 are bookkeeping identities (they hold by construction) and are listed for completeness, with the closed box without gas transfer (everything held, nothing realised or exported).',
     module: 'reef',
     run: identitySplits,
   },

@@ -15,6 +15,7 @@ import { CONSTANT_PRESETS } from '../../engine/presets';
 import { NumberField, parseInputNumber } from '../components';
 import { attempt } from '../lib/errors';
 import { formatNumber } from '../lib/format';
+import { ATMOSPHERE_LIMITS } from './atmosphere';
 import {
   BORON_INFO,
   BORON_OPTIONS,
@@ -291,8 +292,8 @@ export function SettingsDrawer() {
               label="xCO₂ (dry air)"
               unit="ppm"
               value={atmosphere.xCO2}
-              min={0}
-              max={1e6}
+              min={ATMOSPHERE_LIMITS.xCO2.min}
+              max={ATMOSPHERE_LIMITS.xCO2.max}
               step={1}
               onCommit={(v) => setAtmosphere({ xCO2: v })}
             />
@@ -300,8 +301,8 @@ export function SettingsDrawer() {
               label="Barometric pressure"
               unit="atm"
               value={atmosphere.pressureAtm}
-              min={0.05}
-              max={10}
+              min={ATMOSPHERE_LIMITS.pressureAtm.min}
+              max={ATMOSPHERE_LIMITS.pressureAtm.max}
               step={0.001}
               onCommit={(v) => setAtmosphere({ pressureAtm: v })}
             />

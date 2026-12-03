@@ -18,13 +18,13 @@ import {
   emptyMapping,
   FIELD_INFO,
   fieldLabel,
-  guessMapping,
-  guessPair,
+  rematch,
   solveRow,
   textFingerprint,
   unitHints,
   type BatchField,
   type BatchRun,
+  type ColumnLayout,
   type MapChoice,
   type Mapping,
   type RowOutcome,
@@ -116,15 +116,24 @@ export function BatchMode() {
   const [run, setRun] = useState<BatchRun | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  // Set when the column matching had to be guessed again because the same data now splits into other columns.
+  const [rematchNote, setRematchNote] = useState<string | null>(null);
   const cancelRef = useRef<{ cancelled: boolean } | null>(null);
 
-  const parsed = useMemo(() => (text.trim() ? parseDelimited(text, delim === 'auto' ? undefined : delim) : null), [text, delim]);
-  const hasHeader = parsed ? (headerChoice === 'auto' ? detectHeader(parsed.rows) : headerChoice === 'yes') : false;
+  // The number format (decimal comma, fill values) is used for the delimiter and header detection too.
+  const fillValues = useMemo(() => (fillMissing ? [-999, -9999] : []), [fillMissing]);
+  const parseOpts = useMemo(() => ({ decimalComma, fillValues }), [decimalComma, fillValues]);
+  const parsed = useMemo(
+    () => (text.trim() ? parseDelimited(text, delim === 'auto' ? undefined : delim, { decimalComma }) : null),
+    [text, delim, decimalComma],
+  );
+  const hasHeader = useMemo(
+    () => (parsed ? (headerChoice === 'auto' ? detectHeader(parsed.rows, parseOpts) : headerChoice === 'yes') : false),
+    [parsed, headerChoice, parseOpts],
+  );
   const columns = useMemo(() => (parsed ? columnNames(parsed.rows, hasHeader) : []), [parsed, hasHeader]);
   const dataRows = useMemo(() => (parsed ? parsed.rows.slice(hasHeader ? 1 : 0) : []), [parsed, hasHeader]);
   const dataLines = useMemo(() => (parsed ? parsed.lines.slice(hasHeader ? 1 : 0) : []), [parsed, hasHeader]);
-  const fillValues = useMemo(() => (fillMissing ? [-999, -9999] : []), [fillMissing]);
-  const parseOpts = useMemo(() => ({ decimalComma, fillValues }), [decimalComma, fillValues]);
 
   // Everything a result depends on; a run whose key differs from the current one is stale.
   const textKey = useMemo(() => textFingerprint(text), [text]);
@@ -134,24 +143,40 @@ export function BatchMode() {
   );
   const stale = run !== null && run.key !== inputKey;
 
-  // Re-guess the mapping whenever the columns change (new data or header choice).
-  const columnsKey = columns.join('\u0001');
+  // Match the columns again when they change (batch.ts rematch): new data is guessed afresh; the same data read with
+  // other settings keeps every choice whose column index still points to the same column, and says so when it cannot.
+  const layoutRef = useRef<ColumnLayout | null>(null);
+  const delimiterFound = parsed ? parsed.delimiter : null;
+  const layoutKey = [textKey, delimiterFound ?? '', String(hasHeader), ...columns].join('\u0001');
   useEffect(() => {
-    const m = guessMapping(hasHeader ? columns : []);
-    setMapping(m);
-    setPair((p) => guessPair(m, p));
+    const next: ColumnLayout = { textKey, delimiter: delimiterFound, columns, hasHeader };
+    const r = rematch(layoutRef.current, next, mapping, pair);
+    layoutRef.current = next;
+    if (!r) return;
+    setMapping(r.mapping);
+    setPair(r.pair);
     setRun(null);
-    // columnsKey captures the column names by content
-  }, [columnsKey]); // deps by content (column names), not identity
+    setRematchNote(
+      r.replaced && delimiterFound
+        ? `With these settings the data splits into ${plural(columns.length, 'column')} at each ${DELIM_LABEL[delimiterFound].toLowerCase()}, so the columns chosen before no longer hold the same data. The column choices were guessed again from the new column names${hasHeader ? '' : ' (without a header row nothing can be guessed)'}; values set for every row were kept. Check the matching below.`
+        : null,
+    );
+    // layoutKey captures the text, the delimiter, the header choice and the column names by content
+  }, [layoutKey]); // deps by content, not identity
 
   useEffect(() => () => {
     if (cancelRef.current) cancelRef.current.cancelled = true;
   }, []);
 
+  // Only the parameters of the pair are read (buildRowInput), so only they get unit hints.
   const hints = useMemo(
-    () => (parsed ? unitHints(dataRows, mapping, parseOpts, columns, options.pHScale) : []),
-    [parsed, dataRows, mapping, parseOpts, columns, options.pHScale],
+    () => (parsed ? unitHints(dataRows, mapping, parseOpts, columns, options.pHScale, pair) : []),
+    [parsed, dataRows, mapping, parseOpts, columns, options.pHScale, pair],
   );
+  const setChoice = (f: BatchField, c: MapChoice) => {
+    setRematchNote(null);
+    setMapping((m) => ({ ...m, [f]: c }));
+  };
 
   const missingRequired: string[] = [];
   for (const p of pair) if (mapping[p].kind === 'none') missingRequired.push(PARAM_INFO[p].short);
@@ -330,12 +355,24 @@ export function BatchMode() {
           <h2 id="batch-step-2" className="batch__title">
             2. Match columns
           </h2>
+          {rematchNote ? (
+            <Callout tone="warn" title="Column matching guessed again">
+              <p>{rematchNote}</p>
+            </Callout>
+          ) : null}
           <div className="batch__mapping">
             <fieldset className="inputs__section">
               <legend className="inputs__legend" id="bt-pair-label">
                 Known pair
               </legend>
-              <PairPicker pair={pair} onChange={(p) => setPair(p)} idPrefix="bt" />
+              <PairPicker
+                pair={pair}
+                onChange={(p) => {
+                  setRematchNote(null);
+                  setPair(p);
+                }}
+                idPrefix="bt"
+              />
               {pair.map((p) => (
                 <MappingSelect
                   key={p}
@@ -344,7 +381,7 @@ export function BatchMode() {
                   columns={columns}
                   required
                   unit={p === 'pH' ? scale : paramUnit(p, options.pHScale)}
-                  onChange={(c) => setMapping((m) => ({ ...m, [p]: c }))}
+                  onChange={(c) => setChoice(p, c)}
                 />
               ))}
             </fieldset>
@@ -358,7 +395,7 @@ export function BatchMode() {
                   columns={columns}
                   required={f === 'temperature' || f === 'salinity'}
                   unit={FIELD_INFO[f].unit}
-                  onChange={(c) => setMapping((m) => ({ ...m, [f]: c }))}
+                  onChange={(c) => setChoice(f, c)}
                 />
               ))}
               <p className="field__hint">

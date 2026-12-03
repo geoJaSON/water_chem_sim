@@ -21,9 +21,10 @@
  * that this truncation error is the whole difference.
  *
  * afterAll writes validation/report_pyco2sys.json (per quantity: rows, max abs/rel error, worst row; counts per
- * option).
+ * option; the pass/fail state of every test of this file). It is written only when every test of the file ran (not
+ * for a run filtered by test name), so a partial run never replaces a full report (tests/helpers/validationReport.ts).
  */
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -44,10 +45,13 @@ import {
   type TotalBoronOption,
   type UncertaintyResult,
 } from '../src/engine';
+import { comparisonSummary, writeReportAfterCompleteRun } from './helpers/validationReport';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = resolve(ROOT, 'validation/fixtures');
 const REPORT = resolve(ROOT, 'validation/report_pyco2sys.json');
+/** Report sections, each filled by the beforeAll of its describe block (the Validation tab lists the same keys). */
+const SECTIONS = ['constants', 'systems', 'uncertainty', 'spotChecks'] as const;
 
 type Cell = number | string | null;
 interface Fixture {
@@ -644,7 +648,13 @@ describe('PyCO2SYS spot checks: salt-total overrides and freshwater at pressure'
   const rec = new Recorder();
   beforeAll(() => {
     SPOT_CHECKS.forEach((sc, r) => {
-      const s = solve(sc.input, sc.options).input;
+      let s: CarbonateState;
+      try {
+        s = solve(sc.input, sc.options).input;
+      } catch (e) {
+        rec.errors.push({ row: r, context: sc.call, message: (e as Error).message });
+        return;
+      }
       const got: Record<string, [Kind, number]> = {
         pH: ['pH', s.pH],
         pH_total: ['pH', s.pHTotal],
@@ -666,44 +676,32 @@ describe('PyCO2SYS spot checks: salt-total overrides and freshwater at pressure'
   });
 
   it('match PyCO2SYS within the ARCHITECTURE tolerances', () => {
+    expect(rec.errors).toEqual([]);
     expect(rec.failing()).toEqual([]);
   });
 });
 
-afterAll(() => {
-  const sections = ['constants', 'systems', 'uncertainty', 'spotChecks'] as const;
-  let comparisons = 0;
-  let failures = 0;
-  for (const s of sections) {
-    const sec = report[s] as { quantities?: Record<string, Stat> } | undefined;
-    for (const q of Object.values(sec?.quantities ?? {})) {
-      comparisons += q.rows;
-      failures += q.failures;
-    }
-  }
-  const out = {
-    generatedBy: 'tests/engine.pyco2sys.test.ts',
-    generatedAt: new Date().toISOString(),
-    reference: 'PyCO2SYS 1.8.3.4 via validation/pyco2sys_reference.py',
-    tolerances: {
-      constantsAndTotals: 'relative <= 1e-10',
-      pH: 'absolute <= 1e-8 (every scale)',
-      stateQuantities: 'relative <= 1e-7 (TA, DIC, pCO2, fCO2, xCO2, species, saturation, alkalinity parts)',
-      buffers: 'relative <= 1e-6 (Revelle, gamma/beta/omega DIC & Alk, Q, psi); null references skipped',
-      uncertainty: 'relative <= 1e-3 per component and total',
-    },
-    summary: { comparisons, failures, allWithinTolerance: failures === 0 },
-    ...report,
-  };
-  mkdirSync(dirname(REPORT), { recursive: true });
-  // Write, then rename, so a reader (tests/ui.validation.*, run in parallel; the dev server) never sees a half-written file.
-  const json = JSON.stringify(out, null, 2);
-  const tmp = `${REPORT}.${process.pid}.tmp`;
-  try {
-    writeFileSync(tmp, json);
-    renameSync(tmp, REPORT);
-  } catch {
-    rmSync(tmp, { force: true });
-    writeFileSync(REPORT, json);
-  }
+// Vitest reads the first argument of a hook as fixtures and requires a destructuring pattern; the file is the second.
+afterAll(({}, file) => {
+  writeReportAfterCompleteRun({
+    path: REPORT,
+    tasks: file.tasks,
+    sections: SECTIONS,
+    build: (tests) => ({
+      generatedBy: 'tests/engine.pyco2sys.test.ts',
+      generatedAt: new Date().toISOString(),
+      reference: 'PyCO2SYS 1.8.3.4 via validation/pyco2sys_reference.py',
+      tolerances: {
+        constantsAndTotals: 'relative <= 1e-10',
+        pH: 'absolute <= 1e-8 (every scale)',
+        stateQuantities: 'relative <= 1e-7 (TA, DIC, pCO2, fCO2, xCO2, species, saturation, alkalinity parts)',
+        buffers: 'relative <= 1e-6 (Revelle, gamma/beta/omega DIC & Alk, Q, psi); null references skipped',
+        uncertainty: 'relative <= 1e-3 per component and total',
+      },
+      summary: comparisonSummary(report, SECTIONS, tests),
+      tests,
+      ...report,
+    }),
+    stringify: (r) => JSON.stringify(r, null, 2),
+  });
 });

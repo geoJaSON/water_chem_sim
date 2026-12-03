@@ -5,6 +5,7 @@
  * how far the integrated result agrees with the linear ledger (differences are reported, not hidden).
  */
 import { useEffect, useState } from 'react';
+import { MAX_AUTO_SPIN_UP_YEARS, SPIN_UP_TRANSIENT, YEAR_DAYS } from '../../../models/reef';
 import { LineChart } from '../../charts';
 import { Callout } from '../../components';
 import { formatNumber } from '../../lib/format';
@@ -14,9 +15,13 @@ import { formatParamValue, parseParamText, type UnitId } from './state';
 import { fmtSigned, inUnit, pct, UNITS } from './units';
 
 export interface BoxSettings {
-  /** null = the model default (1 year when flushed, 0 when closed) */
+  /** null = the model default (runReefBoxes: from τ_res when flushed, 0 when closed) */
   spinUpYears: number | null;
 }
+
+const SPIN_UP_CHOICES = [0, 1, 2, 3, 5, 10, 20];
+/** largest τ_res (d) for which the default spin-up is 1 year */
+const ONE_YEAR_TAU = YEAR_DAYS / Math.log(1 / SPIN_UP_TRANSIENT);
 
 export function TimeCourseView({
   box,
@@ -96,12 +101,19 @@ export function TimeCourseView({
                 value={settings.spinUpYears === null ? 'auto' : String(settings.spinUpYears)}
                 onChange={(e) => onSettings({ spinUpYears: e.target.value === 'auto' ? null : Number(e.target.value) })}
               >
-                <option value="auto">Model default (1 yr if flushed, 0 if closed)</option>
-                <option value="0">0 years</option>
-                <option value="1">1 year</option>
-                <option value="2">2 years</option>
-                <option value="3">3 years</option>
+                <option value="auto">Model default (from τ_res; 0 if closed)</option>
+                {SPIN_UP_CHOICES.map((n) => (
+                  <option key={n} value={String(n)}>
+                    {n} {n === 1 ? 'year' : 'years'}
+                  </option>
+                ))}
               </select>
+              <span className="field__hint">
+                The run starts from the ambient water. Model default for a flushed box: the fewest whole years after which less than{' '}
+                {formatNumber(100 * SPIN_UP_TRANSIENT, { sig: 2 })}% of the start-up transient is left, e^(−years·365.25/τ_res) &lt; {SPIN_UP_TRANSIENT} (1 year up
+                to τ_res ≈ {formatNumber(ONE_YEAR_TAU, { sig: 3 })} d), at most {MAX_AUTO_SPIN_UP_YEARS} years; a note says how much is left when that is not
+                enough. A closed box has no periodic state: its first year is reported (0 years).
+              </span>
             </label>
           </div>
           <div className="rf-runbar__row">
@@ -169,13 +181,25 @@ export function TimeCourseView({
                     <td className="n">{fmtSigned(conv(tc.box.L6 - tc.linear.L6))}</td>
                     <td className="n">—</td>
                   </tr>
+                  <tr>
+                    <th scope="row">Held in the box (box: change over the year; linear: Lheld)</th>
+                    <td className="n">{fmtSigned(conv(tc.box.boxPotentialChange))}</td>
+                    <td className="n">{fmtSigned(conv(tc.linear.Lheld))}</td>
+                    <td className="n">{fmtSigned(conv(tc.difference.Lheld))}</td>
+                    <td className="n">{pct(tc.difference.relativeToL4.Lheld)}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
             <p className="rf-table__foot">
-              Box L4 = local flux + exported potential + change of the potential held in the box ({fmtSigned(conv(tc.box.boxPotentialChange))}). Reef share of the box{' '}
-              {formatNumber(tc.areaFraction, { sig: 3 })}; spin-up {tc.spinUpYears} yr. Differences come from the box’s single inflow water, its own equilibration
-              temperature (no lag) and seasonal dynamics, not only from linearisation. Internal consistency {formatNumber(tc.consistency, { sci: 2 })} mol C m⁻².
+              Box L4 = L3 + L5 + the change of the potential held in the box over the year; linear L4 = L3 + L5 + Lheld (held in a closed box with no gas
+              transfer, never realised; 0 otherwise). Reef share of the box {formatNumber(tc.areaFraction, { sig: 3 })}; spin-up {tc.spinUpYears} yr from the
+              ambient water ({tc.spinUpAuto ? 'model default' : 'chosen'};{' '}
+              {Number.isFinite(tc.spinUpTransient)
+                ? `${formatNumber(100 * tc.spinUpTransient, { sig: 2 })}% of the start-up transient left`
+                : 'a closed box has no periodic state'}
+              ). Differences come from the box’s single inflow water, its own equilibration temperature (no lag) and seasonal dynamics, not only from
+              linearisation. Internal consistency {formatNumber(tc.consistency, { sci: 2 })} mol C m⁻².
             </p>
             {tc.warnings.length > 0 ? (
               <ul className="rf-list rf-list--flags">
@@ -244,7 +268,7 @@ export function TimeCourseView({
           </div>
         </div>
       ) : box.status !== 'running' ? (
-        <p className="rf-empty">Run the box model to see the time course (about a tenth of a second in the background).</p>
+        <p className="rf-empty">Run the box model to see the time course (in the background: a fraction of a second, longer when a long τ_res needs a longer spin-up).</p>
       ) : null}
     </div>
   );

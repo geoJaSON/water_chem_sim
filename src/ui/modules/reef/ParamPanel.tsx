@@ -24,6 +24,7 @@ import {
   valueOutsideSupport,
   valueProblem,
   type BuildProblem,
+  type DistBounds,
   type DistForm,
 } from './state';
 
@@ -53,22 +54,32 @@ const DISPLAY_NOTE_DEFAULT = 'Used for displayed results outside the per-m² led
 // Distribution editor
 // ---------------------------------------------------------------------------------------------------------------
 
+/**
+ * Editor of one Monte Carlo distribution. The distribution must stay inside `bounds` (default: the parameter's own
+ * limits; the anomaly tools pass the kernel inputs' limits, some of them exclusive), and new ranges are seeded inside
+ * them. `kindNotes` replaces the hint shown under a kind (e.g. where "Fixed" takes its value from).
+ */
 export function DistEditor({
   param,
   original,
   params,
   onCommit,
+  bounds,
+  kindNotes,
 }: {
   param: ReefParam;
   original: ReefParam | undefined;
   params: readonly ReefParam[];
   onCommit: (d: Dist) => void;
+  bounds?: DistBounds;
+  kindNotes?: Partial<Record<Dist['kind'], string>>;
 }) {
   const [form, setForm] = useState<DistForm>(() => distToForm(param.dist));
   const [error, setError] = useState<string | null>(null);
   const committed = useRef<string>(JSON.stringify(param.dist));
   const distKey = JSON.stringify(param.dist);
   const uid = useId().replace(/[^\w-]/g, '');
+  const limits = bounds ?? param;
 
   // follow outside changes (reset, preset load, import)
   useEffect(() => {
@@ -81,7 +92,7 @@ export function DistEditor({
 
   const apply = (next: DistForm) => {
     setForm(next);
-    const r = formToDist(next, param.label, param);
+    const r = formToDist(next, param.label, limits);
     if (r.dist) {
       setError(null);
       const k = JSON.stringify(r.dist);
@@ -99,7 +110,7 @@ export function DistEditor({
         <select
           className="select"
           value={form.kind}
-          onChange={(e) => apply(seedForm(e.target.value as Dist['kind'], param, params, original))}
+          onChange={(e) => apply(seedForm(e.target.value as Dist['kind'], param, params, original, limits))}
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
@@ -141,7 +152,7 @@ export function DistEditor({
           <NumberField label={`Weight (group “${form.group}”)`} value={form.weight} onChange={(v) => apply({ ...form, weight: v })} step={0.5} />
         </div>
       ) : null}
-      {KIND_NOTE[form.kind] ? <p className="field__hint">{KIND_NOTE[form.kind]}</p> : null}
+      {(kindNotes?.[form.kind] ?? KIND_NOTE[form.kind]) ? <p className="field__hint">{kindNotes?.[form.kind] ?? KIND_NOTE[form.kind]}</p> : null}
       {error ? (
         <p className="field__error" role="alert">
           {error} The last valid distribution stays in use.

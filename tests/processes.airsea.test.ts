@@ -1,13 +1,15 @@
 /**
  * Air–sea exchange (src/processes/airsea.ts): Schmidt numbers against the Wanninkhof (2014) tabulated values, every
  * gas-transfer parameterisation against its published formula, flux units (synthesis unit test E22), equilibrium
- * helpers, the equilibration timescale against the synthesis B3 values (computed there with seacarb), and O₂
- * solubility against the Garcia & Gordon (1992) check value and TEOS-10 GSW example values.
+ * helpers and the shared barometric-pressure adjustment (airCO2At), the equilibration timescale against the synthesis
+ * B3 values (computed there with seacarb), and O₂ solubility against the Garcia & Gordon (1992) check value and TEOS-10
+ * GSW example values.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_OPTIONS, dicAtPCO2, fromTADIC, getConstants } from '../src/engine';
+import { atmosphericPCO2, DEFAULT_OPTIONS, dicAtPCO2, fromTADIC, getConstants } from '../src/engine';
 import {
   airCO2,
+  airCO2At,
   airSeaCO2Flux,
   airSeaO2Flux,
   equilibriumDIC,
@@ -141,6 +143,45 @@ describe('air–sea CO2 flux', () => {
     const a2 = airCO2({ xCO2: 400, pressureAtm: 1.02 }, water, opts);
     expect(a2.fCO2Air / a2.pCO2Air).toBeCloseTo(Math.pow(f1, 1.02), 12);
     expect(a2.pCO2Air).toBeGreaterThan(a1.pCO2Air);
+  });
+});
+
+describe('airCO2At: the one barometric-pressure adjustment (airCO2, box model, Carbonate system tab)', () => {
+  const water = makeWaterState({ temperature: 22, salinity: 30, alkalinity: 2100, dic: 1950 });
+  const cond = { temperature: 22, salinity: 30 };
+
+  it('is what airCO2 returns for a water, bit for bit, at any pressure', () => {
+    for (const P of [0.05, 0.7, 0.95, 1, 1.05, 2, 10]) {
+      const a = { xCO2: 425, pressureAtm: P };
+      expect(airCO2At(a, { ...cond, pressure: 0 }, opts)).toEqual(airCO2(a, water, opts));
+    }
+  });
+
+  it('pCO2Equilibrium = pCO2Air · f(1 atm)^(P − 1), fCO2Air = pCO2Air · f(1 atm)^P; equal at 1 atm', () => {
+    const f1 = getConstants(cond, opts).fugacityFactor;
+    const a2 = airCO2At({ xCO2: 425, pressureAtm: 2 }, cond, opts);
+    expect(a2.pCO2Air).toBe(atmosphericPCO2(425, 22, 30, 2));
+    expect(a2.fCO2Air / a2.pCO2Air).toBeCloseTo(f1 * f1, 14);
+    expect(a2.pCO2Equilibrium / a2.pCO2Air).toBeCloseTo(f1, 14);
+    expect(a2.pCO2Equilibrium).toBeLessThan(a2.pCO2Air);
+    const a1 = airCO2At({ xCO2: 425, pressureAtm: 1 }, cond, opts);
+    expect(Math.abs(a1.pCO2Equilibrium / a1.pCO2Air - 1)).toBeLessThanOrEqual(2.3e-16); // equal up to the last bit
+    expect(airCO2At({ xCO2: 425, pressureAtm: 0.95 }, cond, opts).pCO2Equilibrium).toBeGreaterThan(
+      airCO2At({ xCO2: 425, pressureAtm: 0.95 }, cond, opts).pCO2Air,
+    );
+  });
+
+  it('constants passed by the caller give the same numbers; hydrostatic pressure does not enter', () => {
+    const a = { xCO2: 425, pressureAtm: 1.7 };
+    const ref = airCO2At(a, cond, opts);
+    expect(airCO2At(a, cond, opts, getConstants(cond, opts))).toEqual(ref);
+    expect(airCO2At(a, { ...cond, pressure: 1000 }, opts)).toEqual(ref);
+  });
+
+  it('rejects an atmosphere without dry air or with negative xCO2, as airCO2 does', () => {
+    expect(() => airCO2At({ xCO2: -1, pressureAtm: 1 }, cond, opts)).toThrow('Atmosphere needs xCO2 ≥ 0 ppm and pressure > 0 atm.');
+    expect(() => airCO2At({ xCO2: 425, pressureAtm: 0 }, cond, opts)).toThrow('Atmosphere needs xCO2 ≥ 0 ppm and pressure > 0 atm.');
+    expect(() => airCO2At({ xCO2: 425, pressureAtm: 0.01 }, { temperature: 30, salinity: 0 }, opts)).toThrow(/no dry fraction/);
   });
 });
 

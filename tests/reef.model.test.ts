@@ -1,6 +1,6 @@
 /**
  * Module 4 reef model, deterministic ledger (src/models/reef/model.ts, boxrun.ts, accounting.ts views):
- *  - L3 + L5 = L4 and L5b + L6 = L5 for every preset and month; carbon and explicit-conservative TA conservation of
+ *  - L3 + L5 + Lheld = L4 and L5b + L6 = L5 for every preset and month; carbon and explicit-conservative TA conservation of
  *    the incremental ledger; ledger terms = reef box − control box;
  *  - ψ_m equals the engine's ψ at the equilibration state; the SC-mean water at 420 µatm and 25.3 °C gives
  *    β 0.838 and ψ 0.676 (synthesis E13 [C]);
@@ -61,15 +61,17 @@ describe('every preset: ledger identities and conservation', () => {
   });
 
   for (const s of reefPresets()) {
-    it(`${s.id}: L3 + L5 = L4, L5b + L6 = L5 (annual and monthly), C and TA closure`, () => {
+    it(`${s.id}: L3 + L5 + Lheld = L4, L5b + L6 = L5 (annual and monthly), C and TA closure`, () => {
       const r = runReefModel({ scenario: s, options: scenarioEngineOptions(s), atmosphere: ATM });
       const a = r.atmospheric;
-      for (const k of ['L3', 'L4', 'L5', 'L5b', 'L6', 'L7'] as const) expect(Number.isFinite(a[k])).toBe(true);
+      for (const k of ['L3', 'L4', 'L5', 'L5b', 'L6', 'L7', 'Lheld'] as const) expect(Number.isFinite(a[k])).toBe(true);
+      // nothing is held at a preset's defaults (every preset box is flushed or exchanges gas)
+      expect(a.Lheld).toBe(0);
       const tol = 1e-12 * Math.max(1, Math.abs(a.L4), Math.abs(r.L1.netCalcification));
-      expect(Math.abs(a.L3 + a.L5 - a.L4)).toBeLessThan(tol);
+      expect(Math.abs(a.L3 + a.L5 + a.Lheld - a.L4)).toBeLessThan(tol);
       expect(Math.abs(a.L5b + a.L6 - a.L5)).toBeLessThan(tol);
       for (let m = 0; m < 12; m++) {
-        expect(Math.abs(a.monthly.L3[m] + a.monthly.L5[m] - a.monthly.L4[m])).toBeLessThan(tol);
+        expect(Math.abs(a.monthly.L3[m] + a.monthly.L5[m] + a.monthly.Lheld[m] - a.monthly.L4[m])).toBeLessThan(tol);
         expect(Math.abs(a.monthly.L5b[m] + a.monthly.L6[m] - a.monthly.L5[m])).toBeLessThan(tol);
       }
       // the sum of the term ledgers is the total

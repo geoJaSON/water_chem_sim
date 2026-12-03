@@ -4,6 +4,8 @@
  *   validation/fixtures/pyco2sys_extra_report.json  tests/engine.pyco2sys_extra.test.ts (salt-total overrides,
  *                                                   uncertainty at output conditions with T and S sources, barometric pressure)
  * Both are Vite imports loaded on demand (as text, parsed here), so the tab's code stays small.
+ * ReportBlock (also used by the seacarb view) warns when a report lacks a listed section (a partial report) and shows
+ * rows that could not be evaluated and the test results of the run that wrote the report.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart, type BarDatum } from '../../charts';
@@ -11,21 +13,20 @@ import { Callout, Explain } from '../../components';
 import { describeError } from '../../lib/errors';
 import { formatNumber, formatSci } from '../../lib/format';
 import { VAL_GLOSSARY } from './glossary';
-import { logRatio, optionCoverage, summarizeReport, type ComparisonReport, type GroupSummary, type ReportSummary } from './logic/reports';
+import {
+  logRatio,
+  optionCoverage,
+  outcomeNote,
+  PYCO2SYS_EXTRA_SECTIONS,
+  PYCO2SYS_MAIN_SECTIONS,
+  summarizeReport,
+  type ComparisonReport,
+  type GroupSummary,
+  type ReportSummary,
+  type ReportTests,
+} from './logic/reports';
 
 export type Loaded<T> = { status: 'loading' } | { status: 'ok'; data: T } | { status: 'error'; error: string };
-
-const MAIN_SECTIONS: [string, string][] = [
-  ['constants', 'Constants grid'],
-  ['systems', 'Solved systems'],
-  ['uncertainty', 'Uncertainty propagation'],
-  ['spotChecks', 'Spot checks (salt totals, freshwater)'],
-];
-const EXTRA_SECTIONS: [string, string][] = [
-  ['totals', 'Salt-total overrides'],
-  ['uncertainty', 'Uncertainty at output conditions, T and S'],
-  ['atmosphere', 'Barometric pressure ≠ 1 atm'],
-];
 
 /** Loads a report written by a test suite (a lazy `?raw` import, parsed here). `load` must be a stable function. */
 export function useReport(load: () => Promise<{ default: string }>): Loaded<ComparisonReport> {
@@ -174,11 +175,66 @@ function Coverage({ report }: { report: ComparisonReport }) {
   );
 }
 
+/**
+ * Pass/fail of every test of the file that wrote a report, in that run (some assertions are tests, not per-value
+ * checks). `passedNote` continues the sentence shown when every test passed.
+ */
+export function TestsResult({ tests, file, passedNote }: { tests: ReportTests | null | undefined; file: string; passedNote?: ReactNode }) {
+  if (!tests) return <p className="vt-note">The report does not list the test results; run the test again to rewrite it.</p>;
+  if (tests.failed === 0) {
+    return (
+      <p className="vt-note">
+        All {tests.total} tests of the file passed in that run{passedNote ? <>, {passedNote}</> : null}.
+      </p>
+    );
+  }
+  return (
+    <Callout tone="error" title={`${tests.failed} of ${tests.total} tests of ${file} failed in that run`}>
+      <ul>
+        {tests.failedNames.map((n, i) => (
+          <li key={`${i}:${n}`}>{n}</li>
+        ))}
+      </ul>
+    </Callout>
+  );
+}
+
+/** Rows that threw instead of being compared: not among the values compared. */
+function SolveErrors({ summary }: { summary: ReportSummary }) {
+  const n = summary.solveErrors;
+  if (n === 0) return null;
+  return (
+    <Callout tone="error" title={`${n} ${n === 1 ? 'row' : 'rows'} could not be evaluated`}>
+      <p>These reference rows raised an error instead of giving values, so they are not among the values compared.</p>
+      <ul>
+        {summary.sectionRows
+          .filter((s) => s.solveErrors > 0)
+          .map((s) => (
+            <li key={s.section}>
+              {s.label}: {s.solveErrors}
+              <ul>
+                {s.solveErrorExamples.map((e, i) => (
+                  <li key={i} className="vt-context">
+                    {e}
+                  </li>
+                ))}
+                {s.solveErrors > s.solveErrorExamples.length ? (
+                  <li className="vt-context">and {s.solveErrors - s.solveErrorExamples.length} more</li>
+                ) : null}
+              </ul>
+            </li>
+          ))}
+      </ul>
+    </Callout>
+  );
+}
+
 export function ReportBlock({
   title,
   loaded,
   sections,
   intro,
+  testsNote,
   children,
 }: {
   title: string;
@@ -186,6 +242,8 @@ export function ReportBlock({
   sections: readonly [string, string][];
   /** shown above the table (e.g. what "largest error" is measured against) */
   intro?: ReactNode;
+  /** continues "All N tests of the file passed in that run" (e.g. which assertions are tests) */
+  testsNote?: ReactNode;
   children?: (r: ComparisonReport, s: ReportSummary) => ReactNode;
 }) {
   const summary = useMemo(() => (loaded.status === 'ok' ? summarizeReport(loaded.data, sections) : null), [loaded, sections]);
@@ -197,13 +255,28 @@ export function ReportBlock({
       </Callout>
     );
   }
-  const ok = summary.failures === 0;
+  const file = summary.generatedBy ?? 'the test file';
+  const missing = summary.missingSections;
+  const rowsOf = new Map(summary.sectionRows.map((s) => [s.section, s.rows]));
   return (
     <section className="vt-panel" aria-label={title}>
       <h3 className="vt-h3">{title}</h3>
       <p className="vt-meta">
         {summary.reference ?? 'PyCO2SYS'} · written by {summary.generatedBy ?? 'the test suite'} on {fmtDate(summary.generatedAt)}
       </p>
+      {missing.length ? (
+        <Callout tone="warn" title={`Partial report: ${missing.length} of ${sections.length} sections missing`}>
+          The report has no data for these sections: {missing.map((m) => m.label).join('; ')}. The counts below cover only the sections it
+          contains, so they do not show that every comparison is within tolerance.{' '}
+          {summary.generatedBy ? (
+            <>
+              Run the whole file (<code>npx vitest run {summary.generatedBy}</code>) to rewrite it.
+            </>
+          ) : (
+            'Run its whole test file to rewrite it.'
+          )}
+        </Callout>
+      ) : null}
       <div className="vt-readouts vt-readouts--3">
         <div className="vt-readout">
           <div className="vt-readout__value">{summary.comparisons.toLocaleString()}</div>
@@ -212,14 +285,18 @@ export function ReportBlock({
         <div className="vt-readout">
           <div className="vt-readout__value">{summary.failures}</div>
           <div className="vt-readout__label">Outside tolerance</div>
-          <div className="vt-readout__note">{ok ? 'all within tolerance' : 'see the table'}</div>
+          <div className="vt-readout__note">{outcomeNote(summary)}</div>
         </div>
         <div className="vt-readout">
           <div className="vt-readout__value">{summary.sectionRows.reduce((a, s) => a + (s.rows ?? 0), 0).toLocaleString()}</div>
           <div className="vt-readout__label">Reference rows (waters)</div>
-          <div className="vt-readout__note">{summary.sectionRows.map((s) => `${s.label}: ${s.rows ?? '—'}`).join(' · ')}</div>
+          <div className="vt-readout__note">
+            {sections.map(([key, label]) => `${label}: ${rowsOf.has(key) ? (rowsOf.get(key) ?? '—') : 'missing'}`).join(' · ')}
+          </div>
         </div>
       </div>
+      <SolveErrors summary={summary} />
+      <TestsResult tests={summary.tests} file={file} passedNote={testsNote} />
       {summary.tolerances.length ? (
         <details className="group vt-tolerances">
           <summary>
@@ -249,7 +326,7 @@ export function Pyco2sysView() {
 
   const chartData: BarDatum[] = useMemo(() => {
     const out: BarDatum[] = [];
-    const add = (loaded: Loaded<ComparisonReport>, sections: [string, string][], tag: string) => {
+    const add = (loaded: Loaded<ComparisonReport>, sections: readonly [string, string][], tag: string) => {
       if (loaded.status !== 'ok') return;
       for (const g of summarizeReport(loaded.data, sections).groups) {
         const v = logRatio(g.ratio);
@@ -263,8 +340,8 @@ export function Pyco2sysView() {
         });
       }
     };
-    add(main, MAIN_SECTIONS, 'Main');
-    add(extra, EXTRA_SECTIONS, 'Extra');
+    add(main, PYCO2SYS_MAIN_SECTIONS, 'Main');
+    add(extra, PYCO2SYS_EXTRA_SECTIONS, 'Extra');
     return out;
   }, [main, extra]);
 
@@ -274,9 +351,10 @@ export function Pyco2sysView() {
         The engine is written to match PyCO2SYS 1.8.3.4 (Humphreys et al. 2022) exactly, so the tolerances are numerical, not chemical:
         relative 10⁻¹⁰ for closed-form constants, 10⁻⁸ in pH, 10⁻⁷ relative for solved quantities, 10⁻⁶ for buffer factors and 10⁻³ for
         uncertainty components (finite-difference schemes differ). The reference values come from PyCO2SYS run as a black box by
-        deterministic scripts in <code>validation/</code>; the numbers below were written by the last run of each test suite.
+        deterministic scripts in <code>validation/</code>; the numbers below were written by the last complete run of each test suite (a
+        run filtered by test name does not rewrite them).
       </p>
-      <ReportBlock title="Main comparison (tests/engine.pyco2sys.test.ts)" loaded={main} sections={MAIN_SECTIONS}>
+      <ReportBlock title="Main comparison (tests/engine.pyco2sys.test.ts)" loaded={main} sections={PYCO2SYS_MAIN_SECTIONS}>
         {(report) => (
           <details className="group">
             <summary>
@@ -288,7 +366,7 @@ export function Pyco2sysView() {
           </details>
         )}
       </ReportBlock>
-      <ReportBlock title="Extra coverage (tests/engine.pyco2sys_extra.test.ts)" loaded={extra} sections={EXTRA_SECTIONS}>
+      <ReportBlock title="Extra coverage (tests/engine.pyco2sys_extra.test.ts)" loaded={extra} sections={PYCO2SYS_EXTRA_SECTIONS}>
         {() => (
           <p className="vt-note">
             The extra fixtures cover salt-total overrides (sulfate, fluoride, borate, calcium, including zero), uncertainty at output

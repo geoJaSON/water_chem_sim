@@ -30,7 +30,7 @@ import { formatParamValue } from './state';
 // Atmospheric ledgers (L3–L7)
 // ---------------------------------------------------------------------------------------------------------------
 
-export type AtmosphericKey = 'L3' | 'L4' | 'L5' | 'L5b' | 'L6' | 'L7';
+export type AtmosphericKey = 'L3' | 'L4' | 'L5' | 'L5b' | 'L6' | 'Lheld' | 'L7';
 
 export interface LedgerRow {
   id: AtmosphericKey | 'L4fixed';
@@ -47,19 +47,24 @@ const LEDGER_NAMES: Record<AtmosphericKey, string> = {
   L5: 'L5 Exported unequilibrated',
   L5b: 'L5b Realised downstream',
   L6: 'L6 Deferred',
+  Lheld: 'Lheld Held in the box (never realised)',
   L7: 'L7 Durable',
 };
 
-export const LEDGER_ORDER: AtmosphericKey[] = ['L4', 'L3', 'L5', 'L5b', 'L6', 'L7'];
+export const LEDGER_ORDER: AtmosphericKey[] = ['L4', 'L3', 'L5', 'L5b', 'L6', 'Lheld', 'L7'];
 
 export function outputDef(key: string): OutputDef | undefined {
   return OUTPUTS.find((o) => o.key === key);
 }
 
-/** The chemistry-based atmospheric ledger of a deterministic run, in display order. */
-export function chemistryRows(r: ReefModelResult): LedgerRow[] {
+/**
+ * The chemistry-based atmospheric ledger of a deterministic run, in display order. Lheld (held in a closed box with no
+ * gas transfer) is listed only when it is not 0, unless `allRows` (the CSV keeps every row).
+ */
+export function chemistryRows(r: ReefModelResult, allRows = false): LedgerRow[] {
   const a = r.atmospheric;
-  const rows: LedgerRow[] = LEDGER_ORDER.map((k) => ({ id: k, name: LEDGER_NAMES[k], description: outputDef(k)?.description ?? '', value: a[k] }));
+  const keys = LEDGER_ORDER.filter((k) => allRows || k !== 'Lheld' || a.Lheld !== 0);
+  const rows: LedgerRow[] = keys.map((k) => ({ id: k, name: LEDGER_NAMES[k], description: outputDef(k)?.description ?? '', value: a[k] }));
   if (r.psiOverride) {
     rows.splice(1, 0, {
       id: 'L4fixed',
@@ -185,6 +190,8 @@ export interface TermRow {
   exported: number;
   realizedDownstream: number;
   deferred: number;
+  /** held in a closed box with no gas transfer, never realised (0 otherwise) */
+  held: number;
   durable: number;
   durability: number;
   processes: { processId: string; label: string; total: number }[];
@@ -202,6 +209,7 @@ export function termRows(r: ReefModelResult): TermRow[] {
     exported: t.annual.exported,
     realizedDownstream: t.annual.realizedDownstream,
     deferred: t.annual.deferred,
+    held: t.annual.held,
     durable: t.annual.durable,
     durability: t.durability,
     processes: t.processes.map((p) => ({ processId: p.processId, label: p.label, total: p.extent.reduce((a, b) => a + b, 0) })),
@@ -245,7 +253,10 @@ export interface PercentileRow {
   deterministic: number;
 }
 
-/** Every Monte Carlo output that applies to this run (terms absent in the mode and all-NaN outputs are omitted). */
+/**
+ * Every Monte Carlo output that applies to this run (terms absent in the mode, all-NaN outputs and an Lheld that is 0
+ * in every draw are omitted).
+ */
 export function percentileRows(mc: MonteCarloResult): { rows: PercentileRow[]; omitted: string[] } {
   const rows: PercentileRow[] = [];
   const omitted: string[] = [];
@@ -261,7 +272,7 @@ export function percentileRows(mc: MonteCarloResult): { rows: PercentileRow[]; o
         break;
       }
     }
-    if (s.n === 0 || (def.ledger === 'term' && allZero)) {
+    if (s.n === 0 || ((def.ledger === 'term' || def.key === 'Lheld') && allZero)) {
       omitted.push(def.key);
       continue;
     }
@@ -435,6 +446,8 @@ export interface HorizonRow extends HorizonDef {
   /** the ledger's L5b with the horizon parameter at this value (the export is treated as immediate) */
   L5b: number;
   L6: number;
+  /** the ledger's part of L4 held in a closed box with no gas transfer: never realised, at any horizon (0 otherwise) */
+  Lheld: number;
   /** local exchange realised within the horizon after each monthly change: Σ_m L4_m·f_local,m·(1 − e^(−λ_m·t)) */
   localWithin: number;
   /** downstream exchange realised within the horizon: export convolved with downstream equilibration, ≤ t_surface at the surface */
@@ -483,14 +496,15 @@ function downstreamIntegral(t: number, lam: number, mu: number, ts: number): num
 /**
  * Share of a unit committed change realised in the air within `t` days of the change, in the linear well-mixed box of
  * the ledger (REEF-10). The anomaly decays with λ = 1/τ_eq + 1/τ_res (1/τ_res = 0 in a closed box): locally
- * f_local·(1 − e^(−λt)), f_local = τ_res/(τ_res + τ_eq) as in the ledger; the part flushed out equilibrates downstream
- * with 1/τ_eq,down for at most t_s at the surface, so downstream = (1 − f_local)·λ·∫₀ᵗ e^(−λs)·g(t − s) ds. As t → ∞
- * these tend to the ledger's f_local and (1 − f_local)·(1 − e^(−t_s/τ_eq,down)). A closed box with no gas transfer
- * (λ = 0) realises nothing.
+ * f_local·(1 − e^(−λt)), f_local = τ_res/(τ_res + τ_eq) as in the ledger; the part flushed out (f_exported, 1 − f_local
+ * when λ > 0) equilibrates downstream with 1/τ_eq,down for at most t_s at the surface, so downstream =
+ * f_exported·λ·∫₀ᵗ e^(−λs)·g(t − s) ds. As t → ∞ these tend to the ledger's f_local and
+ * f_exported·(1 − e^(−t_s/τ_eq,down)). A closed box with no gas transfer (λ = 0) realises nothing: the ledger books
+ * that month as held in the box (f_held = 1), so the limits still match its L3 and L5b.
  */
 export function realisedShareWithin(
   t: number,
-  month: Pick<ReefMonth, 'tauEq' | 'tauDown' | 'fractionLocal'>,
+  month: Pick<ReefMonth, 'tauEq' | 'tauDown' | 'fractionLocal'> & Partial<Pick<ReefMonth, 'fractionExported'>>,
   tauRes: number,
   tSurface: number,
 ): { local: number; downstream: number } {
@@ -503,7 +517,7 @@ export function realisedShareWithin(
   if (lam === Infinity) return { local: fLocal, downstream: 0 };
   const local = fLocal * (t === Infinity ? 1 : -Math.expm1(-lam * t));
   const mu = month.tauDown === Infinity ? 0 : month.tauDown > 0 ? 1 / month.tauDown : Infinity;
-  const fExport = 1 - fLocal;
+  const fExport = month.fractionExported ?? 1 - fLocal;
   const downstream = fExport > 0 && mu > 0 && tSurface > 0 ? fExport * lam * downstreamIntegral(t, lam, mu, tSurface) : 0;
   return { local, downstream };
 }
@@ -526,7 +540,8 @@ export function realisedWithin(r: ReefModelResult, t: number): { local: number; 
  * Realisation of the committed effect by accounting horizon. For each horizon t: the exchange realised within t of each
  * monthly change (localWithin + downstreamWithin, realisedWithin), and the ledger's own L3 and L5b from the same
  * deterministic ledger re-run with the horizon parameter at t (L3 is the steady split, independent of the horizon; L5b
- * treats the export as immediate and caps the downstream time at min(t_surface, horizon)).
+ * treats the export as immediate and caps the downstream time at min(t_surface, horizon)). Lheld (closed box with no
+ * gas transfer) is never realised, so it stays in notRealized at every horizon.
  */
 export function horizonSweep(input: Omit<ReefModelInput, 'values' | 'detail'>, values: Record<string, number>): HorizonRow[] {
   return HORIZONS.map((h) => {
@@ -542,6 +557,7 @@ export function horizonSweep(input: Omit<ReefModelInput, 'values' | 'detail'>, v
       L5: a.L5,
       L5b: a.L5b,
       L6: a.L6,
+      Lheld: a.Lheld,
       localWithin: w.local,
       downstreamWithin: w.downstream,
       realized,
@@ -576,20 +592,25 @@ export function deterministicCsv(r: ReefModelResult, s: ReefScenario, meta: { co
     push('month', `${k} psi`, m.psi, 'mol/mol', 'at the equilibration state');
     push('month', `${k} psi in situ`, m.psiInSitu, 'mol/mol', 'contrast only');
     push('month', `${k} tau_eq`, m.tauEq, 'd');
-    push('month', `${k} fraction local`, m.fractionLocal);
-    push('month', `${k} fraction downstream`, m.fractionDownstream);
+    push('month', `${k} fraction local`, m.fractionLocal, '', 'share of the committed flux realised in the box');
+    push('month', `${k} fraction exported`, m.fractionExported, '', 'share of the committed flux flushed out unequilibrated');
+    push('month', `${k} fraction downstream`, m.fractionDownstream, '', 'share of the exported part realised downstream within min(t_surface, horizon)');
     push('month', `${k} seasonal weight`, m.seasonalWeight);
     push('month', `${k} L4`, r.atmospheric.monthly.L4[m.index], 'mol C m-2 month-1', 'positive = removal');
   }
+  const heldNote = 'positive = removal; held in a closed box with no gas transfer, never realised (0 otherwise)';
   for (const t of r.terms) {
     push('term', `${t.id} dTA`, t.annual.alkalinity, 'mol m-2 yr-1');
     push('term', `${t.id} dDIC`, t.annual.dic, 'mol m-2 yr-1');
     push('term', `${t.id} committed`, t.annual.committed, 'mol C m-2 yr-1', 'positive = removal');
     push('term', `${t.id} realised locally`, t.annual.realizedLocal, 'mol C m-2 yr-1', 'positive = removal');
     push('term', `${t.id} exported`, t.annual.exported, 'mol C m-2 yr-1', 'positive = removal');
+    push('term', `${t.id} held in the box`, t.annual.held, 'mol C m-2 yr-1', heldNote);
     push('term', `${t.id} durable`, t.annual.durable, 'mol C m-2 yr-1', 'positive = removal');
   }
-  for (const row of chemistryRows(r)) push('atmospheric ledger', row.name, row.value, 'mol C m-2 yr-1', 'positive = removal; per m2 of reef footprint');
+  for (const row of chemistryRows(r, true)) {
+    push('atmospheric ledger', row.name, row.value, 'mol C m-2 yr-1', `${row.id === 'Lheld' ? heldNote : 'positive = removal'}; per m2 of reef footprint`);
+  }
   for (const row of stockRows(r)) push('stock ledger (L1)', row.label, row.value, row.unit, 'L1 stock or gross rate; stored carbon is not removal');
   const acc = r.accounting;
   push('stock-based view', 'organic stored', acc.stock.organicStored, 'mol C m-2 yr-1', 'storage');
@@ -631,7 +652,7 @@ export function deterministicCsv(r: ReefModelResult, s: ReefScenario, meta: { co
   );
   push('checks', 'carbon residual', r.checks.carbonResidual, 'mol C m-2 yr-1');
   push('checks', 'alkalinity residual', r.checks.alkalinityResidual, 'mol m-2 yr-1');
-  push('checks', 'split residual', r.checks.splitResidual, 'mol C m-2 yr-1');
+  push('checks', 'split residual', r.checks.splitResidual, 'mol C m-2 yr-1', 'max of |L3 + L5 + Lheld - L4| and |L5b + L6 - L5|');
   push('checks', 'decomposition residual', r.checks.decompositionResidual, 'mol m-2 yr-1');
   for (const w of r.warnings) push('warning', w, null);
   for (const fl of r.flags) push('flag', fl, null);

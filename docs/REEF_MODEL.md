@@ -16,6 +16,7 @@ For a reef (and a control area under the same water and forcing), per m² of ree
 | L5 Exported | the part carried out unequilibrated by flushing |
 | L5b Realized downstream | the part of L5 that equilibrates within the accounting horizon |
 | L6 Deferred | the remainder (subducted / beyond horizon) |
+| Lheld Held in the box | the part of L4 in months when the box is closed (τ_res = ∞) and has no gas transfer (k = 0): it neither equilibrates nor leaves, so it is never realised; 0 in every other case (L3 + L5 + Lheld = L4) |
 | L7 Durable | L4 restricted to effects that persist over the accounting horizon (buried OC after decay, permanently buried reduced S) |
 | Accounting comparison | stock-based credit · Fodrie-style F = ψ_F·B_inorg − B_org · chemistry-based (this model) |
 
@@ -114,13 +115,39 @@ T_eq = T of month m + optional lag). Removal = −F_out. ψ_m = 2β_m − 1 is r
 Realization (linear well-mixed box, synthesis B5): τ_eq,m = h·DIC/(k_m·RF·[CO₂*]) from the engine at the ambient state
 with k from the selected gas-transfer parameterization; local fraction τ_res/(τ_res + τ_eq); exported fraction
 τ_eq/(τ_res + τ_eq); downstream realized within horizon: exported × (1 − exp(−t_surface/τ_eq,down)); deferred: rest.
+The limits, month by month:
+
+| Box | Local | Exported | Held |
+|---|---|---|---|
+| flushed (τ_res finite), gas transfer (τ_eq finite) | τ_res/(τ_res + τ_eq) | τ_eq/(τ_res + τ_eq) | 0 |
+| closed (τ_res = ∞), gas transfer | 1 | 0 | 0 |
+| flushed, no gas transfer (k = 0, τ_eq = ∞) | 0 | 1 | 0 |
+| closed, no gas transfer | 0 | 0 | 1 |
+
+In the last case nothing equilibrates and nothing leaves: the month's committed flux is **held in the box** (Lheld),
+never realised, and not part of L3, L5, L5b or L6, so L3 + L5 + Lheld = L4. Lheld is 0 in every other case; the CSV
+and the Monte Carlo draws always carry it, while the ledger tables, the Monte Carlo percentile table and the Horizon &
+months view list it only when it is not 0.
 The Horizon & months view also shows the time-limited realisation within a time t of each monthly change: locally
 L4_m·f_local,m·(1 − e^(−t(1/τ_eq,m + 1/τ_res))); downstream, the export convolved with the downstream equilibration
 (rate 1/τ_eq,down, at most t_surface at the surface). The ledger's L3 and L5b (with min(t_surface, horizon)) are their
-t → ∞ limits; at the SR1 defaults about 42% of L4 is realised within one week, while the ledger's L3 + L5b with a
-one-week horizon gives 82% (L3 is the steady split, independent of the horizon).
+t → ∞ limits; the held part (Lheld) is never realised at any t. At the SR1 defaults about 42% of L4 is realised within
+one week, while the ledger's L3 + L5b with a one-week horizon gives 82% (L3 is the steady split, independent of the
+horizon).
+
+L2, the box anomaly (display only, per kg of receiving-box water), integrates the same linear box exactly month by
+month (TA relaxes with 1/τ_res, the potential uptake with 1/τ_eq,m + 1/τ_res). A flushed box reports its periodic state,
+the annual cycle it settles into: the map over one year is linear, so one pass from zero gives the end-of-year value B
+and the start of the year is B/(1 − e^(−Λ)), Λ = Σ_m λ_m·d_m. The periodic state takes about 3·τ_res to establish (the
+table says so when e^(−365.25/τ_res) > 0.05, τ_res ≳ 122 d). A closed box has no periodic TA state (TA accumulates):
+its first year from zero is reported (the reef starts on 1 January).
+
 The deterministic run also integrates the Module 3 box model (reef and control boxes, same forcing) to show the time
-course and to check the linear accounting (report the difference).
+course and to check the linear accounting (report the difference). The run starts from the ambient water; by default a
+flushed box spins up for the fewest whole years after which less than 0.1% of the start-up transient is left,
+e^(−years·365.25/τ_res) < 10⁻³ (TA, which only flushing removes, is the slowest part; 1 year up to τ_res ≈ 52.9 d),
+at most 20 years (with a warning giving the share left when capped, or when a shorter spin-up is chosen); a closed box
+reports its first year. The box's change of the potential held in it over the reported year is compared with Lheld.
 
 ## 5. Parameters
 
@@ -149,10 +176,15 @@ Outputs: distributions of every ledger term; percentiles 2.5/25/50/75/97.5; mean
 correlation of each parameter with the net atmospheric effect; one-at-a-time tornado (p10 → p90 of each parameter with
 the others at their medians); sign-flip table (P(removal) with the parameter in its bottom vs top quintile).
 
-## 7. Anomaly tools (`src/models/anomaly.ts`)
+## 7. Anomaly tools (`src/models/reef/anomaly.ts`)
 
 - Transit-time kernel (critique G4-1, synthesis E16): ΔTA = −2·G_season/(M_CaCO₃·h·ρ)·(L/u) and the matching ΔDIC,
-  ΔpH, ΔΩ via the engine, over distributions of u, h, L, seasonal multiplier.
+  ΔpH, ΔΩ via the engine, over distributions of u, h, L, seasonal multiplier. Every input stays inside its physical
+  limits, in the kernel and over the whole range of its Monte Carlo distribution (u, h, L, m_s > 0; G ≥ 0; the
+  distribution editor and the core apply the same test, reading an untruncated normal as reaching mean ± 4 SD);
+  "Fixed (central value)" uses the input's value in the point kernel. An anomaly that would remove all of the base
+  water's TA or DIC is an error, never a result (the kernel is linear in L/u with no depletion limit); a Monte Carlo
+  stops at the first such draw and names its inputs (no draw is dropped).
 - Two-vector decomposition of reef − control pairs: CaCO₃-eq = −ΔTA/2; DIC_org = ΔDIC − ΔTA/2 (synthesis A3.5).
 - Three-tracer closure (ΔTA, ΔDIC, ΔAOU with RQ) → calcification c, aerobic respiration r, anaerobic a (E16f).
 - OLS / RMA / inverse-OLS slopes of ΔTA vs ΔDIC with CIs (E16g).
@@ -174,7 +206,8 @@ at the last measured value outside it; no shell height, so no live-shell stock).
 
 Allometric calcification and live-shell stock through the model E4; Fodrie bookkeeping E18 exactly; Waldbusser TA
 budget E19; Chen ledger E20; Moore conversions E21; critique reconciliation E16(a)–(e); carbon and TA conservation of
-the incremental ledger; L3 + L5 = L4 and L5b + L6 = L5 (bookkeeping identities, true by construction); linear ledger vs
+the incremental ledger; L3 + L5 + Lheld = L4 and L5b + L6 = L5 (bookkeeping identities, true by construction; a closed box
+with no gas transfer realises and exports nothing, Lheld = L4); linear ledger vs
 box-model integration agree within a few % for small perturbations; ψ_m equals the engine's ψ at an independently
 re-solved equilibration state (T_eq from the lag, DIC in equilibrium with the air); f_cf = 1 and f_resp = 0 and no
 anaerobic pathways ⇒ net effect = −ψ·G_net (G_net incremental: reef − control, so the counterfactual dissolution of

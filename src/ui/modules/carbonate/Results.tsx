@@ -8,7 +8,7 @@ import { copyText, downloadText, fileStamp } from '../../lib/download';
 import { formatNumber, formatSci, pK, type NumberStyle } from '../../lib/format';
 import { PH_SCALE_LABEL } from '../../settings/optionInfo';
 import type { AtmosphereSettings } from '../../settings/SettingsContext';
-import type { AirSea, AirSeaResult } from './airSea';
+import { AIR_SEA_NOTE, type AirSea, type AirSeaResult } from './airSea';
 import { sampleExportRows } from './exportRows';
 import {
   ALKALINITY_ROWS,
@@ -237,7 +237,7 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
               <tbody>
                 <tr>
                   <th scope="row" className="results-table__name">
-                    pCO₂ of the air at the water’s temperature and salinity
+                    pCO₂ of the air (moist air at the water’s temperature and salinity)
                   </th>
                   <td className="n">{airValue(airIn, (a) => a.pCO2Air, { decimals: 2 }, full)}</td>
                   {o ? <td className="n">{airValue(airOut, (a) => a.pCO2Air, { decimals: 2 }, full)}</td> : null}
@@ -245,7 +245,23 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
                 </tr>
                 <tr>
                   <th scope="row" className="results-table__name">
-                    pCO₂(water) − pCO₂(air)
+                    fCO₂ of the air
+                  </th>
+                  <td className="n">{airValue(airIn, (a) => a.fCO2Air, { decimals: 2 }, full)}</td>
+                  {o ? <td className="n">{airValue(airOut, (a) => a.fCO2Air, { decimals: 2 }, full)}</td> : null}
+                  <td className="unit">µatm</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="results-table__name">
+                    pCO₂ of water in equilibrium with the air
+                  </th>
+                  <td className="n">{airValue(airIn, (a) => a.pCO2Equilibrium, { decimals: 2 }, full)}</td>
+                  {o ? <td className="n">{airValue(airOut, (a) => a.pCO2Equilibrium, { decimals: 2 }, full)}</td> : null}
+                  <td className="unit">µatm</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="results-table__name">
+                    pCO₂(water) − pCO₂ in equilibrium with the air
                   </th>
                   <td className="n">{airValue(airIn, (a) => a.deltaPCO2, { decimals: 2 }, full)}</td>
                   {o ? <td className="n">{airValue(airOut, (a) => a.deltaPCO2, { decimals: 2 }, full)}</td> : null}
@@ -270,6 +286,7 @@ export function Results({ input, result, options, preset, atmosphere, airIn, air
                 </tr>
               </tbody>
             </table>
+            <p className="group__note">{AIR_SEA_NOTE}</p>
           </div>
         </details>
 

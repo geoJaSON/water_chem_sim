@@ -5,7 +5,8 @@
  */
 import type { EngineOptions } from '../../../engine';
 import {
-  defaultTransitSpec,
+  TRANSIT_INPUT_LIMITS,
+  defaultTransitDists,
   psiAtPCO2,
   residenceForAnomaly,
   summarizeAnomalies,
@@ -23,7 +24,7 @@ import {
 } from '../../../models/reef';
 import { airCO2, makeWaterState, type Atmosphere } from '../../../processes';
 import { isRecord } from '../../lib/storage';
-import { decodeDist, parseParamText } from './state';
+import { DIST_LABEL, decodeDist, distBoundsProblem, distSummary, parseParamText, sameDist, withinBounds, type DistBounds } from './state';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Kernel inputs
@@ -68,16 +69,23 @@ export function defaultKernelForm(): KernelForm {
   return { G: '22.2', multiplier: '2', depth: '2', pathLength: '5', current: '2', TA: n(b.alkalinity), DIC: n(b.dic), T: n(b.temperature), S: n(b.salinity) };
 }
 
+/** One kernel field read from its text: the value, or the reason it cannot be used. */
+function parseKernelField(k: KernelField, text: string | undefined): { value: number; error: null } | { value: null; error: string } {
+  const x = parseParamText(text ?? '', false);
+  const info = KERNEL_FIELDS[k];
+  if (!Number.isFinite(x)) return { value: null, error: 'Enter a number.' };
+  if (info.positive && !(x > 0)) return { value: null, error: 'Must be > 0.' };
+  if (info.min !== undefined && x < info.min) return { value: null, error: `Must be ≥ ${info.min}.` };
+  return { value: x, error: null };
+}
+
 export function parseKernelForm(form: KernelForm): { input: Omit<TransitKernelInput, 'options'> | null; errors: Partial<Record<KernelField, string>> } {
   const errors: Partial<Record<KernelField, string>> = {};
   const v: Partial<Record<KernelField, number>> = {};
   for (const k of [...KERNEL_ORDER, ...BASE_ORDER]) {
-    const x = parseParamText(form[k] ?? '', false);
-    const info = KERNEL_FIELDS[k];
-    if (!Number.isFinite(x)) errors[k] = 'Enter a number.';
-    else if (info.positive && !(x > 0)) errors[k] = 'Must be > 0.';
-    else if (info.min !== undefined && x < info.min) errors[k] = `Must be ≥ ${info.min}.`;
-    else v[k] = x;
+    const r = parseKernelField(k, form[k]);
+    if (r.error !== null) errors[k] = r.error;
+    else v[k] = r.value;
   }
   if (Object.keys(errors).length > 0) return { input: null, errors };
   return {
@@ -132,31 +140,104 @@ const DIST_META: Record<KernelDistKey, { label: string; symbol: string; unit: st
 
 export type KernelDists = Record<KernelDistKey, Dist>;
 
-export function defaultKernelDists(options: EngineOptions): KernelDists {
-  const spec = defaultTransitSpec(scBase(), options);
-  return { G: spec.G, multiplier: spec.multiplier, depth: spec.depth, pathLength: spec.pathLength, currentCmPerS: spec.currentCmPerS };
+/** Values of the distributed inputs (e.g. the point kernel's), by distribution key. */
+export type KernelValues = Partial<Record<KernelDistKey, number>>;
+
+/** The point-kernel field of each distributed input. */
+const FIELD_OF: Record<KernelDistKey, KernelField> = { G: 'G', multiplier: 'multiplier', depth: 'depth', pathLength: 'pathLength', currentCmPerS: 'current' };
+
+/**
+ * Physical limits of each input's distribution: those of the point kernel and the science core (TRANSIT_INPUT_LIMITS):
+ * u, h, L and m_s > 0 (the limit 0 itself excluded), G ≥ 0.
+ */
+export const KERNEL_DIST_BOUNDS: Record<KernelDistKey, DistBounds> = {
+  G: kernelBounds('G'),
+  multiplier: kernelBounds('multiplier'),
+  depth: kernelBounds('depth'),
+  pathLength: kernelBounds('pathLength'),
+  currentCmPerS: kernelBounds('currentCmPerS'),
+};
+
+function kernelBounds(k: KernelDistKey): DistBounds {
+  const l = TRANSIT_INPUT_LIMITS[k];
+  return l.minExclusive ? { min: l.min, minExclusive: true } : { min: l.min };
 }
 
-/** Pseudo-parameters so the shared distribution editor can edit the kernel distributions. */
-export function kernelDistParams(dists: KernelDists, defaults: KernelDists): { params: ReefParam[]; originals: ReefParam[] } {
+/** One line for the editor: the limits every distribution must respect. */
+export const KERNEL_LIMITS_NOTE =
+  'Each distribution must stay inside its input’s physical limits: u, h, L and m_s > 0, G ≥ 0. A negative u, L, m_s or G would reverse the sign of the anomaly; u or h near 0 makes it diverge.';
+
+/** Name of a distributed input in messages, e.g. "Current speed u". */
+export function kernelDistName(k: KernelDistKey): string {
+  return `${DIST_META[k].label} ${DIST_META[k].symbol}`;
+}
+
+/** Default distributions of the five inputs (defaultTransitDists: synthesis C1–C2, CRIT G4-1); they do not depend on the constants. */
+export function defaultKernelDists(_options?: EngineOptions): KernelDists {
+  const d = defaultTransitDists();
+  return { G: d.G, multiplier: d.multiplier, depth: d.depth, pathLength: d.pathLength, currentCmPerS: d.currentCmPerS };
+}
+
+/** The point kernel's values of the five distributed inputs, for those fields that are valid numbers inside their limits. */
+export function kernelCentralValues(form: KernelForm): KernelValues {
+  const out: KernelValues = {};
+  for (const k of KERNEL_DIST_ORDER) {
+    const r = parseKernelField(FIELD_OF[k], form[FIELD_OF[k]]);
+    if (r.error === null && withinBounds(KERNEL_DIST_BOUNDS[k], r.value)) out[k] = r.value;
+  }
+  return out;
+}
+
+/**
+ * The values a Monte Carlo of these distributions uses from the point kernel: the input's point value for every input
+ * whose distribution is 'fixed' (the others do not depend on the point kernel). Part of the run's identity.
+ */
+export function fixedKernelValues(dists: KernelDists, input: Omit<TransitKernelInput, 'options'>): KernelValues {
+  const out: KernelValues = {};
+  for (const k of KERNEL_DIST_ORDER) if (dists[k].kind === 'fixed') out[k] = input[k];
+  return out;
+}
+
+/**
+ * Problem with a distribution of a kernel input (stored, imported or edited), or null: empirical and Dirichlet
+ * distributions are not offered; "Fixed" takes the input's value in the point kernel (`central`), which must be a
+ * valid number; any other distribution must stay inside the input's limits (KERNEL_DIST_BOUNDS).
+ */
+export function kernelDistProblem(k: KernelDistKey, d: Dist, central: number | undefined): string | null {
+  if (d.kind === 'empirical' || d.kind === 'dirichlet') return `${DIST_LABEL[d.kind]} is not available for the kernel inputs.`;
+  if (d.kind === 'fixed') {
+    return central !== undefined && withinBounds(KERNEL_DIST_BOUNDS[k], central)
+      ? null
+      : '“Fixed” uses this input’s value in the transit-time kernel, which is not a valid number.';
+  }
+  return distBoundsProblem(KERNEL_DIST_BOUNDS[k], d);
+}
+
+/**
+ * Pseudo-parameters so the shared distribution editor can edit the kernel distributions. Their central value is the
+ * point kernel's value of the input (`central`; NaN when that field is invalid): "Fixed (central value)" uses it, and
+ * a new range is seeded around it.
+ */
+export function kernelDistParams(dists: KernelDists, defaults: KernelDists, central: KernelValues = {}): { params: ReefParam[]; originals: ReefParam[] } {
   const make = (k: KernelDistKey, dist: Dist): ReefParam => ({
     id: `kernel_${k}`,
     label: DIST_META[k].label,
     symbol: DIST_META[k].symbol,
     unit: DIST_META[k].unit,
     group: 'site',
-    value: Number.NaN,
+    value: central[k] ?? Number.NaN,
     dist,
     source: DIST_META[k].source,
     status: DIST_META[k].status,
     note: '',
-    min: k === 'G' ? 0 : undefined,
+    min: KERNEL_DIST_BOUNDS[k].min,
   });
   return { params: KERNEL_DIST_ORDER.map((k) => make(k, dists[k])), originals: KERNEL_DIST_ORDER.map((k) => make(k, defaults[k])) };
 }
 
-export function kernelSpec(dists: KernelDists, base: TransitKernelInput['base'], options: EngineOptions): TransitDistributionSpec {
-  return { ...dists, base, options };
+/** The science core's request: the distributions, the value of each fixed input, the base water and the constants. */
+export function kernelSpec(dists: KernelDists, base: TransitKernelInput['base'], options: EngineOptions, values: KernelValues = {}): TransitDistributionSpec {
+  return { ...dists, values, base, options };
 }
 
 /** Kernel Monte Carlo plus the share of draws that reach an observed anomaly (ΔTA ≤ threshold). */
@@ -285,31 +366,50 @@ function str(v: unknown, fallback: string): string {
   return typeof v === 'string' ? v : fallback;
 }
 
-export function sanitizeAnomalyState(raw: unknown): AnomalyToolsState {
+/**
+ * Validate stored or imported anomaly-tool inputs (localStorage 'wcs.reef.v1', a scenario file's anomalyTools). Each
+ * input distribution that cannot be used falls back to its default with a warning naming the input and the cause:
+ * an invalid or unknown distribution, empirical or Dirichlet, a range outside the input's limits (KERNEL_DIST_BOUNDS),
+ * or "Fixed" while the saved kernel value of that input is not a valid number. Nothing saved (null / undefined) gives
+ * the defaults and no warning.
+ */
+export function restoreAnomalyState(raw: unknown): { state: AnomalyToolsState; warnings: string[] } {
   const d = defaultAnomalyState();
-  if (!isRecord(raw)) return d;
+  if (raw == null) return { state: d, warnings: [] };
+  if (!isRecord(raw)) return { state: d, warnings: ['Anomaly tools: the saved inputs could not be read; the defaults are used.'] };
+  const warnings: string[] = [];
   const k = isRecord(raw.kernel) ? raw.kernel : {};
   const kernel = { ...d.kernel };
   for (const f of [...KERNEL_ORDER, ...BASE_ORDER]) kernel[f] = str(k[f], d.kernel[f]);
   let dists: KernelDists | null = null;
-  if (isRecord(raw.dists)) {
-    try {
-      const rd = raw.dists;
-      dists = {
-        G: decodeDist(rd.G, 'G'),
-        multiplier: decodeDist(rd.multiplier, 'm_s'),
-        depth: decodeDist(rd.depth, 'h'),
-        pathLength: decodeDist(rd.pathLength, 'L'),
-        currentCmPerS: decodeDist(rd.currentCmPerS, 'u'),
-      };
-      for (const dd of Object.values(dists)) if (dd.kind === 'empirical' || dd.kind === 'dirichlet') throw new Error('unsupported');
-    } catch {
-      dists = null;
+  if (raw.dists != null) {
+    if (!isRecord(raw.dists)) warnings.push('Anomaly tools: the saved input distributions could not be read; the default distributions are used.');
+    else {
+      const defaults = defaultKernelDists();
+      const central = kernelCentralValues(kernel);
+      const out: KernelDists = { ...defaults };
+      for (const key of KERNEL_DIST_ORDER) {
+        const name = kernelDistName(key);
+        const where = `Anomaly tools, ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+        const fallback = `The default distribution (${distSummary(defaults[key])}) is used.`;
+        let dist: Dist;
+        try {
+          dist = decodeDist(raw.dists[key], name);
+        } catch (e) {
+          const msg = (e instanceof Error ? e.message : String(e)).replace(/^Parameter /, '').replace(`${name}: `, '');
+          warnings.push(`${where}: ${msg} ${fallback}`);
+          continue;
+        }
+        const problem = kernelDistProblem(key, dist, central[key]);
+        if (problem) warnings.push(`${where}: ${problem} ${fallback}`);
+        else out[key] = dist;
+      }
+      dists = KERNEL_DIST_ORDER.some((key) => !sameDist(out[key], defaults[key])) ? out : null;
     }
   }
   const s = isRecord(raw.slack) ? raw.slack : {};
   const p = isRecord(raw.prism) ? raw.prism : {};
-  return {
+  const state: AnomalyToolsState = {
     kernel,
     dists,
     n: str(raw.n, d.n),
@@ -321,4 +421,10 @@ export function sanitizeAnomalyState(raw: unknown): AnomalyToolsState {
     slack: { L: str(s.L, d.slack.L), U0: str(s.U0, d.slack.U0) },
     prism: { area: str(p.area, d.prism.area), range: str(p.range, d.prism.range), width: str(p.width, d.prism.width), depth: str(p.depth, d.prism.depth) },
   };
+  return { state, warnings };
+}
+
+/** The validated anomaly-tool inputs (restoreAnomalyState without its warnings). */
+export function sanitizeAnomalyState(raw: unknown): AnomalyToolsState {
+  return restoreAnomalyState(raw).state;
 }

@@ -15,6 +15,10 @@ export interface TimeCourse {
   yearStart: number;
   yearEnd: number;
   spinUpYears: number;
+  /** the spin-up is the model default (autoSpinUpYears from τ_res), not a requested number of years */
+  spinUpAuto: boolean;
+  /** share of the start-up transient left in the reported year, e^(−spin-up·365.25/τ_res) (NaN for a closed box) */
+  spinUpTransient: number;
   areaFraction: number;
   /** absolute box-water pCO₂ (µatm), reef box and control box */
   pCO2Reef: number[];
@@ -75,6 +79,8 @@ export function summarizeBoxRun(r: ReefBoxResult): TimeCourse {
     yearStart: i0,
     yearEnd: i1,
     spinUpYears: r.spinUpYears,
+    spinUpAuto: r.spinUpAuto,
+    spinUpTransient: r.spinUpTransient,
     areaFraction: f,
     pCO2Reef: [...reef.pCO2],
     pCO2Control: [...ctrl.pCO2],

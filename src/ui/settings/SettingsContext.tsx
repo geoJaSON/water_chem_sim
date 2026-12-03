@@ -9,19 +9,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Conditions, EngineOptions } from '../../engine';
 import { CONSTANT_PRESETS, findPreset, type ConstantPreset } from '../../engine/presets';
 import { isRecord, readStored, writeStored } from '../lib/storage';
+import { ATMOSPHERE_LIMITS, DEFAULT_ATMOSPHERE, validAtmospherePatch, type AtmosphereSettings } from './atmosphere';
 import { BORON_OPTIONS, K1K2_OPTIONS, KF_OPTIONS, KSO4_OPTIONS, PH_SCALES } from './optionInfo';
 
+export {
+  ATMOSPHERE_LIMITS,
+  ATMOSPHERE_LIMITS_TEXT,
+  DEFAULT_ATMOSPHERE,
+  sanitizeAtmosphere,
+  validAtmospherePatch,
+  validAtmosphereValue,
+  type AtmosphereSettings,
+} from './atmosphere';
+
 export const SETTINGS_STORAGE_KEY = 'wcs.settings.v1';
-
-export interface AtmosphereSettings {
-  /** CO2 mole fraction in dry air, µmol/mol (ppm) */
-  xCO2: number;
-  /** barometric (total atmospheric) pressure, atm */
-  pressureAtm: number;
-}
-
-/** Default atmosphere: xCO2 425 ppm (approximate global mean for the mid-2020s), 1 atm. Editable in settings. */
-export const DEFAULT_ATMOSPHERE: AtmosphereSettings = { xCO2: 425, pressureAtm: 1 };
 
 export interface Settings {
   options: EngineOptions;
@@ -75,10 +76,21 @@ export function sanitizeSettings(raw: unknown): Settings {
   return {
     options: storedVersion < 2 && isV1Default ? d.options : options,
     atmosphere: {
-      xCO2: boundedNumber(a.xCO2, d.atmosphere.xCO2, 0, 1e6),
-      pressureAtm: boundedNumber(a.pressureAtm, d.atmosphere.pressureAtm, 0.05, 10),
+      xCO2: boundedNumber(a.xCO2, d.atmosphere.xCO2, ATMOSPHERE_LIMITS.xCO2.min, ATMOSPHERE_LIMITS.xCO2.max),
+      pressureAtm: boundedNumber(a.pressureAtm, d.atmosphere.pressureAtm, ATMOSPHERE_LIMITS.pressureAtm.min, ATMOSPHERE_LIMITS.pressureAtm.max),
     },
   };
+}
+
+/**
+ * Settings with an atmosphere update applied (what setAtmosphere does). The update is validated here too, so a file
+ * value or a programming error cannot reach every module and storage: when a given value is not a finite number inside
+ * ATMOSPHERE_LIMITS, nothing changes and the same object is returned. Fields other than xCO2 and pressureAtm are dropped.
+ */
+export function withAtmosphere(settings: Settings, patch: unknown): Settings {
+  const valid = validAtmospherePatch(patch);
+  if (!valid || Object.keys(valid).length === 0) return settings;
+  return { ...settings, atmosphere: { ...settings.atmosphere, ...valid } };
 }
 
 export interface SettingsContextValue {
@@ -89,6 +101,10 @@ export interface SettingsContextValue {
   activePreset: ConstantPreset | undefined;
   applyPreset: (id: string) => void;
   setOption: <K extends keyof EngineOptions>(key: K, value: EngineOptions[K]) => void;
+  /**
+   * Change the atmosphere for every module. A patch with a value that is not a finite number inside ATMOSPHERE_LIMITS
+   * (xCO₂ 0–10⁶ ppm, pressure 0.05–10 atm) is ignored as a whole; fields other than xCO2 and pressureAtm are dropped.
+   */
   setAtmosphere: (patch: Partial<AtmosphereSettings>) => void;
   resetSettings: () => void;
   /** Conditions most recently published by the active module (default 25 °C, S 35, 0 dbar). */
@@ -121,9 +137,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings((s) => ({ ...s, options: { ...s.options, [key]: value } }));
   }, []);
 
-  const setAtmosphere = useCallback((patch: Partial<AtmosphereSettings>) => {
-    setSettings((s) => ({ ...s, atmosphere: { ...s.atmosphere, ...patch } }));
-  }, []);
+  const setAtmosphere = useCallback((patch: Partial<AtmosphereSettings>) => setSettings((s) => withAtmosphere(s, patch)), []);
 
   const resetSettings = useCallback(() => setSettings(defaultSettings()), []);
 

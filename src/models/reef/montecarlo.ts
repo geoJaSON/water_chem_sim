@@ -69,6 +69,15 @@ export const OUTPUTS: readonly OutputDef[] = [
   { key: 'L5', label: 'L5 exported unequilibrated', unit: ATM, ledger: 'atmosphere', removalSign: 1, description: 'Part of L4 carried out by flushing before it equilibrates. + = removal (owed by the atmosphere downstream).' },
   { key: 'L5b', label: 'L5b realised downstream within the horizon', unit: ATM, ledger: 'atmosphere', removalSign: 1, description: 'Exported × (1 − exp(−t/τ_eq,down)). + = removal.' },
   { key: 'L6', label: 'L6 deferred (beyond the horizon / subducted)', unit: ATM, ledger: 'atmosphere', removalSign: 1, description: 'L5 − L5b. + = removal not realised within the horizon.' },
+  {
+    key: 'Lheld',
+    label: 'Lheld held in the box (never realised)',
+    unit: ATM,
+    ledger: 'atmosphere',
+    removalSign: 1,
+    description:
+      'Part of L4 in months when the box is closed (τ_res = ∞) and has no gas transfer (k = 0): it neither equilibrates nor leaves, so it is never realised. 0 otherwise; L3 + L5 + Lheld = L4. + = removal that is never realised.',
+  },
   { key: 'L7', label: 'L7 durable over the horizon', unit: ATM, ledger: 'atmosphere', removalSign: 1, description: 'L4 with buried organic C × permanence p_OC. + = removal.' },
   ...TERM_IDS.map(
     (id): OutputDef => ({
@@ -122,7 +131,7 @@ export const OUTPUT_KEYS: readonly string[] = OUTPUTS.map((o) => o.key);
 /** All outputs of one model result (NaN when not applicable). */
 export function extractOutputs(r: ReefModelResult): Record<string, number> {
   const a = r.atmospheric;
-  const out: Record<string, number> = { L3: a.L3, L4: a.L4, L5: a.L5, L5b: a.L5b, L6: a.L6, L7: a.L7 };
+  const out: Record<string, number> = { L3: a.L3, L4: a.L4, L5: a.L5, L5b: a.L5b, L6: a.L6, Lheld: a.Lheld, L7: a.L7 };
   for (const id of TERM_IDS) out[`L4.${id}`] = r.terms.find((t) => t.id === id)?.annual.committed ?? 0;
   const L1 = r.L1;
   out['L1.grossCalcification'] = L1.grossCalcification;

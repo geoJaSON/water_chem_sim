@@ -36,7 +36,8 @@ src/data/          bundled published data (Tomasetti et al. 2023 Table 5, Fodrie
 src/validation/    published-value targets (engineTargets.ts, reefTargets.ts) run by tests and by the Validation tab
 src/ui/            React app: App shell, settings, charts, one folder per module (src/ui/modules/<tab>)
 validation/        reference generators (PyCO2SYS, seacarb), fixtures, reports
-tests/             Vitest suites
+tests/             Vitest suites (tests/helpers/validationReport.ts writes the validation reports, only after a complete
+                   run of the suite: a run filtered by test name leaves them in place)
 docs/              ARCHITECTURE.md, REEF_MODEL.md (reef model spec), SCIENCE_SYNTHESIS.md (literature synthesis: every
                    parameter, claim and target traces to it), SCIENCE.md (equations, claims, sources),
                    VALIDATION.md (results), literature/ (per-paper extraction notes)
@@ -89,7 +90,10 @@ states carry a note saying which one (`isConstantChoiceNote()` tells these notes
 linearly). Processes are stoichiometric vectors per mol of reaction extent following the explicit conservative
 alkalinity of Wolf-Gladrow et al. (2007) (registry in `src/processes/registry.ts`, every entry with reaction text,
 parameters and references). Applying a process is closed-system: state + extent × vector. Air–sea exchange and
-mixing are special processes. The TA–DIC chart shows pCO₂, pH and Ω isolines computed with the engine at the current
+mixing are special processes. The air over the water (moist-air pCO₂ at the barometric pressure, its fugacity and the
+pCO₂ of water in equilibrium with it, PyCO2SYS's `pressure_atmosphere` convention) has one implementation,
+`processes.airCO2At`, used by the Process lab, the box model, the reef model and the Carbonate system tab's air–sea
+comparison. The TA–DIC chart shows pCO₂, pH and Ω isolines computed with the engine at the current
 T, S and nutrients, the state point, its path, and the vectors of the available processes. A running ledger tracks CO₂
 exchanged with the air (realized) and the potential exchange if the current water equilibrated now.
 
@@ -98,7 +102,11 @@ presets with sources and MISSING flags, process palette with previews, ledger wi
 sequence (closed step, then equilibration: Δ[CO₂*], ψ and the stoichiometric 1 side by side), Combination builder (the
 "Minor Point": offsets per mol CaCO₃ with linear and exact break-evens), Electrochemical vs oyster (Sharifian et al.
 2022 cases) and Field data (Tomasetti et al. 2023 Table 5 or a user CSV; reef − control anomalies and the two-vector
-decomposition). The lab may use its own atmosphere; nothing changes the global settings without a click.
+decomposition). The lab may use its own atmosphere; nothing changes the global settings without a click. Loading a
+scenario whose lab followed the Settings atmosphere, under a different one, shows both and offers to set the lab's own
+xCO₂ and pressure to the saved values (Settings unchanged); a constant set that differs is named, or spelt out option
+by option. A user CSV is kept whole in memory and in scenario files (the analysis reads its first 20,000 data rows);
+browser storage keeps one of up to 400,000 characters, and the lab says when a CSV was not kept.
 
 ## Module 3 — time and exchange (`src/models/box.ts`, `src/ui/modules/timeExchange`)
 
@@ -111,6 +119,11 @@ time at the surface before subduction) and the unrealized remainder — the MRV 
 Shows the CO₂ equilibration timescale τ_eq = h·DIC/(k·RF·[CO₂*]). Runs execute in a Web Worker
 (`timeExchange/box.worker.ts`, main-thread fallback); switches of the automatic seacarb constants during a run are
 detected with `resolveOptions()` and reported; a flushing comparison reruns the scenario at several residence times.
+Scenario files record the air the scenario ran with (`atmosphereUsed`: mode, xCO₂, pressure and air pCO₂ at t = 0) next
+to the constants and atmosphere in Settings; importing a scenario that followed the Settings atmosphere under a
+different one shows both and offers to switch the tab to its own xCO₂ with the saved values (Settings unchanged). The
+saved Settings are validated, fields that cannot be used are listed by path, and forcing series are kept whatever their
+length (over 200,000 characters is a field error wherever the text comes from).
 Details of the bookkeeping (`box.ts` header):
 - exports are valued at the receiving water's final state: the anomaly diluted into the twin water brought to air
   equilibrium, β_cf·ΔTA − ΔDIC plus the terms of the non-carbonate alkalinity contributors at fixed TA (synthesis B6
@@ -133,23 +146,32 @@ density → calcification, respiration, NH₄⁺ excretion; filtration → biode
 (aerobic, denitrification, sulfate reduction with sulfide re-oxidation or FeS/FeS₂ burial) and organic C burial; live
 shell and planted-cultch loss with a dissolved fraction (first-order rates; Ω-dependent dissolution is not modelled
 because the corpus gives no rate law); macroalgae; a user-specified "other benthic flux". Monthly β, ψ and τ_eq come
-from the engine at the equilibration state. Outputs: ledgers L1–L8 (`model.ts`) and three accounting views side by
-side (`accounting.ts`): stock-based credit (incl. the team-algorithm switch), Fodrie's F (his sign, + = source) and the
-chemistry ledger (+ = removal). `boxrun.ts` integrates reef and control boxes with the Module 3 box model and reports
-the difference from the linear ledger. Monte Carlo (`montecarlo.ts`, seeded xoshiro128**, Gaussian copula for N–G,
-Web Worker `worker.ts`), Spearman ranks, tornado and sign-flip tables (`sensitivity.ts`); anomaly tools for reef −
-control pairs (`anomaly.ts`). Parameter registry with values, distributions, sources and WS/SS/MA status:
+from the engine at the equilibration state. Outputs: ledgers L1–L8 (`model.ts`), with Lheld, the part of L4 held in a
+closed box with no gas transfer (never realised; 0 in every other case; L3 + L5 + Lheld = L4), and three accounting
+views side by side (`accounting.ts`): stock-based credit (incl. the team-algorithm switch), Fodrie's F (his sign, + =
+source) and the chemistry ledger (+ = removal). The L2 box anomaly of a flushed box is its periodic state. `boxrun.ts`
+integrates reef and control boxes with the Module 3 box model (by default a flushed box spins up until less than 0.1%
+of the start-up transient is left, at most 20 years) and reports the difference from the linear ledger. Monte Carlo (`montecarlo.ts`, seeded xoshiro128**, Gaussian
+copula for N–G, Web Worker `worker.ts`), Spearman ranks, tornado and sign-flip tables (`sensitivity.ts`); anomaly tools
+for reef − control pairs (`anomaly.ts`; the transit-time kernel keeps its inputs, and their Monte Carlo ranges, inside
+their physical limits). Parameter registry with values, distributions, sources and WS/SS/MA status:
 `src/models/reef/params.ts` (values from `docs/SCIENCE_SYNTHESIS.md` C1–C7); presets in `presets.ts`.
 
 ## UI
 
 Tabs: Carbonate system · Process lab · Time & exchange · Reef model · Validation · Science & references.
 The Validation tab runs the published-value targets (`src/validation`) in a Web Worker and summarises the PyCO2SYS and
-seacarb comparisons; the Science tab documents equations, constants, process vectors, claims on both sides (F1–F25),
+seacarb comparisons (it warns when a report lacks a section, and lists failed tests and rows that could not be
+evaluated); the Science tab documents equations, constants, process vectors, claims on both sides (F1–F25),
 conflicts (H1–H30) and the bibliography, with live numbers from the engine.
 A settings drawer holds the constant set (with presets), atmospheric xCO₂ and pressure; settings persist in
-localStorage and scenarios export/import as JSON. Every chart can export SVG/PNG and its data as CSV. CSV/TSV writers
-(`src/ui/lib/csv.ts`) give a text cell that starts with =, +, -, @, a tab or a carriage return and is not a number a
-leading apostrophe, so spreadsheets do not evaluate it as a formula; R and pandas read the apostrophe as part of the
-text, so label and sign cells the app writes avoid those first characters (e.g. "positive = removal"). Every number
-the UI shows comes from the engine/models (no hard-coded results).
+localStorage and scenarios export/import as JSON. The atmosphere's limits (xCO₂ 0–10⁶ ppm, pressure 0.05–10 atm;
+`src/ui/settings/atmosphere.ts`) apply to the drawer, storage, `setAtmosphere` and the scenario importers of the Process
+lab, Time & exchange and Reef model tabs (`sanitizeAtmosphere`; the Science tab's importer checks the same limits); the
+buttons of those three tabs that change Settings say, in their label or tooltip, that the change applies to every tab.
+The Carbonate system tab's batch mode reads only the chosen input pair and the conditions from each row, and its
+Decimal comma option also steers the delimiter and header detection. Every chart can export SVG/PNG and its data as
+CSV. CSV/TSV writers (`src/ui/lib/csv.ts`) give a text cell that starts with =, +, -, @, a tab or a carriage return
+and is not a number a leading apostrophe, so spreadsheets do not evaluate it as a formula; R and pandas read the
+apostrophe as part of the text, so label and sign cells the app writes avoid those first characters (e.g. "positive =
+removal"). Every number the UI shows comes from the engine/models (no hard-coded results).

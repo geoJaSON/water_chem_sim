@@ -2,11 +2,31 @@
  * Process-lab state: what persists in localStorage ('wcs.processLab.v1') and what a scenario JSON file holds.
  * Everything read back (storage or file) is sanitised field by field: unknown or invalid values fall back to
  * defaults, invalid steps are dropped with a warning. Pure TS (no DOM).
+ *
+ * A field-data CSV is kept whole whatever its length (the analysis reads the header and the first CSV_ROW_LIMIT rows).
+ * Browser storage keeps it only up to STORED_CSV_LIMIT characters: a longer one is stored as a marker, and restoring
+ * that marker gives a warning. Scenario files always hold the whole CSV.
+ *
+ * A scenario file records the constants and the Settings atmosphere in use when it was saved. On loading, the lab
+ * says what differs from the current session (scenarioLoadNotice) and offers to use the saved values.
  */
 import type { EngineOptions } from '../../../../engine';
-import { CONCENTRATION_FIELDS, isProcessId, resolveParams, getProcess, type ParamValues, type WaterState } from '../../../../processes';
+import { CONSTANT_PRESETS } from '../../../../engine/presets';
+import { CONCENTRATION_FIELDS, isProcessId, resolveParams, getProcess, type Atmosphere, type ParamValues, type WaterState } from '../../../../processes';
 import { isRecord } from '../../../lib/storage';
-import { BORON_OPTIONS, K1K2_OPTIONS, KF_OPTIONS, KSO4_OPTIONS, PH_SCALES } from '../../../settings/optionInfo';
+import { sanitizeAtmosphere } from '../../../settings/atmosphere';
+import {
+  BORON_INFO,
+  BORON_OPTIONS,
+  K1K2_INFO,
+  K1K2_OPTIONS,
+  KF_INFO,
+  KF_OPTIONS,
+  KSO4_INFO,
+  KSO4_OPTIONS,
+  PH_SCALE_LABEL,
+  PH_SCALES,
+} from '../../../settings/optionInfo';
 import type { AcidFate, CandidateId, SequenceBasis } from './analysis';
 import { CANDIDATES } from './analysis';
 import type { LabAction, ProcessPart } from './lab';
@@ -18,6 +38,7 @@ import {
   sanitizeAtmosphereForm,
   sanitizeWaterForm,
   type AtmosphereForm,
+  type AtmosphereMode,
   type WaterForm,
 } from './water';
 
@@ -254,7 +275,8 @@ export function sanitizeLabState(raw: unknown, warnings: string[] = []): LabStat
     },
     field: {
       source: field.source === 'user' ? 'user' : 'tomasetti',
-      csv: typeof field.csv === 'string' && field.csv.length <= 5_000_000 ? field.csv : '',
+      // kept whole: the text is already in memory, and the app accepts and exports a CSV of any length
+      csv: typeof field.csv === 'string' ? field.csv : '',
       control: str(field.control, d.field.control, 200),
       reference: field.reference === 'lab' || field.reference === 'custom' || field.reference === 'mean' ? field.reference : d.field.reference,
       refT: str(field.refT, d.field.refT),
@@ -267,25 +289,63 @@ export function sanitizeLabState(raw: unknown, warnings: string[] = []): LabStat
 
 /**
  * State restored from localStorage, with the sanitiser's warnings (dropped steps change every later step, so the UI
- * must say so). Nothing stored (null) is not a change: no warnings.
+ * must say so) and a warning for a field-data CSV that was too large to store. Nothing stored (null) is not a
+ * change: no warnings.
  */
 export function restoreLabState(raw: unknown): { state: LabState; warnings: string[] } {
   const warnings: string[] = [];
   const state = sanitizeLabState(raw, warnings);
-  return { state, warnings: raw == null ? [] : warnings };
+  if (raw == null) return { state, warnings: [] };
+  const notStored = isRecord(raw) && isRecord(raw.field) ? raw.field.csvNotStored : undefined;
+  if (finite(notStored) && notStored > 0 && state.field.csv === '') warnings.push(csvNotRestoredText(notStored));
+  return { state, warnings };
 }
 
-/** Copy for localStorage: very large pasted CSV text is not stored (it stays in scenario files). */
+/**
+ * Longest field-data CSV (characters) kept in localStorage. Browser storage is small (a few MB per site in most
+ * browsers, shared by every tab of the app), so a longer CSV is kept only in memory and in scenario files, and the user
+ * is told.
+ */
 export const STORED_CSV_LIMIT = 400_000;
 
-export function storableState(state: LabState): LabState {
+/** Field settings as written to localStorage: a CSV over STORED_CSV_LIMIT is replaced by '' and its length. */
+export interface StoredFieldSettings extends FieldSettings {
+  /** length (characters) of a CSV that was not stored because it is over STORED_CSV_LIMIT */
+  csvNotStored?: number;
+}
+
+export type StoredLabState = Omit<LabState, 'field'> & { field: StoredFieldSettings };
+
+/** Copy for localStorage: a CSV over STORED_CSV_LIMIT is left out and its length recorded, so a restore can say so. */
+export function storableState(state: LabState): StoredLabState {
   if (state.field.csv.length <= STORED_CSV_LIMIT) return state;
-  return { ...state, field: { ...state.field, csv: '' } };
+  return { ...state, field: { ...state.field, csv: '', csvNotStored: state.field.csv.length } };
+}
+
+const count = (n: number) => n.toLocaleString('en-US');
+
+/** Said while a CSV is too large for browser storage (field view, load notice): only scenario files keep it. */
+export function csvTooLargeToStoreText(length: number): string {
+  return (
+    `The field-data CSV has ${count(length)} characters, more than the ${count(STORED_CSV_LIMIT)} kept in browser storage, ` +
+    'so it will not be restored when the page is reloaded. Scenario files keep the whole CSV (Save scenario).'
+  );
+}
+
+/** Said on restore when the stored session had a CSV that was too large to store. */
+export function csvNotRestoredText(length: number): string {
+  return (
+    `The field-data CSV (${count(length)} characters) was more than the ${count(STORED_CSV_LIMIT)} kept in browser storage, ` +
+    'so it was not restored. Load the CSV file or a saved scenario again.'
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Scenario files
 // ---------------------------------------------------------------------------------------------------------------
+
+/** An atmosphere as Settings holds it: dry-air xCO₂ (ppm) and barometric pressure (atm). */
+export type SavedAtmosphere = Atmosphere;
 
 export interface ScenarioFile {
   app: typeof SCENARIO_APP;
@@ -295,8 +355,11 @@ export interface ScenarioFile {
   /** engine constants in use when saved (the lab can offer to apply them) */
   constants: EngineOptions;
   constantSetLabel: string;
-  /** Settings atmosphere when saved (the lab atmosphere itself is in state.atmosphere) */
-  settingsAtmosphere: { xCO2: number; pressureAtm: number };
+  /**
+   * Settings atmosphere when saved. The lab atmosphere itself is in state.atmosphere; when its mode is 'settings' the
+   * lab computed with this one, and loading under another Settings atmosphere offers to use it for the lab.
+   */
+  settingsAtmosphere: SavedAtmosphere;
   state: LabState;
 }
 
@@ -304,7 +367,7 @@ export function toScenarioFile(
   state: LabState,
   constants: EngineOptions,
   constantSetLabel: string,
-  settingsAtmosphere: { xCO2: number; pressureAtm: number },
+  settingsAtmosphere: SavedAtmosphere,
   savedAt = new Date().toISOString(),
 ): ScenarioFile {
   return {
@@ -337,8 +400,25 @@ export function sanitizeConstants(raw: unknown): EngineOptions | undefined {
   };
 }
 
+/**
+ * A Settings atmosphere read from a file: finite numbers inside the limits Settings itself accepts (sanitizeAtmosphere,
+ * src/ui/settings/atmosphere.ts: xCO₂ 0–1e6 ppm, pressure 0.05–10 atm), else undefined. The lab's own xCO₂ mode
+ * accepts every such atmosphere.
+ */
+export function readSavedAtmosphere(raw: unknown): SavedAtmosphere | undefined {
+  return sanitizeAtmosphere(raw) ?? undefined;
+}
+
 export type ScenarioParse =
-  | { ok: true; state: LabState; constants?: EngineOptions; constantSetLabel?: string; warnings: string[] }
+  | {
+      ok: true;
+      state: LabState;
+      constants?: EngineOptions;
+      constantSetLabel?: string;
+      /** Settings atmosphere recorded in the file (undefined when absent or not one Settings could hold) */
+      settingsAtmosphere?: SavedAtmosphere;
+      warnings: string[];
+    }
   | { ok: false; error: string };
 
 export function parseScenarioFile(text: string): ScenarioParse {
@@ -356,16 +436,89 @@ export function parseScenarioFile(text: string): ScenarioParse {
   const warnings: string[] = [];
   const state = sanitizeLabState(raw.state, warnings);
   const constants = sanitizeConstants(raw.constants);
-  if (raw.constants != null && !constants) warnings.push('The saved constant set was not recognised; the current constants are kept.');
+  if (raw.constants == null) {
+    warnings.push('The file does not record the constants it was saved with; the constants in use are kept, so results can differ from those saved.');
+  } else if (!constants) {
+    warnings.push('The saved constant set was not recognised; the constants in use are kept, so results can differ from those saved.');
+  }
+  const settingsAtmosphere = readSavedAtmosphere(raw.settingsAtmosphere);
+  // Only a lab that followed Settings computed with the Settings atmosphere; its own xCO₂ or pCO₂ is in the state.
+  if (state.atmosphere.mode === 'settings' && !settingsAtmosphere) {
+    warnings.push(
+      `${raw.settingsAtmosphere == null ? 'The file does not record the Settings atmosphere the lab followed' : 'The Settings atmosphere recorded in the file could not be read'}; ` +
+        'the lab follows the atmosphere in Settings, so results that depend on the atmosphere can differ from those saved.',
+    );
+  }
   return {
     ok: true,
     state,
     constants,
     constantSetLabel: typeof raw.constantSetLabel === 'string' ? raw.constantSetLabel.slice(0, 120) : undefined,
+    settingsAtmosphere,
     warnings,
   };
 }
 
 export function sameConstants(a: EngineOptions, b: EngineOptions): boolean {
   return a.k1k2 === b.k1k2 && a.kso4 === b.kso4 && a.kf === b.kf && a.totalBoron === b.totalBoron && a.pHScale === b.pHScale;
+}
+
+/** “Preset label” for a named constant set; a custom set is spelt out option by option. */
+export function describeConstantSet(o: EngineOptions): string {
+  const preset = CONSTANT_PRESETS.find((p) => sameConstants(p.options, o));
+  if (preset) return `“${preset.label}”`;
+  return (
+    `a custom constant set (K1, K2: ${K1K2_INFO[o.k1k2].short}; KSO4: ${KSO4_INFO[o.kso4].short}; KF: ${KF_INFO[o.kf].short}; ` +
+    `total boron: ${BORON_INFO[o.totalBoron].short}; pH: ${PH_SCALE_LABEL[o.pHScale]})`
+  );
+}
+
+/** Names of the options in which two constant sets differ, e.g. ['K1, K2', 'total boron']. */
+export function differingConstants(a: EngineOptions, b: EngineOptions): string[] {
+  const out: string[] = [];
+  if (a.k1k2 !== b.k1k2) out.push('K1, K2');
+  if (a.kso4 !== b.kso4) out.push('KSO4');
+  if (a.kf !== b.kf) out.push('KF');
+  if (a.totalBoron !== b.totalBoron) out.push('total boron');
+  if (a.pHScale !== b.pHScale) out.push('pH scale');
+  return out;
+}
+
+/**
+ * The Settings atmosphere a scenario was saved with, when the current one gives other results: only for a lab that
+ * followed Settings (mode 'settings') and only when xCO₂ or pressure differ. A lab with its own xCO₂ or pCO₂ does not
+ * depend on Settings, so there is nothing to report.
+ */
+export function savedAtmosphereMismatch(
+  mode: AtmosphereMode,
+  saved: SavedAtmosphere | undefined,
+  current: SavedAtmosphere,
+): SavedAtmosphere | undefined {
+  if (mode !== 'settings' || !saved) return undefined;
+  return saved.xCO2 !== current.xCO2 || saved.pressureAtm !== current.pressureAtm ? saved : undefined;
+}
+
+/**
+ * Notice shown after loading a scenario or restoring the last session. The saved constants and atmosphere are kept
+ * so the notice compares them with the current session while it is shown (it updates when Settings change).
+ */
+export interface LoadNotice {
+  title: string;
+  warnings: string[];
+  /** constants recorded in the scenario file (offered while they differ from the constants in use) */
+  savedConstants?: EngineOptions;
+  /** Settings atmosphere recorded in the file; set only when the scenario's lab atmosphere followed Settings */
+  savedAtmosphere?: SavedAtmosphere;
+}
+
+export function scenarioLoadNotice(fileName: string, parsed: Extract<ScenarioParse, { ok: true }>): LoadNotice {
+  const warnings = [...parsed.warnings];
+  const csvLength = parsed.state.field.csv.length;
+  if (csvLength > STORED_CSV_LIMIT) warnings.push(csvTooLargeToStoreText(csvLength));
+  return {
+    title: `Loaded ${fileName}`,
+    warnings,
+    savedConstants: parsed.constants,
+    savedAtmosphere: parsed.state.atmosphere.mode === 'settings' ? parsed.settingsAtmosphere : undefined,
+  };
 }

@@ -7,7 +7,7 @@ import type { ConstantPreset } from '../../../engine/presets';
 import type { Cell } from '../../lib/csv';
 import { pK } from '../../lib/format';
 import type { AtmosphereSettings } from '../../settings/SettingsContext';
-import type { AirSeaResult } from './airSea';
+import type { AirSea, AirSeaResult } from './airSea';
 import {
   ALKALINITY_ROWS,
   alkalinitySum,
@@ -55,12 +55,16 @@ export function sampleExportRows(args: {
   add('saturation', SATURATION_ROWS, result.input, out);
   add('buffers', BUFFER_ROWS, result.input, out);
 
-  const airRow = (name: string, unit: string, pick: (a: { pCO2Air: number; deltaPCO2: number; dicEquilibrium: number; equilibrationUptake: number }) => number) => {
+  const airRow = (name: string, unit: string, pick: (a: AirSea) => number) => {
     const v = (a: AirSeaResult | null) => (a && a.kind === 'surface' && a.result.ok ? pick(a.result.value) : null);
     rows.push(['air_sea', name, unit, v(airIn), v(airOut)]);
   };
+  // pCO2_air: moist air at the barometric pressure; pCO2_air_equilibrium: pCO2 of water in equilibrium with the air
+  // (fCO2_air / fugacity factor at 1 atm), the reference of the delta, the equilibrium DIC and the uptake (airSea.ts).
   airRow('pCO2_air', 'uatm', (a) => a.pCO2Air);
-  airRow('delta_pCO2_water_minus_air', 'uatm', (a) => a.deltaPCO2);
+  airRow('fCO2_air', 'uatm', (a) => a.fCO2Air);
+  airRow('pCO2_air_equilibrium', 'uatm', (a) => a.pCO2Equilibrium);
+  airRow('delta_pCO2_water_minus_air_equilibrium', 'uatm', (a) => a.deltaPCO2);
   airRow('DIC_at_air_equilibrium', 'umol/kg', (a) => a.dicEquilibrium);
   airRow('equilibration_uptake_positive_into_water', 'umol/kg', (a) => a.equilibrationUptake);
 

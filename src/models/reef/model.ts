@@ -17,7 +17,9 @@
  *     (src/processes/airsea equilibrationTimescale, engine RF and CO₂*), local fraction τ_res/(τ_res + τ_eq,m),
  *     exported τ_eq/(τ_res + τ_eq); downstream realised within the horizon: exported × (1 − exp(−t/τ_eq,down)) with
  *     t = min(t_surface, horizon) and τ_eq,down = h_down·B/k_down (B = DIC/(RF·CO₂*) of the same water); deferred =
- *     the rest.
+ *     the rest. Limits: a closed box (τ_res = ∞) realises everything locally; with no gas transfer (k = 0, τ_eq = ∞) a
+ *     flushed box exports everything; a closed box with no gas transfer neither equilibrates nor exports, so the
+ *     committed flux of such a month is HELD in the box (never realised; 0 in every other case).
  *
  *     Simplification: the receiving (downstream) water is the ambient water (same TA, S, T_eq), so the exported part
  *     is valued with the same β_m; mixing does not change committed totals (synthesis B6 rule 1), but a receiving water
@@ -25,7 +27,8 @@
  *
  * Ledgers (synthesis B6): L1 stocks (never called removal); L2 box anomaly (linear, per kg); L3 realised locally;
  * L4 committed; L5 exported; L5b realised downstream; L6 deferred; L7 durable (L4 with buried organic C × permanence);
- * L8 = the incremental (reef − control twin) framing of all of them. Identities: L3 + L5 = L4, L5b + L6 = L5.
+ * L8 = the incremental (reef − control twin) framing of all of them; Lheld = held in a closed box with no gas transfer.
+ * Identities: L3 + L5 + Lheld = L4, L5b + L6 = L5.
  */
 import { fromTADIC, isocapnicSlope, seawaterDensity, validityWarnings, dicAtPCO2, type EngineOptions } from '../../engine';
 import {
@@ -208,6 +211,8 @@ export interface LedgerSeries {
   exported: number[];
   realizedDownstream: number[];
   deferred: number[];
+  /** held in a closed box with no gas transfer: neither equilibrated nor exported, never realised (0 otherwise) */
+  held: number[];
 }
 
 export interface LedgerTerm {
@@ -219,8 +224,21 @@ export interface LedgerTerm {
   monthly: LedgerSeries;
   /** annual water changes of every tracked species, mol m⁻² yr⁻¹ */
   deltas: Deltas;
-  /** annual totals, mol m⁻² yr⁻¹ (+ = removal for the atmospheric fields) */
-  annual: { alkalinity: number; dic: number; committed: number; realizedLocal: number; exported: number; realizedDownstream: number; deferred: number; durable: number };
+  /**
+   * annual totals, mol m⁻² yr⁻¹ (+ = removal for the atmospheric fields); committed = realizedLocal + exported + held,
+   * exported = realizedDownstream + deferred
+   */
+  annual: {
+    alkalinity: number;
+    dic: number;
+    committed: number;
+    realizedLocal: number;
+    exported: number;
+    realizedDownstream: number;
+    deferred: number;
+    held: number;
+    durable: number;
+  };
   /** fraction of the term that persists over the horizon (L7) */
   durability: number;
 }
@@ -255,7 +273,15 @@ export interface ReefMonth {
   bufferSlowdown: number;
   kDownCmPerHour: number;
   tauDown: number;
+  /**
+   * Split of the month's committed flux; fractionLocal + fractionExported + fractionHeld = 1. Realised in the box
+   * τ_res/(τ_res + τ_eq) (1 in a closed box); flushed out unequilibrated τ_eq/(τ_res + τ_eq) (1 with no gas transfer);
+   * held (never realised) 1 only in a closed box with no gas transfer (τ_res = τ_eq = ∞), 0 otherwise.
+   */
   fractionLocal: number;
+  fractionExported: number;
+  fractionHeld: number;
+  /** share of the EXPORTED part realised downstream within min(t_surface, horizon): 1 − exp(−t/τ_eq,down) */
   fractionDownstream: number;
   /** share of the year's calcification / production in this month (Σ = 1) */
   seasonalWeight: number;
@@ -302,9 +328,14 @@ export interface StockLedger {
   cultchInventory: number;
 }
 
-/** L2: linear box anomaly (reef fluxes diluted by the box area fraction), month-end values. */
+/**
+ * L2: linear box anomaly (reef fluxes diluted by the box area fraction), month-end values. A flushed box reports its
+ * periodic state (the annual cycle it settles into, about 3·τ_res after the reef starts); a closed box (τ_res = ∞), whose
+ * TA anomaly has no periodic state, reports its first year from zero (the reef starts on 1 January).
+ */
 export interface AnomalyLedger {
   areaFraction: number;
+  /** τ_res = ∞: the first year from zero instead of the periodic state */
   closed: boolean;
   /** µmol kg⁻¹ */
   alkalinity: number[];
@@ -325,7 +356,12 @@ export interface AtmosphericLedger {
   L5b: number;
   L6: number;
   L7: number;
-  monthly: { L3: number[]; L4: number[]; L5: number[]; L5b: number[]; L6: number[]; L7: number[] };
+  /**
+   * Part of L4 held in a closed box with no gas transfer (τ_res = ∞ and k = 0 in that month): it neither equilibrates
+   * nor leaves, so it is never realised. Exactly 0 in every other case. L3 + L5 + Lheld = L4.
+   */
+  Lheld: number;
+  monthly: { L3: number[]; L4: number[]; L5: number[]; L5b: number[]; L6: number[]; L7: number[]; Lheld: number[] };
 }
 
 export interface ReefModelInput {
@@ -385,7 +421,7 @@ export interface ReefModelResult {
     carbonResidual: number;
     /** ΔTA − (2ΔCa + ΔNH₄ − ΔNO₃ − ΔPO₄ − 2ΔSO₄) − user TA (Wolf-Gladrow et al. 2007): 0 to round-off */
     alkalinityResidual: number;
-    /** max |L3 + L5 − L4|, |L5b + L6 − L5| */
+    /** max |L3 + L5 + Lheld − L4|, |L5b + L6 − L5| */
     splitResidual: number;
     /** max |Σ terms − (reef box − control box)| over all species */
     decompositionResidual: number;
@@ -520,10 +556,16 @@ function computeMonths(s: ReefScenario, v: ReefValues, input: ReefModelInput, wa
     const kd = gasTransferVelocity(0, T, S, gtDown);
     const tauDown = kd.kMPerDay > 0 ? (v.h_down * eq.slowdownVsInertGas) / kd.kMPerDay : Infinity;
     const tauEq = eq.tau;
+    // split of the committed flux: realised in the box, flushed out unequilibrated, or (closed box with no gas
+    // transfer: nothing equilibrates and nothing leaves) held in the box, never realised
     let fLocal: number;
-    if (!Number.isFinite(tauEq)) fLocal = 0;
-    else if (!Number.isFinite(tauRes)) fLocal = 1;
-    else fLocal = tauRes / (tauRes + tauEq);
+    let fHeld = 0;
+    if (Number.isFinite(tauEq)) fLocal = Number.isFinite(tauRes) ? tauRes / (tauRes + tauEq) : 1;
+    else {
+      fLocal = 0;
+      if (!Number.isFinite(tauRes)) fHeld = 1;
+    }
+    const fExported = 1 - fLocal - fHeld;
     let fDown: number;
     if (tEff === Infinity) fDown = Number.isFinite(tauDown) ? 1 : 0;
     else fDown = tEff > 0 && Number.isFinite(tauDown) ? -Math.expm1(-tEff / tauDown) : 0;
@@ -551,13 +593,21 @@ function computeMonths(s: ReefScenario, v: ReefValues, input: ReefModelInput, wa
       kDownCmPerHour: kd.kCmPerHour,
       tauDown,
       fractionLocal: fLocal,
+      fractionExported: fExported,
+      fractionHeld: fHeld,
       fractionDownstream: fDown,
       seasonalWeight: 0,
       outsideData,
     });
   }
-  if (months.some((mo) => !Number.isFinite(mo.tauEq))) {
-    warnings.push('Gas-transfer velocity is 0 in some months: nothing equilibrates there, the committed flux is carried as "exported".');
+  const noTransfer = months.filter((mo) => !Number.isFinite(mo.tauEq)).map((mo) => mo.label);
+  if (noTransfer.length > 0) {
+    const which = noTransfer.length === 12 ? 'every month' : noTransfer.join(', ');
+    warnings.push(
+      Number.isFinite(tauRes)
+        ? `Gas-transfer velocity is 0 in ${which}: nothing equilibrates in the box there, so the committed flux of those months is flushed out unequilibrated (exported, L5).`
+        : `Closed box (τ_res = ∞) with a gas-transfer velocity of 0 in ${which}: the committed flux of those months neither equilibrates nor leaves the box, so it is never realised (held in the box; not in L3, L5 or L5b).`,
+    );
   }
   return months;
 }
@@ -977,15 +1027,19 @@ function evaluateTerm(
     exported: zeros12(),
     realizedDownstream: zeros12(),
     deferred: zeros12(),
+    held: zeros12(),
   };
-  const a = { alkalinity: 0, dic: 0, committed: 0, realizedLocal: 0, exported: 0, realizedDownstream: 0, deferred: 0, durable: 0 };
+  const a = { alkalinity: 0, dic: 0, committed: 0, realizedLocal: 0, exported: 0, realizedDownstream: 0, deferred: 0, held: 0, durable: 0 };
   for (let m = 0; m < 12; m++) {
+    const mo = months[m];
     const dTA = monthly[m].alkalinity;
     const dDIC = monthly[m].dic;
     const committed = betaOf(m) * dTA - dDIC; // = −F_out, + = removal
-    const local = committed * months[m].fractionLocal;
-    const exported = committed - local;
-    const down = exported * months[m].fractionDownstream;
+    const local = committed * mo.fractionLocal;
+    // closed box with no gas transfer: held, never realised (exactly 0 otherwise, so exported = committed − local)
+    const held = mo.fractionHeld === 0 ? 0 : committed * mo.fractionHeld;
+    const exported = committed - local - held;
+    const down = exported * mo.fractionDownstream;
     series.alkalinity[m] = dTA;
     series.dic[m] = dDIC;
     series.committed[m] = committed;
@@ -993,6 +1047,7 @@ function evaluateTerm(
     series.exported[m] = exported;
     series.realizedDownstream[m] = down;
     series.deferred[m] = exported - down;
+    series.held[m] = held;
     a.alkalinity += dTA;
     a.dic += dDIC;
     a.committed += committed;
@@ -1000,19 +1055,21 @@ function evaluateTerm(
     a.exported += exported;
     a.realizedDownstream += down;
     a.deferred += exported - down;
+    a.held += held;
   }
   a.durable = a.committed * durability;
   return { id, label: TERM_INFO[id].label, description: TERM_INFO[id].description, processes, monthly: series, deltas: annual, annual: a, durability };
 }
 
 function atmosphericOf(terms: LedgerTerm[]): AtmosphericLedger {
-  const mo = { L3: zeros12(), L4: zeros12(), L5: zeros12(), L5b: zeros12(), L6: zeros12(), L7: zeros12() };
+  const mo = { L3: zeros12(), L4: zeros12(), L5: zeros12(), L5b: zeros12(), L6: zeros12(), L7: zeros12(), Lheld: zeros12() };
   let L3 = 0;
   let L4 = 0;
   let L5 = 0;
   let L5b = 0;
   let L6 = 0;
   let L7 = 0;
+  let Lheld = 0;
   for (const t of terms) {
     L3 += t.annual.realizedLocal;
     L4 += t.annual.committed;
@@ -1020,6 +1077,7 @@ function atmosphericOf(terms: LedgerTerm[]): AtmosphericLedger {
     L5b += t.annual.realizedDownstream;
     L6 += t.annual.deferred;
     L7 += t.annual.durable;
+    Lheld += t.annual.held;
     for (let m = 0; m < 12; m++) {
       mo.L3[m] += t.monthly.realizedLocal[m];
       mo.L4[m] += t.monthly.committed[m];
@@ -1027,9 +1085,10 @@ function atmosphericOf(terms: LedgerTerm[]): AtmosphericLedger {
       mo.L5b[m] += t.monthly.realizedDownstream[m];
       mo.L6[m] += t.monthly.deferred[m];
       mo.L7[m] += t.monthly.committed[m] * t.durability;
+      mo.Lheld[m] += t.monthly.held[m];
     }
   }
-  return { L3, L4, L5, L5b, L6, L7, monthly: mo };
+  return { L3, L4, L5, L5b, L6, L7, Lheld, monthly: mo };
 }
 
 function sumDeltas(list: Deltas[]): Deltas {
@@ -1038,7 +1097,33 @@ function sumDeltas(list: Deltas[]): Deltas {
   return out;
 }
 
-/** L2: linear box anomaly with exact piecewise-constant integration (2 years when flushed, for the periodic state). */
+/** One month of dx/dt = s − λ·x from x, exactly (piecewise-constant source s and rate λ ≥ 0 over d days). */
+function relaxStep(x: number, s: number, lam: number, d: number): number {
+  return lam > 0 ? x * Math.exp(-lam * d) + (s / lam) * -Math.expm1(-lam * d) : x + s * d;
+}
+
+/**
+ * Start of the year in the periodic state of the monthly map x ← relaxStep(x, s_m, λ_m, d_m). The map is linear, so one
+ * pass from 0 gives the end-of-December value B and the periodic start is x₀ = B/(1 − e^(−Λ)), Λ = Σ λ_m·d_m (exact).
+ * Λ = 0 (nothing relaxes) has no periodic state: 0, i.e. the first year from zero.
+ */
+function periodicStart(s: readonly number[], lam: readonly number[], d: readonly number[]): number {
+  let b = 0;
+  let total = 0;
+  for (let m = 0; m < s.length; m++) {
+    b = relaxStep(b, s[m], lam[m], d[m]);
+    total += lam[m] * d[m];
+  }
+  const den = -Math.expm1(-total);
+  return den > 0 ? b / den : 0;
+}
+
+/**
+ * L2: linear box anomaly with exact piecewise-constant integration, month-end values. TA relaxes with λ = 1/τ_res,
+ * the potential uptake with λ_m = 1/τ_eq,m + 1/τ_res. A flushed box reports the periodic state (closed-form start of
+ * the year, periodicStart); a closed box (τ_res = ∞) has no periodic TA state, so both start from zero on 1 January
+ * (its first year).
+ */
 function anomalyLedger(s: ReefScenario, v: ReefValues, months: ReefMonth[], atmospheric: AtmosphericLedger, terms: LedgerTerm[], input: ReefModelInput): AnomalyLedger {
   const frac = s.box.areaFraction;
   const tauRes = v.tau_res;
@@ -1056,45 +1141,46 @@ function anomalyLedger(s: ReefScenario, v: ReefValues, months: ReefMonth[], atmo
   };
   const dTAm = zeros12();
   for (const t of terms) for (let m = 0; m < 12; m++) dTAm[m] += t.monthly.alkalinity[m];
-  let ta = 0;
-  let pot = 0;
-  const passes = closed ? 1 : 2;
-  for (let pass = 0; pass < passes; pass++) {
-    for (let m = 0; m < 12; m++) {
-      const mo = months[m];
-      const M = seawaterDensity(mo.temperature, mo.salinity) * v.h; // kg m⁻²
-      const d = mo.days;
-      const sTA = ((dTAm[m] * frac) / M / d) * 1e6; // µmol kg⁻¹ d⁻¹
-      const sP = ((atmospheric.monthly.L4[m] * frac) / M / d) * 1e6;
-      const lamTA = closed ? 0 : 1 / tauRes;
-      const lamP = (Number.isFinite(mo.tauEq) ? 1 / mo.tauEq : 0) + lamTA;
-      ta = lamTA > 0 ? ta * Math.exp(-lamTA * d) + (sTA / lamTA) * -Math.expm1(-lamTA * d) : ta + sTA * d;
-      pot = lamP > 0 ? pot * Math.exp(-lamP * d) + (sP / lamP) * -Math.expm1(-lamP * d) : pot + sP * d;
-      if (pass === passes - 1) {
-        // δP = β·δTA − δDIC at the box's own equilibration state (T_m)
-        const wEq = makeWaterState({ ...ambientBase(v), temperature: mo.temperature, salinity: mo.salinity, alkalinity: mo.alkalinity, dic: 0 });
-        const air = airCO2(input.atmosphere, wEq, input.options);
-        const cond = engineConditions(wEq);
-        const nut = engineNutrients(wEq, input.options);
-        const dicEqBox = dicAtPCO2(mo.alkalinity, air.pCO2Equilibrium, cond, nut, input.options);
-        const betaBox = isocapnicSlope(mo.alkalinity, dicEqBox, cond, nut, input.options);
-        const dic = betaBox * ta - pot;
-        const base = fromTADIC(mo.alkalinity, mo.dicAmbient, cond, nut, input.options);
-        let pert = base;
-        try {
-          pert = fromTADIC(mo.alkalinity + ta, mo.dicAmbient + dic, cond, nut, input.options);
-        } catch {
-          pert = { ...base, pH: NaN, pCO2: NaN, saturationCalcite: NaN };
-        }
-        out.alkalinity[m] = ta;
-        out.dic[m] = dic;
-        out.potentialUptake[m] = pot;
-        out.pH[m] = pert.pH - base.pH;
-        out.pCO2[m] = pert.pCO2 - base.pCO2;
-        out.omegaCalcite[m] = pert.saturationCalcite - base.saturationCalcite;
-        out.maxAbsAlkalinity = Math.max(out.maxAbsAlkalinity, Math.abs(ta));
-      }
+  const d = months.map((mo) => mo.days);
+  const sTA = zeros12(); // µmol kg⁻¹ d⁻¹
+  const sP = zeros12();
+  const lamTA = new Array<number>(12).fill(closed ? 0 : 1 / tauRes);
+  const lamP = zeros12();
+  for (let m = 0; m < 12; m++) {
+    const mo = months[m];
+    const M = seawaterDensity(mo.temperature, mo.salinity) * v.h; // kg m⁻²
+    sTA[m] = ((dTAm[m] * frac) / M / d[m]) * 1e6;
+    sP[m] = ((atmospheric.monthly.L4[m] * frac) / M / d[m]) * 1e6;
+    lamP[m] = (Number.isFinite(mo.tauEq) ? 1 / mo.tauEq : 0) + lamTA[m];
+  }
+  let ta = closed ? 0 : periodicStart(sTA, lamTA, d);
+  let pot = closed ? 0 : periodicStart(sP, lamP, d);
+  for (let m = 0; m < 12; m++) {
+    const mo = months[m];
+    ta = relaxStep(ta, sTA[m], lamTA[m], d[m]);
+    pot = relaxStep(pot, sP[m], lamP[m], d[m]);
+    // δP = β·δTA − δDIC at the box's own equilibration state (T_m)
+    const wEq = makeWaterState({ ...ambientBase(v), temperature: mo.temperature, salinity: mo.salinity, alkalinity: mo.alkalinity, dic: 0 });
+    const air = airCO2(input.atmosphere, wEq, input.options);
+    const cond = engineConditions(wEq);
+    const nut = engineNutrients(wEq, input.options);
+    const dicEqBox = dicAtPCO2(mo.alkalinity, air.pCO2Equilibrium, cond, nut, input.options);
+    const betaBox = isocapnicSlope(mo.alkalinity, dicEqBox, cond, nut, input.options);
+    const dic = betaBox * ta - pot;
+    const base = fromTADIC(mo.alkalinity, mo.dicAmbient, cond, nut, input.options);
+    let pert = base;
+    try {
+      pert = fromTADIC(mo.alkalinity + ta, mo.dicAmbient + dic, cond, nut, input.options);
+    } catch {
+      pert = { ...base, pH: NaN, pCO2: NaN, saturationCalcite: NaN };
     }
+    out.alkalinity[m] = ta;
+    out.dic[m] = dic;
+    out.potentialUptake[m] = pot;
+    out.pH[m] = pert.pH - base.pH;
+    out.pCO2[m] = pert.pCO2 - base.pCO2;
+    out.omegaCalcite[m] = pert.saturationCalcite - base.saturationCalcite;
+    out.maxAbsAlkalinity = Math.max(out.maxAbsAlkalinity, Math.abs(ta));
   }
   return out;
 }
@@ -1165,7 +1251,7 @@ export function runReefModel(input: ReefModelInput): ReefModelResult {
   let decompositionResidual = 0;
   for (const f of CONCENTRATION_FIELDS) decompositionResidual = Math.max(decompositionResidual, Math.abs(total[f] - (reefD[f] - ctrlD[f])));
   const splitResidual = Math.max(
-    Math.abs(atmospheric.L3 + atmospheric.L5 - atmospheric.L4),
+    Math.abs(atmospheric.L3 + atmospheric.L5 + atmospheric.Lheld - atmospheric.L4),
     Math.abs(atmospheric.L5b + atmospheric.L6 - atmospheric.L5),
   );
 

@@ -124,12 +124,41 @@ export function guessPair(m: Mapping, fallback: [ParamType, ParamType]): [ParamT
   return fallback;
 }
 
-/** A table "has a header" when its first row contains any non-numeric, non-empty cell. */
-export function detectHeader(rows: string[][]): boolean {
+/** Rows below the first one that header detection compares it with. */
+const HEADER_SCAN_ROWS = 50;
+
+/**
+ * Whether the first row is a header, with cells read in the batch's number format (`parse`: decimal comma, fill
+ * values). The first row is compared with the rows below it, column by column: each column holding more numbers
+ * than text below the first row votes "header" when its first cell is text and "data" when it is a number (empty and
+ * missing first cells do not vote); a header needs more header votes than data votes. So a headerless file keeps its
+ * first sample even with a text sample-label column, or a flag such as "n.d." in one cell of its first row. With no
+ * such column (a single row, or no numbers below it), the first row is a header when any of its cells is text.
+ */
+export function detectHeader(rows: string[][], parse: NumberParseOptions = {}): boolean {
   if (rows.length === 0) return false;
-  return rows[0].some((c) => {
+  const first = rows[0];
+  const below = rows.slice(1, 1 + HEADER_SCAN_ROWS);
+  const width = below.reduce((w, r) => Math.max(w, r.length), first.length);
+  let headerVotes = 0;
+  let dataVotes = 0;
+  for (let j = 0; j < width; j++) {
+    let numbers = 0;
+    let text = 0;
+    for (const r of below) {
+      const kind = parseNumberCell(r[j], parse).kind;
+      if (kind === 'number') numbers++;
+      else if (kind === 'invalid') text++;
+    }
+    if (numbers <= text) continue;
+    const kind = parseNumberCell(first[j], parse).kind;
+    if (kind === 'invalid') headerVotes++;
+    else if (kind === 'number') dataVotes++;
+  }
+  if (headerVotes + dataVotes > 0) return headerVotes > dataVotes;
+  return first.some((c) => {
     const t = c.trim();
-    return t !== '' && parseNumberCell(t).kind === 'invalid';
+    return t !== '' && parseNumberCell(t, parse).kind === 'invalid';
   });
 }
 
@@ -139,6 +168,65 @@ export function columnNames(rows: string[][], hasHeader: boolean): string[] {
     const h = hasHeader ? rows[0]?.[i]?.trim() : '';
     return h || `Column ${i + 1}`;
   });
+}
+
+/** How the data was split into columns: what a column mapping (by column index) refers to. */
+export interface ColumnLayout {
+  /** textFingerprint() of the pasted or loaded text */
+  textKey: string;
+  /** delimiter the text was split with (null: no data) */
+  delimiter: Delimiter | null;
+  /** column names (header cells, or "Column n") */
+  columns: readonly string[];
+  /** the first row is read as a header (the names can be matched to fields) */
+  hasHeader: boolean;
+}
+
+export interface Rematch {
+  mapping: Mapping;
+  pair: [ParamType, ParamType];
+  /** column choices were dropped because the same text now splits into other columns: tell the user */
+  replaced: boolean;
+}
+
+/**
+ * Column matching after the columns change (a mapping holds column indices, so it depends on how the text is split).
+ * Returns null when nothing changes.
+ *  - New data with other column names: guessed from the new names, as on first load.
+ *  - Same column names (new data with the same header row, or a setting that changes nothing): kept (null).
+ *  - The same text split into the same number of columns by the same delimiter, with other names (the first row now
+ *    read as data, or as a header): each index still points to the same column, so every choice, made by hand or
+ *    guessed, is kept and only fields still not matched are guessed from the new names.
+ *  - The same text split into other columns (another delimiter or number of columns, e.g. after switching the decimal
+ *    comma): column choices no longer point to the same columns, so they are guessed again from the new names,
+ *    constants ("same value for every row") are kept, and `replaced` says whether a column choice was dropped.
+ * The pair is kept while both its parameters are matched; otherwise it is guessed (guessPair).
+ */
+export function rematch(
+  prev: ColumnLayout | null,
+  next: ColumnLayout,
+  mapping: Mapping,
+  pair: [ParamType, ParamType],
+): Rematch | null {
+  const sameNames =
+    prev !== null && prev.columns.length === next.columns.length && prev.columns.every((c, i) => c === next.columns[i]);
+  if (sameNames && (prev.textKey !== next.textKey || (prev.delimiter === next.delimiter && prev.hasHeader === next.hasHeader))) {
+    return null;
+  }
+  const guess = guessMapping(next.hasHeader ? [...next.columns] : []);
+  const pairFor = (m: Mapping): [ParamType, ParamType] =>
+    m[pair[0]].kind !== 'none' && m[pair[1]].kind !== 'none' ? pair : guessPair(m, pair);
+  if (prev === null || prev.textKey !== next.textKey) return { mapping: guess, pair: guessPair(guess, pair), replaced: false };
+
+  const merged = { ...guess };
+  const sameSplit = prev.delimiter === next.delimiter && prev.columns.length === next.columns.length;
+  let replaced = false;
+  for (const f of ALL_FIELDS) {
+    const c = mapping[f];
+    if (c.kind === 'constant' || (c.kind === 'column' && sameSplit)) merged[f] = c;
+    else if (c.kind === 'column' && !(guess[f].kind === 'column' && guess[f].index === c.index)) replaced = true;
+  }
+  return { mapping: merged, pair: pairFor(merged), replaced };
 }
 
 export function fieldLabel(f: BatchField): string {
@@ -153,7 +241,19 @@ export interface RowOutcome {
   error?: string;
 }
 
-/** Build the engine input for one data row, or explain what is wrong with it. */
+/**
+ * Value of a "same value for every row" constant: a typed number (Unicode minus accepted), with a decimal comma
+ * ("25,5") when the batch reads decimal commas; NaN otherwise.
+ */
+export function parseConstant(text: string, parse: NumberParseOptions): number {
+  return parseInputNumber(parse.decimalComma ? text.replace(',', '.') : text);
+}
+
+/**
+ * Build the engine input for one data row, or explain what is wrong with it. Only the two parameters of the pair and
+ * the conditions are read: a mapped column or constant of another carbonate parameter (e.g. a pH column holding
+ * "below detection" in a TA + DIC batch) never rejects a row.
+ */
 export function buildRowInput(
   row: string[],
   mapping: Mapping,
@@ -166,7 +266,7 @@ export function buildRowInput(
     const choice = mapping[f];
     if (choice.kind === 'none') return { ok: true, value: undefined };
     if (choice.kind === 'constant') {
-      const v = parseInputNumber(choice.value);
+      const v = parseConstant(choice.value, parse);
       return Number.isFinite(v) ? { ok: true, value: v } : { ok: false, error: `${fieldLabel(f)}: the constant value is not a number.` };
     }
     const cell = parseNumberCell(row[choice.index], parse);
@@ -176,7 +276,7 @@ export function buildRowInput(
   };
 
   const values: Partial<Record<BatchField, number>> = {};
-  for (const f of ALL_FIELDS) {
+  for (const f of [...pair, ...CONDITION_FIELDS]) {
     const r = read(f);
     if (!r.ok) return { error: r.error };
     if (r.value !== undefined) values[f] = r.value;
@@ -252,12 +352,22 @@ export function headerPHScale(header: string): PHScale | null {
 /**
  * Unit sanity hints from column medians (never converts anything). With the column names and the pH scale of the
  * Settings, a pH column whose header names another scale (e.g. "pH_NBS" while pH is read on the total scale) is
- * flagged too: batch pH is always read on the Settings scale.
+ * flagged too: batch pH is always read on the Settings scale. With `pair`, only the carbonate parameters of the pair
+ * are checked (the others are not read, see buildRowInput); without it, every mapped parameter is.
  */
-export function unitHints(rows: string[][], mapping: Mapping, parse: NumberParseOptions, columns: readonly string[] = [], pHScale?: PHScale): string[] {
+export function unitHints(
+  rows: string[][],
+  mapping: Mapping,
+  parse: NumberParseOptions,
+  columns: readonly string[] = [],
+  pHScale?: PHScale,
+  pair?: readonly ParamType[],
+): string[] {
+  const isParam = (f: BatchField): f is ParamType => (PARAM_ORDER as readonly BatchField[]).includes(f);
+  const inUse = (f: BatchField) => !pair || !isParam(f) || pair.includes(f);
   const median = (f: BatchField): number | null => {
     const c = mapping[f];
-    if (c.kind !== 'column') return null;
+    if (c.kind !== 'column' || !inUse(f)) return null;
     const vals: number[] = [];
     for (const r of rows) {
       const cell = parseNumberCell(r[c.index], parse);
@@ -281,7 +391,7 @@ export function unitHints(rows: string[][], mapping: Mapping, parse: NumberParse
   const ph = median('pH');
   if (ph != null && (ph < 2 || ph > 12)) hints.push('pH values are outside 2–12; check the pH column.');
   const phChoice = mapping.pH;
-  if (pHScale && phChoice.kind === 'column') {
+  if (pHScale && phChoice.kind === 'column' && inUse('pH')) {
     const header = columns[phChoice.index];
     const detected = header ? headerPHScale(header) : null;
     if (detected && detected !== pHScale) {

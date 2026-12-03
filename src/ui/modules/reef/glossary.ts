@@ -32,7 +32,7 @@ export const REEF_GLOSSARY = {
   L5: {
     term: 'L5 Exported unequilibrated',
     definition:
-      'The part of L4 carried out of the box by flushing before it equilibrates: L4 × τ_eq/(τ_res + τ_eq). It is displaced downstream in space and time, not cancelled.',
+      'The part of L4 carried out of the box by flushing before it equilibrates: L4 × τ_eq/(τ_res + τ_eq). It is displaced downstream in space and time, not cancelled (0 in a closed box; in a closed box with no gas transfer the committed flux is held, Lheld).',
     reference: 'docs/SCIENCE_SYNTHESIS.md B5, B6 row L5 and rule 3 (HAL p.2, p.5).',
   },
   L5b: {
@@ -45,6 +45,12 @@ export const REEF_GLOSSARY = {
     term: 'L6 Deferred',
     definition: 'L5 − L5b: exported exchange not realised within the horizon (subducted or slower than the horizon).',
     reference: 'docs/SCIENCE_SYNTHESIS.md B6 row L6 (HAL p.5).',
+  },
+  Lheld: {
+    term: 'Lheld Held in the box',
+    definition:
+      'The part of L4 in months when the receiving box is closed (τ_res = ∞) and has no gas transfer (k = 0): the anomaly neither equilibrates nor leaves, so it is never realised in the air. It is 0 whenever the box is flushed or exchanges gas. L3 + L5 + Lheld = L4.',
+    reference: 'docs/REEF_MODEL.md §4; src/models/reef/model.ts (computeMonths, evaluateTerm).',
   },
   L7: {
     term: 'L7 Durable',

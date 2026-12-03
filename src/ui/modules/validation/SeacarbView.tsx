@@ -10,8 +10,17 @@ import { describeError } from '../../lib/errors';
 import { formatSci } from '../../lib/format';
 import causesUrl from '../../../../validation/fixtures/seacarb_causes.csv?url';
 import { VAL_GLOSSARY } from './glossary';
-import type { ComparisonReport, GroupSummary, ReportSummary } from './logic/reports';
-import { fixtureRowCounts, GENERAL_CAUSES, parseCausesCsv, SEACARB_REPORT_SECTIONS, summarizeCauses, type CauseRow, type Extreme } from './logic/seacarb';
+import type { GroupSummary, ReportSummary } from './logic/reports';
+import {
+  fixtureRowCounts,
+  GENERAL_CAUSES,
+  parseCausesCsv,
+  SEACARB_REPORT_SECTIONS,
+  SEACARB_TESTS_NOTE,
+  summarizeCauses,
+  type CauseRow,
+  type Extreme,
+} from './logic/seacarb';
 import { fmtReportNumber, MEASURE_SHORT, ReportBlock, useReport } from './Pyco2sysView';
 
 type Loaded = { status: 'loading' } | { status: 'ok'; rows: CauseRow[]; meta: string[] } | { status: 'error'; error: string };
@@ -22,28 +31,6 @@ function withMeasure(x: number, g: GroupSummary): string {
   if (x === 0) return '0';
   const m = MEASURE_SHORT[g.measure];
   return m ? `${fmtReportNumber(x)} ${m}` : fmtReportNumber(x);
-}
-
-/** Pass/fail of every test of the seacarb suite in its last run (assertions 3–5 are tests, not per-value checks). */
-export function TestsResult({ tests }: { tests: ComparisonReport['tests'] }) {
-  if (!tests) return <p className="vt-note">The report does not list the test results; run the test again to rewrite it.</p>;
-  if (tests.failed === 0) {
-    return (
-      <p className="vt-note">
-        All {tests.total} tests of the file passed in that run, including the attribution, no-patching and closed-form checks (assertions 3–5
-        above), which are pass/fail tests rather than per-value comparisons.
-      </p>
-    );
-  }
-  return (
-    <Callout tone="error" title={`${tests.failed} of ${tests.total} tests of tests/engine.seacarb.test.ts failed in that run`}>
-      <ul>
-        {tests.failedNames.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
-    </Callout>
-  );
 }
 
 /** Engine vs stock seacarb, per group: assertion 2. */
@@ -198,13 +185,9 @@ export function SeacarbView() {
             values outside assertion 1 or 2.
           </p>
         }
+        testsNote={SEACARB_TESTS_NOTE}
       >
-        {(r, s) => (
-          <>
-            <TestsResult tests={r.tests} />
-            <StockTable summary={s} />
-          </>
-        )}
+        {(_r, s) => <StockTable summary={s} />}
       </ReportBlock>
 
       {loaded.status === 'loading' ? <p className="muted">Loading the seacarb cause sizes…</p> : null}

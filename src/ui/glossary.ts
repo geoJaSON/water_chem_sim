@@ -71,9 +71,9 @@ export const GLOSSARY = {
   equilibration: {
     term: 'Equilibration potential',
     definition:
-      'The DIC change at constant TA that would bring the water to the pCO₂ of the air set in Settings; positive means the water would take up CO₂ from the atmosphere.',
+      'The DIC change at constant TA that would bring the water into equilibrium with the air set in Settings (its fCO₂ equal to the air’s); positive means the water would take up CO₂ from the atmosphere.',
     reference:
-      'Computed with the engine (DIC at the given TA and the air pCO₂ from xCO₂, barometric pressure and water vapour pressure). Sign convention: docs/ARCHITECTURE.md.',
+      'Computed with the engine: DIC at the given TA and the pCO₂ of water in equilibrium with the air, from xCO₂, barometric pressure, water vapour pressure and the fugacity factor at that pressure (processes.airCO2At; PyCO2SYS pressure_atmosphere). Sign convention: docs/ARCHITECTURE.md.',
   },
 } satisfies Record<string, GlossaryEntry>;
 

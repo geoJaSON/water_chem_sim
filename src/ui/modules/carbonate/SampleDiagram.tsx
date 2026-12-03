@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { CarbonateState, EngineOptions, Nutrients } from '../../../engine';
-import { TaDicDiagram, type ReferenceIsoline, type TaDicRange } from '../../charts';
+import { TaDicDiagram, type TaDicRange } from '../../charts';
 import { Segmented } from '../../components';
-import { formatNumber } from '../../lib/format';
-import type { AirSeaResult } from './airSea';
+import { airReferenceIsolines, type AirSeaResult } from './airSea';
 
 const SPAN = 800;
 
@@ -57,11 +56,7 @@ export function SampleDiagram({
     if (!sameRange(target, view)) setView(target);
   }
 
-  const air = useOutput ? airOut : airIn;
-  const references: ReferenceIsoline[] =
-    air && air.kind === 'surface' && air.result.ok
-      ? [{ family: 'pCO2', level: air.result.value.pCO2Air, label: `air ${formatNumber(air.result.value.pCO2Air, { decimals: 0 })} µatm` }]
-      : [];
+  const references = airReferenceIsolines(useOutput ? airOut : airIn);
 
   return (
     <div className="sample-diagram">

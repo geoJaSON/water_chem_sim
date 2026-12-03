@@ -6,19 +6,53 @@
  *
  * Process rates are the linear ledger's monthly extents (model.ts boxProcesses: registry processes with positive
  * extents), applied as monthly step forcings in mmol m⁻² d⁻¹ and diluted by the box area fraction (reef footprint ÷
- * box area), so per-m²-of-reef results are box totals ÷ fraction. The run spins up for `spinUpYears` (default 1 for a
- * flushed box, 0 for a closed one) and reports the following year, which is compared with the linear ledger:
+ * box area), so per-m²-of-reef results are box totals ÷ fraction. The run starts from the ambient water, spins up for
+ * `spinUpYears` and reports the following year. Default (autoSpinUpYears): a flushed box runs the fewest whole years
+ * (at least 1) after which less than 0.1% of the start-up transient is left, e^(−years·365.25/τ_res) < 10⁻³ (TA, which
+ * only flushing removes, is the slowest part), at most MAX_AUTO_SPIN_UP_YEARS, with a warning when capped; a closed
+ * box has no periodic state and reports its first year (0). The reported year is compared with the linear ledger:
  *   L3_box = local air–sea flux (reef − control); L5_box = potential exported with the outflow; L4_box = L3 + L5 + the
- *   change of the potential held in the box; L5b_box = Σ exported increments × (1 − exp(−t/τ_down)) with runBox's
- *   receiving-water τ. The differences (box − linear) measure the linearisation and the monthly quasi-steady split.
+ *   change of the potential held in the box (compared with the linear Lheld, the part held in a closed box with no gas
+ *   transfer); L5b_box = Σ exported increments × (1 − exp(−t/τ_down)) with runBox's receiving-water τ. The differences
+ *   (box − linear) measure the linearisation and the monthly quasi-steady split.
  */
 import { oxygenSaturation, type WaterState } from '../../processes';
 import { runBox, type BoxConfig, type BoxProcess, type BoxResult } from '../box';
 import type { Forcing } from '../forcing';
 import { MONTH_DAYS, MONTH_START, YEAR_DAYS, runReefModel, type ReefModelInput, type ReefModelResult, type TermProcess } from './model';
 
+/** Largest share of the start-up transient the automatic spin-up leaves in the reported year. */
+export const SPIN_UP_TRANSIENT = 1e-3;
+/** Longest automatic spin-up, years (a longer τ_res then leaves more of the transient, with a warning). */
+export const MAX_AUTO_SPIN_UP_YEARS = 20;
+
+/**
+ * Share of the start-up transient left after `years` of spin-up in a flushed box: e^(−years·365.25/τ_res), the decay
+ * of its slowest part (TA, which only flushing removes; DIC also relaxes by gas exchange). NaN for a closed box, which
+ * has no periodic state.
+ */
+export function spinUpTransient(years: number, tauRes: number): number {
+  return Number.isFinite(tauRes) ? Math.exp((-years * YEAR_DAYS) / tauRes) : NaN;
+}
+
+/**
+ * Whole years of spin-up (at least 1) after which less than SPIN_UP_TRANSIENT of the start-up transient is left in a
+ * flushed box, not capped; 0 for a closed box (τ_res = ∞).
+ */
+export function spinUpYearsNeeded(tauRes: number): number {
+  if (!Number.isFinite(tauRes)) return 0;
+  return Math.max(1, Math.ceil((Math.log(1 / SPIN_UP_TRANSIENT) * tauRes) / YEAR_DAYS));
+}
+
+/** Automatic spin-up, years: spinUpYearsNeeded, at most MAX_AUTO_SPIN_UP_YEARS (0 for a closed box). */
+export function autoSpinUpYears(tauRes: number): number {
+  return Math.min(MAX_AUTO_SPIN_UP_YEARS, spinUpYearsNeeded(tauRes));
+}
+
+const percent = (x: number) => `${Number((100 * x).toPrecision(2))}%`;
+
 export interface ReefBoxOptions {
-  /** years of spin-up before the reported year (default 1 when flushed, 0 when closed) */
+  /** years of spin-up before the reported year (default autoSpinUpYears(τ_res): from τ_res when flushed, 0 when closed) */
   spinUpYears?: number;
   /** output points per year (default 73, ≈5-day steps) */
   outputsPerYear?: number;
@@ -35,7 +69,7 @@ export interface ReefBoxLedger {
   L5: number;
   L5b: number;
   L6: number;
-  /** change of the incremental potential held in the box over the year */
+  /** change of the incremental potential held in the box over the year (compared with the linear Lheld) */
   boxPotentialChange: number;
 }
 
@@ -45,13 +79,27 @@ export interface ReefBoxResult {
   control: BoxResult;
   areaFraction: number;
   spinUpYears: number;
+  /** the spin-up is the default (autoSpinUpYears), not a requested number of years */
+  spinUpAuto: boolean;
+  /** share of the start-up transient left in the reported year, e^(−spin-up·365.25/τ_res) (NaN for a closed box) */
+  spinUpTransient: number;
   /** output indices bounding the reported year */
   yearStart: number;
   yearEnd: number;
   box: ReefBoxLedger;
-  linear: { L3: number; L4: number; L5: number; L5b: number; L6: number };
-  /** box − linear, absolute (mol C m⁻² yr⁻¹) and relative to |linear L4| */
-  difference: { L3: number; L4: number; L5: number; L5b: number; relativeToL4: { L3: number; L4: number; L5: number; L5b: number } };
+  linear: { L3: number; L4: number; L5: number; L5b: number; L6: number; Lheld: number };
+  /**
+   * box − linear, absolute (mol C m⁻² yr⁻¹) and relative to |linear L4|; Lheld: the box's change of the potential held
+   * in it minus the linear Lheld
+   */
+  difference: {
+    L3: number;
+    L4: number;
+    L5: number;
+    L5b: number;
+    Lheld: number;
+    relativeToL4: { L3: number; L4: number; L5: number; L5b: number; Lheld: number };
+  };
   /** reef − control time series (whole run): concentrations per kg of BOX water, fluxes per m² of REEF */
   incremental: {
     times: number[];
@@ -94,11 +142,24 @@ export function runReefBoxes(input: ReefModelInput, opts: ReefBoxOptions = {}): 
   const fraction = opts.areaFraction ?? s.box.areaFraction;
   if (!(fraction > 0 && fraction <= 1)) throw new Error(`Box area fraction must be in (0, 1] (got ${fraction}).`);
   const flushed = Number.isFinite(v.tau_res);
-  const spinUpYears = opts.spinUpYears ?? (flushed ? 1 : 0);
+  const spinUpAuto = opts.spinUpYears === undefined;
+  const spinUpYears = opts.spinUpYears ?? autoSpinUpYears(v.tau_res);
   if (!(Number.isInteger(spinUpYears) && spinUpYears >= 0)) throw new Error('spinUpYears must be an integer ≥ 0.');
   const perYear = opts.outputsPerYear ?? 73;
   if (!(Number.isInteger(perYear) && perYear >= 12)) throw new Error('outputsPerYear must be an integer ≥ 12.');
   const warnings: string[] = [];
+  const transient = spinUpTransient(spinUpYears, v.tau_res);
+  const needed = spinUpYearsNeeded(v.tau_res);
+  if (flushed && spinUpYears < needed) {
+    const tau = Number(v.tau_res.toPrecision(4));
+    const years = `${spinUpYears} year${spinUpYears === 1 ? '' : 's'}`;
+    const left = `about ${percent(transient)} of the start-up transient (e^(−years·365.25/τ_res)) is left in the reported year`;
+    warnings.push(
+      spinUpAuto
+        ? `The automatic spin-up is capped at ${years}: with τ_res = ${tau} d ${left}, so it is not yet the periodic state (less than ${percent(SPIN_UP_TRANSIENT)} would need ${needed} years).`
+        : `With τ_res = ${tau} d, a spin-up of ${years} leaves about ${percent(transient)} of the start-up transient (e^(−years·365.25/τ_res)) in the reported year; less than ${percent(SPIN_UP_TRANSIENT)} needs ${needed} year${needed === 1 ? '' : 's'}.`,
+    );
+  }
 
   // ambient water: annual-mean salinity and DIC of the months (the box keeps one inflow end-member)
   const months = model.months;
@@ -186,9 +247,15 @@ export function runReefBoxes(input: ReefModelInput, opts: ReefBoxOptions = {}): 
   }
   const boxLedger: ReefBoxLedger = { L3, L4: L3 + L5 + boxPotentialChange, L5, L5b, L6: L5 - L5b, boxPotentialChange };
   const lin = model.atmospheric;
-  const linear = { L3: lin.L3, L4: lin.L4, L5: lin.L5, L5b: lin.L5b, L6: lin.L6 };
+  const linear = { L3: lin.L3, L4: lin.L4, L5: lin.L5, L5b: lin.L5b, L6: lin.L6, Lheld: lin.Lheld };
   const scale = Math.abs(lin.L4) > 0 ? Math.abs(lin.L4) : NaN;
-  const d = { L3: boxLedger.L3 - lin.L3, L4: boxLedger.L4 - lin.L4, L5: boxLedger.L5 - lin.L5, L5b: boxLedger.L5b - lin.L5b };
+  const d = {
+    L3: boxLedger.L3 - lin.L3,
+    L4: boxLedger.L4 - lin.L4,
+    L5: boxLedger.L5 - lin.L5,
+    L5b: boxLedger.L5b - lin.L5b,
+    Lheld: boxLedger.boxPotentialChange - lin.Lheld,
+  };
 
   const incremental = {
     times: reef.times,
@@ -208,11 +275,13 @@ export function runReefBoxes(input: ReefModelInput, opts: ReefBoxOptions = {}): 
     control,
     areaFraction: fraction,
     spinUpYears,
+    spinUpAuto,
+    spinUpTransient: transient,
     yearStart,
     yearEnd,
     box: boxLedger,
     linear,
-    difference: { ...d, relativeToL4: { L3: d.L3 / scale, L4: d.L4 / scale, L5: d.L5 / scale, L5b: d.L5b / scale } },
+    difference: { ...d, relativeToL4: { L3: d.L3 / scale, L4: d.L4 / scale, L5: d.L5 / scale, L5b: d.L5b / scale, Lheld: d.Lheld / scale } },
     incremental,
     warnings: [...seen],
   };

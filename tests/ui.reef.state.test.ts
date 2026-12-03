@@ -14,6 +14,7 @@ import { CONSTANT_PRESETS } from '../src/engine/presets';
 import { REEF_PRESET_IDS, quantileOf, reefPreset, runReefModel, scenarioEngineOptions, type ReefParam } from '../src/models/reef';
 import {
   DEFAULT_PRESET_ID,
+  boundsText,
   buildScenario,
   decimalCommaSuspect,
   decodeDist,
@@ -37,6 +38,7 @@ import {
   toStorable,
   valueOutsideSupport,
   valueProblem,
+  withinBounds,
   type ReefUiState,
 } from '../src/ui/modules/reef/state';
 
@@ -330,6 +332,53 @@ describe('VALUI-3: distributions must stay inside a parameter’s limits', () =>
     const imp = parseScenarioFile(JSON.stringify(raw));
     expect(imp.warnings.join(' ')).toMatch(/f_resp.*untruncated normal/);
     expect(param(imp.state, 'f_resp').dist).toEqual({ kind: 'uniform', min: 0, max: 1 });
+  });
+});
+
+describe('R2: exclusive lower limits and seeds after Fixed', () => {
+  const pos = { min: 0, minExclusive: true };
+
+  it('a limit "> 0" rejects ranges that reach 0, not a lognormal (which only approaches it)', () => {
+    expect(distBoundsProblem(pos, { kind: 'uniform', min: 0, max: 1 })).toBe('The distribution reaches 0 to 1, outside this parameter’s limits (> 0). The range must start above 0, not at it.');
+    expect(distBoundsProblem(pos, { kind: 'uniform', min: 1e-9, max: 1 })).toBeNull();
+    expect(distBoundsProblem(pos, { kind: 'uniform', min: -1, max: 1 })).toMatch(/reaches −1 to 1, outside this parameter’s limits \(> 0\)\.$/);
+    expect(distBoundsProblem(pos, { kind: 'normal', mean: 1, sd: 0.3, min: 0 })).toMatch(/must start above 0/);
+    expect(distBoundsProblem(pos, { kind: 'normal', mean: 1, sd: 0.3 })).toMatch(/untruncated normal .*: truncate it above 0\.$/);
+    expect(distBoundsProblem(pos, { kind: 'normal', mean: 2, sd: 0.3 })).toBeNull();
+    expect(distBoundsProblem(pos, { kind: 'lognormal', mean: 2, sd: 1 })).toBeNull();
+    expect(distBoundsProblem({ min: 0.01 }, { kind: 'lognormal', mean: 2, sd: 1 })).toMatch(/lognormal reaches from 0/); // unchanged (registry h)
+    expect(distBoundsProblem({ min: 0 }, { kind: 'uniform', min: 0, max: 1 })).toBeNull(); // inclusive limits unchanged
+    expect(distBoundsProblem({ min: 0, max: 1, minExclusive: true }, { kind: 'uniform', min: 0.5, max: 2 })).toMatch(/limits \(> 0 and ≤ 1\)/);
+    expect(formToDist(distToForm({ kind: 'uniform', min: 0, max: 1 }), 'u', pos).error).toMatch(/\(> 0\)/);
+  });
+
+  it('withinBounds and boundsText', () => {
+    expect(withinBounds(pos, 0)).toBe(false);
+    expect(withinBounds(pos, 1e-12)).toBe(true);
+    expect(withinBounds({ min: 0 }, 0)).toBe(true);
+    expect(withinBounds({ min: 0, max: 1 }, 1.5)).toBe(false);
+    expect(withinBounds({}, Number.NaN)).toBe(false);
+    expect(boundsText(pos)).toBe('> 0');
+    expect(boundsText({ min: 0, max: 1 })).toBe('0 to 1');
+    expect(boundsText({})).toBe('−∞ to ∞');
+  });
+
+  it('seeds stay inside an exclusive limit; a fixed parameter without a value seeds from its original range, not around 0', () => {
+    const base: ReefParam = { id: 'u', label: 'u', symbol: 'u', unit: '', group: 'site', value: 2, dist: { kind: 'loguniform', min: 0.2, max: 20 }, source: '', status: 'SS', note: '' };
+    const fixedNoValue: ReefParam = { ...base, value: Number.NaN, dist: { kind: 'fixed' } };
+    for (const kind of ['uniform', 'normal', 'lognormal', 'triangular', 'beta'] as const) {
+      const r = formToDist(seedForm(kind, fixedNoValue, [fixedNoValue], base, pos), 'u', pos);
+      expect(r.error, kind).toBeNull();
+      expect(quantileOf({ ...base, dist: r.dist! }, 0.5), kind).toBeGreaterThan(0.5); // the original's median is 2
+    }
+    // with a central value: ±10% around it, an untruncated normal where its 4-SD tail stays above the limit
+    const fixed2: ReefParam = { ...base, dist: { kind: 'fixed' } };
+    expect(seedForm('uniform', fixed2, [fixed2], base, pos)).toMatchObject({ a: '1.8', b: '2.2' });
+    expect(seedForm('normal', fixed2, [fixed2], base, pos)).toMatchObject({ a: '2', c: '' });
+    // from the 95% range of log-uniform 0.2–20 (0.2244–17.83, median 2) the 4-SD tail reaches 0: truncated at its lower end
+    expect(seedForm('normal', base, [base], base, pos).c).toBe('0.224404');
+    // the main editor's seeds (inclusive limits) are unchanged: a normal is truncated at the limit
+    expect(seedForm('normal', fixed2, [fixed2], { ...base, min: 0 }, { min: 0 }).c).toBe('0');
   });
 });
 

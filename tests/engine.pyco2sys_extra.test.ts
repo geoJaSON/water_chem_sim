@@ -34,9 +34,11 @@
  *     quantities relative ≤ 1e-10; DIC relative ≤ 1e-7; pH |Δ| ≤ 1e-8.
  *
  * afterAll writes validation/fixtures/pyco2sys_extra_report.json (same per-quantity statistics as
- * validation/report_pyco2sys.json) for the Validation tab.
+ * validation/report_pyco2sys.json, and the pass/fail state of every test of this file) for the Validation tab. It is
+ * written only when every test of the file ran (not for a run filtered by test name), so a partial run never replaces a
+ * full report (tests/helpers/validationReport.ts).
  */
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -61,10 +63,13 @@ import {
   type UncertaintySpec,
 } from '../src/engine';
 import { airCO2, equilibriumDIC, makeWaterState } from '../src/processes';
+import { comparisonSummary, writeReportAfterCompleteRun } from './helpers/validationReport';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = resolve(ROOT, 'validation/fixtures');
 const REPORT = resolve(FIXTURES, 'pyco2sys_extra_report.json');
+/** Report sections, each filled by the beforeAll of its describe block (the Validation tab lists the same keys). */
+const SECTIONS = ['totals', 'uncertainty', 'atmosphere'] as const;
 
 type Cell = number | string | null;
 interface Fixture {
@@ -229,16 +234,6 @@ class Recorder {
     return out;
   }
 
-  comparisons(): { comparisons: number; failures: number } {
-    let comparisons = 0;
-    let failures = 0;
-    for (const s of this.stats.values()) {
-      comparisons += s.rows;
-      failures += s.failures;
-    }
-    return { comparisons, failures };
-  }
-
   toJSON(): Record<string, unknown> {
     return { quantities: Object.fromEntries(this.stats), countsPerOption: this.optionCounts, solveErrors: this.errors };
   }
@@ -305,7 +300,6 @@ const STATE_MAP: [string, Kind, (s: CarbonateState) => number][] = [
 ];
 
 const report: Record<string, unknown> = {};
-const recorders: Record<string, Recorder> = {};
 
 function optionsOf(row: Cell[], c: (name: string) => number, scale?: PHScale): EngineOptions {
   return {
@@ -321,7 +315,7 @@ function optionsOf(row: Cell[], c: (name: string) => number, scale?: PHScale): E
 // 1. Salt-total overrides
 // ------------------------------------------------------------------------------------------------------------
 describe('PyCO2SYS extra: salt-total overrides (sulfate, fluoride, borate, calcium)', () => {
-  const rec = (recorders.totals = new Recorder());
+  const rec = new Recorder();
   let fixture: ReturnType<typeof loadFixture>;
   const keys: string[] = [];
   const overrideCounts = { sulfate: 0, fluoride: 0, borate: 0, calcium: 0, zero: 0, all4: 0 };
@@ -476,8 +470,8 @@ function speciesBasis(fx: string): string | null {
 }
 
 describe('PyCO2SYS extra: uncertainty at output conditions (pk_*_both), temperature and salinity sources', () => {
-  const rec = (recorders.uncertainty = new Recorder());
-  const recFwd = (recorders.uncertaintyForwardScheme = new Recorder());
+  const rec = new Recorder();
+  const recFwd = new Recorder();
   let fixture: ReturnType<typeof loadFixture>;
   let withOutput = 0;
 
@@ -612,7 +606,7 @@ describe('PyCO2SYS extra: uncertainty at output conditions (pk_*_both), temperat
 // 3. Barometric pressure ≠ 1 atm
 // ------------------------------------------------------------------------------------------------------------
 describe('PyCO2SYS extra: barometric pressure (xCO2 → pCO2 → fCO2 → equilibrium DIC)', () => {
-  const rec = (recorders.atmosphere = new Recorder());
+  const rec = new Recorder();
   let fixture: ReturnType<typeof loadFixture>;
   let notOne = 0;
 
@@ -671,40 +665,27 @@ describe('PyCO2SYS extra: barometric pressure (xCO2 → pCO2 → fCO2 → equili
   });
 });
 
-afterAll(() => {
-  let comparisons = 0;
-  let failures = 0;
-  for (const [name, rec] of Object.entries(recorders)) {
-    if (name === 'uncertaintyForwardScheme') continue; // supplementary, counted separately
-    const c = rec.comparisons();
-    comparisons += c.comparisons;
-    failures += c.failures;
-  }
-  const fwd = recorders.uncertaintyForwardScheme?.comparisons() ?? { comparisons: 0, failures: 0 };
-  const out = {
-    generatedBy: 'tests/engine.pyco2sys_extra.test.ts',
-    generatedAt: new Date().toISOString(),
-    reference: 'PyCO2SYS 1.8.3.4 via validation/pyco2sys_extra.py',
-    tolerances: {
-      constantsAndTotals: 'relative <= 1e-10 (closed-form atmosphere quantities too)',
-      pH: 'absolute <= 1e-8 (every scale)',
-      stateQuantities: 'relative <= 1e-7 (TA, DIC, pCO2, fCO2, xCO2, species, saturation, alkalinity parts)',
-      buffers: 'relative <= 1e-6 (Revelle, gamma/beta/omega DIC & Alk, Q, psi)',
-      uncertainty: 'relative <= 1e-3 per component and total (forward-difference scheme: <= 1e-5)',
-    },
-    summary: { comparisons, failures, allWithinTolerance: failures === 0, forwardScheme: fwd },
-    ...report,
-  };
-  mkdirSync(dirname(REPORT), { recursive: true });
-  // compact (no indentation): the Validation tab loads this file. Write, then rename, so a reader (tests/ui.validation.*,
-  // run in parallel; the dev server) never sees a half-written file.
-  const json = JSON.stringify(out);
-  const tmp = `${REPORT}.${process.pid}.tmp`;
-  try {
-    writeFileSync(tmp, json);
-    renameSync(tmp, REPORT);
-  } catch {
-    rmSync(tmp, { force: true });
-    writeFileSync(REPORT, json);
-  }
+// Vitest reads the first argument of a hook as fixtures and requires a destructuring pattern; the file is the second.
+afterAll(({}, file) => {
+  // compact JSON (no indentation): the Validation tab loads this file
+  writeReportAfterCompleteRun({
+    path: REPORT,
+    tasks: file.tasks,
+    sections: SECTIONS,
+    build: (tests) => ({
+      generatedBy: 'tests/engine.pyco2sys_extra.test.ts',
+      generatedAt: new Date().toISOString(),
+      reference: 'PyCO2SYS 1.8.3.4 via validation/pyco2sys_extra.py',
+      tolerances: {
+        constantsAndTotals: 'relative <= 1e-10 (closed-form atmosphere quantities too)',
+        pH: 'absolute <= 1e-8 (every scale)',
+        stateQuantities: 'relative <= 1e-7 (TA, DIC, pCO2, fCO2, xCO2, species, saturation, alkalinity parts)',
+        buffers: 'relative <= 1e-6 (Revelle, gamma/beta/omega DIC & Alk, Q, psi)',
+        uncertainty: 'relative <= 1e-3 per component and total (forward-difference scheme: <= 1e-5)',
+      },
+      summary: comparisonSummary(report, SECTIONS, tests),
+      tests,
+      ...report,
+    }),
+  });
 });

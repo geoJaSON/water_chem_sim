@@ -175,7 +175,8 @@ describe('scenario files', () => {
     const back = parseScenarioFile(text);
     expect(back.scenario).toEqual(s);
     expect(back.warnings).toEqual([]);
-    expect(back.settings?.options).toEqual(SEACARB);
+    expect(back.savedOptions).toEqual(SEACARB);
+    expect(back.savedAtmosphere).toEqual({ xCO2: 420, pressureAtm: 1 });
   });
 
   it('drop unknown processes with a warning and reject other files', () => {
@@ -186,6 +187,8 @@ describe('scenario files', () => {
     expect(clean.processes).toHaveLength(1);
     expect(clean.depth).toBe(BLANK_SCENARIO.depth);
     expect(warnings.join(' ')).toMatch(/cold_fusion/);
+    // the replaced depth is listed too (it used to fall back silently)
+    expect(warnings).toContain(`depth: 42 is not text; “${BLANK_SCENARIO.depth}” was used instead.`);
     expect(() => parseScenarioFile('{"kind":"other"}')).toThrow(/not a Time & exchange scenario/);
     expect(() => parseScenarioFile('not json')).toThrow(/JSON/);
   });

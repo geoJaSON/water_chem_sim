@@ -90,7 +90,17 @@ export {
   type TermId,
   type TermProcess,
 } from './model';
-export { runReefBoxes, type ReefBoxLedger, type ReefBoxOptions, type ReefBoxResult } from './boxrun';
+export {
+  MAX_AUTO_SPIN_UP_YEARS,
+  SPIN_UP_TRANSIENT,
+  autoSpinUpYears,
+  runReefBoxes,
+  spinUpTransient,
+  spinUpYearsNeeded,
+  type ReefBoxLedger,
+  type ReefBoxOptions,
+  type ReefBoxResult,
+} from './boxrun';
 export {
   CACO3_CARBON_FRACTION,
   CACO3_CO2_MASS_RATIO,
@@ -151,8 +161,11 @@ export {
 } from './sensitivity';
 export {
   M2_PERIOD_HOURS,
+  TRANSIT_INPUT_KEYS,
+  TRANSIT_INPUT_LIMITS,
   TURNING_PARCEL_FACTOR,
   calcificationTARate,
+  defaultTransitDists,
   defaultTransitSpec,
   foodTACoupling,
   leaveOneOutPValues,
@@ -165,6 +178,7 @@ export {
   tidalPrismCurrent,
   tomasettiAnomalies,
   transitAnomaly,
+  transitInputProblem,
   transitTimeDistribution,
   transitTimeKernel,
   twoVectorDecomposition,
@@ -173,6 +187,8 @@ export {
   type RegressionResult,
   type SlopeEstimate,
   type TransitDistributionSpec,
+  type TransitInputKey,
+  type TransitInputLimit,
   type TransitKernelInput,
   type TransitKernelResult,
   type TwoVector,

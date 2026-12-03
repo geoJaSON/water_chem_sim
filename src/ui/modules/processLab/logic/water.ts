@@ -212,6 +212,14 @@ export function sanitizeAtmosphereForm(raw: unknown): AtmosphereForm {
   };
 }
 
+/**
+ * The lab's own xCO₂ mode set to a given atmosphere (e.g. the Settings atmosphere a scenario was saved with): the lab
+ * then computes with it whatever Settings hold, and Settings are not changed. String(n) round-trips every number.
+ */
+export function ownAtmosphereForm(form: AtmosphereForm, atmosphere: Atmosphere): AtmosphereForm {
+  return { ...form, mode: 'xco2', xCO2: String(atmosphere.xCO2), pressureAtm: String(atmosphere.pressureAtm) };
+}
+
 export interface ResolvedAtmosphere {
   atmosphere: Atmosphere;
   /** human-readable description of where the numbers come from */
@@ -239,7 +247,8 @@ export function resolveAtmosphere(
     const x = parseNum(form.xCO2);
     const p = parseNum(form.pressureAtm);
     if (!(x >= 0)) return { ok: false, error: 'xCO₂ must be a number ≥ 0 ppm.' };
-    if (!(p > 0.05 && p <= 10)) return { ok: false, error: 'Barometric pressure must be between 0.05 and 10 atm.' };
+    // the range Settings accepts (0.05–10 atm, inclusive), so a Settings atmosphere can always be used here
+    if (!(p >= 0.05 && p <= 10)) return { ok: false, error: 'Barometric pressure must be between 0.05 and 10 atm.' };
     return { ok: true, value: { atmosphere: { xCO2: x, pressureAtm: p }, description: `Lab: xCO₂ ${x} ppm (dry air), ${p} atm` } };
   }
   const pCO2 = parseNum(form.pCO2);

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { NumberField } from '../../components';
 import { describeSeries, FORCING_KIND_LABEL, type ForcingErrors, type ForcingForm, type ForcingKind } from './forcingForm';
 
@@ -26,6 +26,8 @@ export function ForcingEditor({
   const id = `fe-${useId().replace(/[^\w-]/g, '')}`;
   const set = (patch: Partial<ForcingForm>) => onChange({ ...form, ...patch });
   const kind = kinds.includes(form.kind) ? form.kind : kinds[0];
+  // a series can be long (up to MAX_SERIES_CHARS): parse it for the echo only when it changes
+  const seriesEcho = useMemo(() => (kind === 'series' ? describeSeries(form.series, unit) : null), [kind, form.series, unit]);
   return (
     <div className="tx-forcing" role="group" aria-labelledby={`${id}-label`}>
       <div className="tx-forcing__head">
@@ -107,7 +109,7 @@ export function ForcingEditor({
               {errors.series}
             </span>
           ) : (
-            <span className="field__hint">{describeSeries(form.series, unit) ?? ''}</span>
+            <span className="field__hint">{seriesEcho ?? ''}</span>
           )}
           <div className="inputs__grid">
             <label className="field">

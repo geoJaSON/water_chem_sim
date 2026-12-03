@@ -4,8 +4,10 @@
  * change, in the ledger's linear box: locally with the decay rate 1/τ_eq + 1/τ_res, downstream as the export convolved
  * with downstream equilibration for at most the time at the surface (views.ts realisedWithin). The ledger's own L3
  * (steady split, independent of the horizon) and L5b (export treated as immediate, from a re-run with the horizon
- * parameter at each value) are listed beside it. Monthly equilibration states (ψ, τ_eq, local fraction) come from the
- * same run; months whose water lies outside a sampled series are marked "not measured".
+ * parameter at each value) are listed beside it; they are the t → ∞ limits of the time-limited columns. The part held
+ * in a closed box with no gas transfer (Lheld) is never realised: it is listed only when it is not 0. Monthly
+ * equilibration states (ψ, τ_eq, local fraction) come from the same run; months whose water lies outside a sampled
+ * series are marked "not measured".
  */
 import { useMemo } from 'react';
 import { YEAR_DAYS, type ReefModelInput, type ReefModelResult } from '../../../models/reef';
@@ -27,6 +29,9 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
   const sweep = useMemo(() => attempt(() => horizonSweep(input, r.values)), [input, r.values]);
   const ts = r.values.t_surface;
   const months = r.months;
+  // committed flux held in a closed box with no gas transfer: never realised at any horizon
+  const held = r.atmospheric.Lheld;
+  const heldNote = held !== 0 ? ` ${fmtSigned(scale.of(held))} ${scale.label} of L4 is held in the closed box with no gas transfer and is never realised.` : '';
   const x = months.map((m) => m.midDay);
   const psi = months.map((m) => m.psi);
   const psiIn = months.map((m) => m.psiInSitu);
@@ -68,7 +73,7 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
                 <>
                   Linear well-mixed box of the ledger, month by month: a change decays with 1/τ_eq + 1/τ_res, so L3(t) = Σ L4_m·f_local,m·(1 − e^(−t(1/τ_eq,m + 1/τ_res)));
                   what is flushed out equilibrates downstream with τ_eq,down for at most t_s at the surface (export convolved with downstream equilibration).
-                  As t grows these tend to the ledger’s L3 and L5b (table).
+                  As t grows these tend to the ledger’s L3 and L5b (table).{heldNote}
                 </>
               }
             />
@@ -100,6 +105,11 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
                     <th scope="col" className="n">
                       Ledger L5b (horizon parameter)
                     </th>
+                    {held !== 0 ? (
+                      <th scope="col" className="n">
+                        Ledger Lheld (held in the box, never realised)
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -114,6 +124,7 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
                       <td className="n">{fmtSigned(scale.of(h.notRealized))}</td>
                       <td className="n">{fmtSigned(scale.of(h.L3))}</td>
                       <td className="n">{fmtSigned(scale.of(h.L5b))}</td>
+                      {held !== 0 ? <td className="n">{fmtSigned(scale.of(h.Lheld))}</td> : null}
                     </tr>
                   ))}
                 </tbody>
@@ -122,7 +133,11 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
             <p className="rf-table__foot">
               The ledger’s L3 is the steady monthly split τ_res/(τ_res + τ_eq): every local exchange, whenever it happens, so it does not depend on the
               horizon. Its L5b treats the export as immediate and lets it equilibrate for min(t_s, horizon). The time-limited columns follow each change over
-              time, on the scale of τ_eq (annual mean {formatNumber(r.summary.tauEqMean, { sig: 3 })} d) and τ_res ({formatNumber(r.values.tau_res, { sig: 3 })} d).
+              time, on the scale of τ_eq (annual mean {formatNumber(r.summary.tauEqMean, { sig: 3 })} d) and τ_res ({formatNumber(r.values.tau_res, { sig: 3 })} d);
+              as t → ∞ they reach the ledger’s L3 and L5b (with t_s in place of min(t_s, horizon)).
+              {held !== 0
+                ? ' Lheld, the part held in a closed box with no gas transfer, neither equilibrates nor leaves: it stays in “not yet realised” at every horizon.'
+                : ''}{' '}
               The current horizon parameter is {formatNumber(r.values.horizon, { sig: 4 })} yr ({formatNumber(r.values.horizon * YEAR_DAYS, { sig: 4 })} d).
               The box-model tab shows the time course explicitly.
             </p>
@@ -147,11 +162,14 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
         />
         <LineChart
           title="Committed effect by month"
-          subtitle="mol C m⁻² of reef footprint per month; + = removal. Split into realised locally and exported."
+          subtitle={`mol C m⁻² of reef footprint per month; + = removal. Split into realised locally and exported${held !== 0 ? ', and held in the closed box (no gas transfer)' : ''}.`}
           series={[
             { id: 'L4', label: 'L4 committed', x, y: months.map((m) => r.atmospheric.monthly.L4[m.index]), markers: true, unit: 'mol C/m²' },
             { id: 'L3', label: 'L3 realised locally', x, y: months.map((m) => r.atmospheric.monthly.L3[m.index]), dash: '6 4', unit: 'mol C/m²' },
             { id: 'L5', label: 'L5 exported', x, y: months.map((m) => r.atmospheric.monthly.L5[m.index]), dash: '1.5 3.5', unit: 'mol C/m²' },
+            ...(held !== 0
+              ? [{ id: 'Lheld', label: 'Held in the box (never realised)', x, y: months.map((m) => r.atmospheric.monthly.Lheld[m.index]), dash: '8 3 2 3', unit: 'mol C/m²' }]
+              : []),
           ]}
           references={[{ orientation: 'y', value: 0 }]}
           includeZero
@@ -161,7 +179,10 @@ export function HorizonView({ r, input, scale }: { r: ReefModelResult; input: Om
         />
       </div>
 
-      <Card title="Monthly equilibration state" lede="Temperatures, ψ, gas transfer and the realised/exported split of every month (the deterministic run).">
+      <Card
+        title="Monthly equilibration state"
+        lede={`Temperatures, ψ, gas transfer and the realised/exported${held !== 0 ? '/held' : ''} split of every month (the deterministic run).`}
+      >
         <MonthsTable r={r} scenario={input.scenario} />
       </Card>
     </div>

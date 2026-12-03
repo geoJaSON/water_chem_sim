@@ -9,7 +9,6 @@
  * comes from src/engine (through src/processes); the steps replay from the starting water on every change.
  */
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import type { EngineOptions } from '../../../engine';
 import { CONSTANT_PRESETS } from '../../../engine/presets';
 import { Callout, Segmented } from '../../components';
 import { downloadText, fileStamp } from '../../lib/download';
@@ -29,14 +28,25 @@ import {
   parseScenarioFile,
   restoreLabState,
   sameConstants,
+  scenarioLoadNotice,
   STORAGE_KEY,
   storableState,
   toScenarioFile,
   type LabState,
+  type LoadNotice,
   type ViewId,
 } from './logic/scenario';
 import { numText } from './logic/util';
-import { buildWater, defaultWaterForm, parseConditions, resolveAtmosphere, type AtmosphereForm, type WaterForm } from './logic/water';
+import {
+  buildWater,
+  defaultWaterForm,
+  ownAtmosphereForm,
+  parseConditions,
+  resolveAtmosphere,
+  type AtmosphereForm,
+  type WaterForm,
+} from './logic/water';
+import { ScenarioLoadNotice } from './ScenarioNotice';
 import './processLab.css';
 
 const VIEWS: { value: ViewId; label: string; title: string }[] = [
@@ -46,13 +56,6 @@ const VIEWS: { value: ViewId; label: string; title: string }[] = [
   { value: 'electro', label: 'Electrochemical vs oyster', title: 'Acid-fate switch (synthesis F3)' },
   { value: 'field', label: 'Field data', title: 'Tomasetti et al. 2023 or your CSV' },
 ];
-
-interface LoadNotice {
-  title: string;
-  warnings: string[];
-  constants?: EngineOptions;
-  constantSetLabel?: string;
-}
 
 export default function ProcessLabModule() {
   const { options, atmosphere: settingsAtm, activePreset, applyPreset, setOption, setWorkingConditions, openSettings } = useSettings();
@@ -172,18 +175,13 @@ export default function ProcessLabModule() {
           return;
         }
         setState(parsed.state);
-        setNotice({
-          title: `Loaded ${f.name}`,
-          warnings: parsed.warnings,
-          constants: parsed.constants && !sameConstants(parsed.constants, options) ? parsed.constants : undefined,
-          constantSetLabel: parsed.constantSetLabel,
-        });
+        setNotice(scenarioLoadNotice(f.name, parsed));
       },
       () => setNotice({ title: `Could not read ${f.name}.`, warnings: [] }),
     );
   };
   const applySavedConstants = () => {
-    const c = notice?.constants;
+    const c = notice?.savedConstants;
     if (!c) return;
     const preset = CONSTANT_PRESETS.find((p) => sameConstants(p.options, c));
     if (preset) applyPreset(preset.id);
@@ -194,7 +192,14 @@ export default function ProcessLabModule() {
       setOption('totalBoron', c.totalBoron);
       setOption('pHScale', c.pHScale);
     }
-    setNotice((n) => (n ? { ...n, constants: undefined, title: `${n.title}; saved constants applied` } : n));
+    setNotice((n) => (n ? { ...n, savedConstants: undefined, title: `${n.title}; saved constants applied` } : n));
+  };
+  // The lab's own xCO₂ mode with the saved Settings atmosphere: reproduces the saved results, Settings unchanged.
+  const applySavedAtmosphere = () => {
+    const a = notice?.savedAtmosphere;
+    if (!a) return;
+    setAtm((f) => ownAtmosphereForm(f, a));
+    setNotice((n) => (n ? { ...n, savedAtmosphere: undefined, title: `${n.title}; saved atmosphere used for this tab` } : n));
   };
 
   const exportMeta = {
@@ -231,29 +236,15 @@ export default function ProcessLabModule() {
       <Intro open={state.introOpen} onToggle={(open) => (open !== state.introOpen ? patch({ introOpen: open }) : undefined)} />
 
       {notice ? (
-        <Callout tone={notice.warnings.length || notice.constants ? 'warn' : 'info'} title={notice.title}>
-          {notice.warnings.length ? (
-            <ul>
-              {notice.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          ) : null}
-          {notice.constants ? (
-            <p>
-              The scenario was saved with “{notice.constantSetLabel ?? 'another constant set'}”, which differs from the constants in use.{' '}
-              <button type="button" className="btn btn--small" onClick={applySavedConstants}>
-                Apply the saved constants
-              </button>{' '}
-              (this changes Constants for every tab).
-            </p>
-          ) : null}
-          <p>
-            <button type="button" className="btn btn--small btn--quiet" onClick={() => setNotice(null)}>
-              Dismiss
-            </button>
-          </p>
-        </Callout>
+        <ScenarioLoadNotice
+          notice={notice}
+          options={options}
+          settingsAtmosphere={settingsAtm}
+          labAtmosphereMode={state.atmosphere.mode}
+          onApplyConstants={applySavedConstants}
+          onUseSavedAtmosphere={applySavedAtmosphere}
+          onDismiss={() => setNotice(null)}
+        />
       ) : null}
 
       <div className="pl-viewbar">

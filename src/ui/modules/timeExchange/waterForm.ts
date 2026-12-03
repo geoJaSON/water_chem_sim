@@ -25,6 +25,7 @@ import {
 import { parseInputNumber } from '../../components/NumberField';
 import { describeError } from '../../lib/errors';
 import { isRecord } from '../../lib/storage';
+import { describeValue, joinPath, recordAt, reportNotRecord, reportReplaced, textValue } from './sanitize';
 
 export const PARAM_TYPES: readonly ParamType[] = ['alkalinity', 'dic', 'pH', 'pCO2', 'fCO2'];
 
@@ -351,33 +352,48 @@ export function parseWater(form: WaterForm, ctx: WaterContext): ParsedWater {
 // Storage / import
 // ---------------------------------------------------------------------------------------------------------------
 
-const s64 = (v: unknown, fallback: string) => (typeof v === 'string' && v.length <= 64 ? v : fallback);
-
-export function sanitizeWater(raw: unknown, fallback: WaterForm = DEFAULT_WATER): WaterForm {
-  if (!isRecord(raw)) return { ...fallback, values: { ...fallback.values } };
+/**
+ * Accept a stored/imported water form. A field present but unusable falls back to `fallback` and is listed in
+ * `warnings` under `path` (e.g. "initial.values.dic"); absent fields take the fallback silently.
+ */
+export function sanitizeWater(raw: unknown, fallback: WaterForm = DEFAULT_WATER, warnings?: string[], path = ''): WaterForm {
+  if (!isRecord(raw)) {
+    reportNotRecord(raw, path, warnings);
+    return { ...fallback, values: { ...fallback.values } };
+  }
   const pr = Array.isArray(raw.pair) ? raw.pair : [];
   const a = PARAM_TYPES.includes(pr[0] as ParamType) ? (pr[0] as ParamType) : fallback.pair[0];
   const b = PARAM_TYPES.includes(pr[1] as ParamType) ? (pr[1] as ParamType) : fallback.pair[1];
-  const vals = isRecord(raw.values) ? raw.values : {};
-  return {
-    pair: pairAllowed(a, b) ? [a, b] : fallback.pair,
+  const vals = recordAt(raw, 'values', path, warnings);
+  const out: WaterForm = {
+    pair: pairAllowed(a, b) ? [a, b] : [...fallback.pair],
     values: {
-      alkalinity: s64(vals.alkalinity, fallback.values.alkalinity),
-      dic: s64(vals.dic, fallback.values.dic),
-      pH: s64(vals.pH, fallback.values.pH),
-      pCO2: s64(vals.pCO2, fallback.values.pCO2),
-      fCO2: s64(vals.fCO2, fallback.values.fCO2),
+      alkalinity: textValue(vals.alkalinity, fallback.values.alkalinity),
+      dic: textValue(vals.dic, fallback.values.dic),
+      pH: textValue(vals.pH, fallback.values.pH),
+      pCO2: textValue(vals.pCO2, fallback.values.pCO2),
+      fCO2: textValue(vals.fCO2, fallback.values.fCO2),
     },
-    temperature: s64(raw.temperature, fallback.temperature),
-    salinity: s64(raw.salinity, fallback.salinity),
-    nitrate: s64(raw.nitrate, fallback.nitrate),
-    ammonium: s64(raw.ammonium, fallback.ammonium),
-    phosphate: s64(raw.phosphate, fallback.phosphate),
-    silicate: s64(raw.silicate, fallback.silicate),
-    sulfide: s64(raw.sulfide, fallback.sulfide),
+    temperature: textValue(raw.temperature, fallback.temperature),
+    salinity: textValue(raw.salinity, fallback.salinity),
+    nitrate: textValue(raw.nitrate, fallback.nitrate),
+    ammonium: textValue(raw.ammonium, fallback.ammonium),
+    phosphate: textValue(raw.phosphate, fallback.phosphate),
+    silicate: textValue(raw.silicate, fallback.silicate),
+    sulfide: textValue(raw.sulfide, fallback.sulfide),
     oxygenMode: raw.oxygenMode === 'value' || raw.oxygenMode === 'saturation' ? raw.oxygenMode : fallback.oxygenMode,
-    oxygen: s64(raw.oxygen, fallback.oxygen),
+    oxygen: textValue(raw.oxygen, fallback.oxygen),
     equilibrate: typeof raw.equilibrate === 'boolean' ? raw.equilibrate : fallback.equilibrate,
     presetId: typeof raw.presetId === 'string' && raw.presetId.length <= 64 ? raw.presetId : null,
   };
+  if (warnings) {
+    const pairPath = joinPath(path, 'pair');
+    if (raw.pair !== undefined && !(Array.isArray(raw.pair) && raw.pair.length === 2 && raw.pair[0] === out.pair[0] && raw.pair[1] === out.pair[1])) {
+      const shown = Array.isArray(raw.pair) ? raw.pair.map((p) => describeValue(p)).join(', ') : describeValue(raw.pair);
+      warnings.push(`${pairPath}: ${shown} is not a valid pair of parameters; ${out.pair.map((p) => describeValue(p)).join(', ')} was used instead.`);
+    }
+    reportReplaced(vals, out.values, joinPath(path, 'values'), warnings);
+    reportReplaced(raw, out, path, warnings);
+  }
+  return out;
 }

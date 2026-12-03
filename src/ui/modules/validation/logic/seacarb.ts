@@ -144,3 +144,7 @@ export const SEACARB_REPORT_SECTIONS: readonly [key: string, label: string][] = 
   ['nativeConstants', 'Constants, seacarb options'],
   ['nativeSystems', 'carb(), seacarb options'],
 ];
+
+/** Continues "All N tests of the file passed in that run" for the seacarb report: assertions 3–5 are tests. */
+export const SEACARB_TESTS_NOTE =
+  'including the attribution, no-patching and closed-form checks (assertions 3–5 above), which are pass/fail tests rather than per-value comparisons';

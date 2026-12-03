@@ -1,6 +1,6 @@
 {
   "generatedBy": "tests/engine.pyco2sys.test.ts",
-  "generatedAt": "2026-12-03T01:49:52.421Z",
+  "generatedAt": "2026-12-03T04:04:15.314Z",
   "reference": "PyCO2SYS 1.8.3.4 via validation/pyco2sys_reference.py",
   "tolerances": {
     "constantsAndTotals": "relative <= 1e-10",
@@ -12,7 +12,18 @@
   "summary": {
     "comparisons": 451085,
     "failures": 0,
-    "allWithinTolerance": true
+    "solveErrors": 0,
+    "allWithinTolerance": true,
+    "forwardScheme": {
+      "comparisons": 11880,
+      "failures": 0
+    }
+  },
+  "tests": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "failedNames": []
   },
   "constants": {
     "fixtureRows": 7344,
