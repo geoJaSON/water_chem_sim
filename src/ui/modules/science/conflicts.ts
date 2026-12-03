@@ -59,9 +59,9 @@ export const CONFLICTS: readonly ConflictRow[] = [
   {
     id: 'H6',
     issue: (f) =>
-      `Fodrie’s carbon factor 0.111 (labelled the C fraction of CaCO₃) times 0.95 understates inorganic carbon by 5–8 %: the stoichiometric C fraction is ${n(f.carbonPerCaCO3, 4)}.`,
-    resolution: 'Offer 0.1055, 0.111 and 0.114.',
-    source: 'FOD p.3; ext:reef_carbon A4',
+      `Fodrie’s printed carbon factor 0.111 (labelled the C fraction of CaCO₃) times 0.95 understates inorganic carbon by 5–8 %: the stoichiometric C fraction is ${n(f.carbonPerCaCO3, 4)}. The authors’ Dryad workbook applies 0.11 of the CaCO₃ mass instead, 3.5 % below 0.114.`,
+    resolution: 'The cored values stay on the workbook’s 0.11; the switch offers 0.111 (whole shell) and 0.114 (stoichiometric), rescaled from 0.11.',
+    source: 'FOD p.3; Dryad doi:10.5061/dryad.7nd95; ext:reef_carbon A3b, A4',
   },
   {
     id: 'H7',

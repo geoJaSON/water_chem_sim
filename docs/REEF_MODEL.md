@@ -26,7 +26,10 @@ Fodrie's F keeps his sign (positive = source) and is labelled as such.
 
 1. **Mechanistic**: biology → fluxes (sections 3–4).
 2. **Core accounting** (Fodrie mode): measured net inorganic and organic C accumulation (B_inorg, B_org, Mg C ha⁻¹ yr⁻¹)
-   → fluxes. Per-reef bootstrap from FOD (synthesis D2 table). A core records only the **net** inorganic change,
+   → fluxes. Per-reef bootstrap from FOD: the 19 per-reef values of the authors' Dryad workbook (doi:10.5061/dryad.7nd95;
+   core stock ÷ reef age, the data of FOD Fig. 3b; synthesis D2 table). The cored inorganic C is on the workbook's
+   shell-to-C basis, 0.11 of the CaCO₃ mass (FOD p.3 prints 0.95 × 0.111 = 0.1055); the shell-to-C switch rescales
+   B_inorg and L_core from 0.11 to 0.111 (whole shell) or 0.114 (stoichiometric). A core records only the **net** inorganic change,
    B_inorg = new shell retained − shell lost (FOD p.3: construction "cultch" vs coring "new growth + cultch"). The
    chemistry needs both parts. The input is the shell lost behind the net change, **L_core** (Mg C ha⁻¹ yr⁻¹, same
    shell-to-C basis as B_inorg; MISSING in the corpus, MA), raised with a warning to max(0, −B_inorg) when set below it;
@@ -43,8 +46,13 @@ Fodrie's F keeps his sign (positive = source) and is labelled as such.
    both). With f_diss < 1, forming the new shell is a release that the net change alone hides. Range of L_core [D]: 0
    (cultch that does not decay) to the average loss of the 102.8 Mg C ha⁻¹ of planted cultch at Waldbusser's 3-yr shell
    half-life over 14 yr, (1 − 0.5^(14/3))·102.8/14 = 7.05 Mg C ha⁻¹ yr⁻¹ (ext:reef_carbon D3: Fodrie's small net changes
-   need either slower cultch loss or substantial new shell production). Over 11 yr the same decay gives 8.61, but 10 of
-   the 19 reefs are 14 yr old and per-reef ages are not in the corpus; at 14 yr, losing all the cultch is only 7.34. The
+   need either slower cultch loss or substantial new shell production). 14 yr is the oldest per-reef age in the Dryad
+   workbook (5 reefs; the others are 13 yr (5), 11 yr (8) and 10 yr (1), where the same decay gives 7.52, 8.61 and 9.26),
+   so 7.05 is the smallest per-reef cap and the range is admissible for every reef; it is kept for every reef pending the
+   team's review (per-reef caps would raise it for the younger reefs). At 14 yr, losing all the cultch is only 7.34. The
+   lower limit max(0, −B_inorg) is 0–4.02 in the Dryad data (SM6). An estimate of the planted cultch lost from the
+   core sections (the bottom 15 cm of each reef as the planted layer; ext:reef_carbon D3) gives 0–6.29 per reef, inside
+   the range and at or above each reef's net loss; it is reported, not used. The
    loss, not the new shell, is the input because its bound holds for every reef, whereas the admissible new shell depends
    on each reef's own B_inorg (an independent G_core range would draw impossible pairs in the per-reef bootstrap). If
    the gross new shell is known (e.g. from oyster growth), enter L_core = G_core − B_inorg.
@@ -155,8 +163,10 @@ the others at their medians); sign-flip table (P(removal) with the parameter in 
 Tomasetti Shinnecock SR1/SR2 vs SC (D1; MISSING fields flagged; the seasonal maximum temperature is drawn between the
 SC summer mean of night/dawn-biased samples and the warmest sample, since the maximum of the daily-mean cycle cannot be
 below the summer mean), Fodrie NC by setting (D2: intertidal sandflat, subtidal sandflat, saltmarsh-fringing;
-core-accounting mode with per-reef bootstrap; the FOD p.6 count of reefs that lost inorganic C disagrees with the Fig. 3b
-readings, which is flagged), Team-site template (D12, runs as FOD subtidal/fringing analogue with computed ψ until site
+core-accounting mode with a bootstrap over the Dryad per-reef values; the FOD p.6 count of reefs that lost inorganic C
+(3 of 3 subtidal, 8 of 9 fringing) is the count of net-sink reefs, while the data show losses on 2 of 3 and 7 of 9, which
+is flagged; so are SM6's construction year and the workbook's carbon basis, 0.11 g C per g CaCO₃ and sediment organic C
+only), Team-site template (D12, runs as FOD subtidal/fringing analogue with computed ψ until site
 data are entered), Chen mesocosm (D3) for the farm contrast (temperature and salinity measured 8 Jun–6 Oct only: held
 at the last measured value outside it; no shell height, so no live-shell stock).
 

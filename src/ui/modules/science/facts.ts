@@ -4,9 +4,11 @@
  * the Tomasetti et al. (2023) Table 5 data or values PRINTED in the sources (listed below with their pages); none is
  * a stored result. Pure TS (no DOM).
  *
- * Printed inputs used ([P] = printed in the source; [F] = read from a figure; [D] = derived by an extractor):
+ * Printed inputs used ([P] = printed in the source; [F] = read from a figure; [D] = derived by an extractor; [R] = raw
+ * data archived by the authors):
  *  - Fodrie et al. 2017: F mean ± s.e. and n by setting, printed "95% CI" (FOD p.5 Fig. 3 caption, p.1, p.6) [P];
- *    B_inorg and B_org setting means from the per-reef readings of Fig. 3 (FOD p.5) [F]; disturbance stocks
+ *    B_inorg and B_org setting means computed from the per-reef values of the Dryad workbook (doi:10.5061/dryad.7nd95;
+ *    src/data/fodrie2017.ts) [R]; disturbance stocks
  *    C_org 3.71 (2.91–4.51) × 10⁸ Mg, C_inorg 1.39 (1.22–1.55) × 10⁹ Mg and the printed 16.88 × 10⁸ Mg CO₂ (FOD p.6) [P].
  *  - Chen et al. 2025: SOC_F / C_net shell = 1.23, 1.13, 1.16, 1.64 (Oy0.5–Oy4.0; CHEN Table 1 p.5) [P].
  *  - Sharifian et al. 2022 cases: OH⁻ added x and CaCO₃ precipitated p (mM) (SHA p.7, Fig. 7A; ext:cdr_mrv C6) [D].
@@ -26,6 +28,7 @@ import {
   type Conditions,
   type EngineOptions,
 } from '../../../engine';
+import { fodrieReefs } from '../../../data/fodrie2017';
 import { TOMASETTI_TABLE5, tomasettiPairs } from '../../../data/tomasetti2023';
 import { CM_PER_HOUR_TO_M_PER_DAY, airCO2, equilibrationTimescale, getProcess, makeWaterState } from '../../../processes';
 import { describeError } from '../../lib/errors';
@@ -64,16 +67,24 @@ export interface FodrieSetting {
   fMean: number;
   fSE: number;
   printedCI: [number, number];
-  /** setting means of net inorganic and organic C accumulation, Mg C ha⁻¹ yr⁻¹ (Fig. 3 readings) */
+  /** setting means of net inorganic and organic C accumulation, Mg C ha⁻¹ yr⁻¹ (per-reef Dryad values [R]) */
   bInorg: number;
   bOrg: number;
 }
 
-export const FODRIE_SETTINGS: readonly FodrieSetting[] = [
-  { id: 'intertidal', label: 'Intertidal sandflat', n: 7, fMean: 7.1, fSE: 1.2, printedCI: [1.0, 13.1], bInorg: 15.2, bOrg: 2.02 },
-  { id: 'subtidal', label: 'Subtidal sandflat', n: 3, fMean: -1.0, fSE: 0.4, printedCI: [-2.4, 0.3], bInorg: -0.23, bOrg: 0.9 },
-  { id: 'fringing', label: 'Saltmarsh-fringing', n: 9, fMean: -1.3, fSE: 0.4, printedCI: [-4.1, 1.4], bInorg: -0.9, bOrg: 0.74 },
-];
+/** Mean of a per-reef Dryad value over the reefs of one setting. */
+function settingMean(id: FodrieSetting['id'], key: 'bInorg' | 'bOrg'): number {
+  const reefs = fodrieReefs(id);
+  return reefs.reduce((a, r) => a + r[key], 0) / reefs.length;
+}
+
+export const FODRIE_SETTINGS: readonly FodrieSetting[] = (
+  [
+    { id: 'intertidal', label: 'Intertidal sandflat', n: 7, fMean: 7.1, fSE: 1.2, printedCI: [1.0, 13.1] },
+    { id: 'subtidal', label: 'Subtidal sandflat', n: 3, fMean: -1.0, fSE: 0.4, printedCI: [-2.4, 0.3] },
+    { id: 'fringing', label: 'Saltmarsh-fringing', n: 9, fMean: -1.3, fSE: 0.4, printedCI: [-4.1, 1.4] },
+  ] as const
+).map((s) => ({ ...s, printedCI: [...s.printedCI] as [number, number], bInorg: settingMean(s.id, 'bInorg'), bOrg: settingMean(s.id, 'bOrg') }));
 
 /** Fodrie's fixed ψ (FOD p.3, after Ware et al. 1992) and Pernet's printed ψ (PER p.12). */
 export const PSI_FODRIE = 0.6;

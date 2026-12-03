@@ -145,20 +145,32 @@ function coreParams(reefs: { bInorg: number; bOrg: number }[], source: string): 
       value: avg(bi),
       dist: { kind: 'empirical', values: bi, group: 'coreReef' },
       source,
-      note: 'Per-reef values [F] sampled jointly with B_org (reef-level bootstrap); value = mean of the reefs [D]. For the bootstrap of the setting mean set the same resample = n on B_inorg and B_org.',
+      note: 'Per-reef values (Dryad workbook [R]) sampled jointly with B_org (reef-level bootstrap); value = mean of the reefs [D]. For the bootstrap of the setting mean set the same resample = n on B_inorg and B_org.',
     },
     B_org: {
       value: avg(bo),
       dist: { kind: 'empirical', values: bo, group: 'coreReef' },
       source,
-      note: 'Per-reef values [F] sampled jointly with B_inorg; value = mean of the reefs [D]. A resample n must be the same as on B_inorg.',
+      note: 'Per-reef values (Dryad workbook [R]) sampled jointly with B_inorg; value = mean of the reefs [D]. A resample n must be the same as on B_inorg.',
     },
   };
 }
 
-/** FOD p.6 text vs the Fig. 3b readings (src/data/fodrie2017.ts). */
-const FODRIE_TEXT_FIGURE_CONFLICT =
-  'FOD p.6 text: net inorganic-C loss on 3 of 3 subtidal and 8 of 9 fringing reefs; Fig. 3b readings give gains on S-3 (+0.4, consistent with its plotted F ≈ −0.3) and three fringing reefs (+0.2, +0.2, +4.1). Text and figure disagree; replace with the Dryad values (doi:10.5061/dryad.7nd95).';
+/** FOD p.6 text vs the Dryad per-reef values (src/data/fodrie2017.ts): the data agree with Fig. 3b, not the text. */
+const FODRIE_LOSS_COUNT_FLAG =
+  'FOD p.6 text: net inorganic C fell on 3 of 3 subtidal and 8 of 9 fringing reefs. The Dryad data (plotted in Fig. 3b) show 2 of 3 and 7 of 9: SF9 (+0.44), SM2 (+4.03) and SM3 (+0.19 Mg C ha⁻¹ yr⁻¹) gained, and SM9 lost only 0.009. The printed counts equal the numbers of net-sink reefs (F < 0). The presets use the data.';
+
+/** How the Dryad workbook converts shell and sediment to carbon (src/data/fodrie2017.ts header). */
+const FODRIE_WORKBOOK_BASIS_FLAG =
+  'The Dryad workbook converts carbonate to carbon at 0.11 g C per g CaCO₃ (cultch 102.79 Mg C ha⁻¹), not the 0.95 × 0.111 = 0.1055 of FOD p.3; the shell-to-C switch rescales the cored inorganic C from 0.11. Its organic C is sediment organic C only (FOD p.3 also counts shell organic C, 0.0136 × 0.36 of the shell).';
+
+/** SM7: the workbook's inorganic-C total skips the reef's top section (fringing reefs). */
+const FODRIE_SM7_SUM_FLAG =
+  'SM7: the Dryad workbook’s inorganic-C total for this reef (sheet Restor Summ .6 Correct, K13 = SUM(D87:D90)) leaves out its top 5-cm section (26.53 Mg C ha⁻¹), which its organic total includes. With it, SM7 gained net inorganic C (B_inorg +0.18 instead of −1.86; F −0.44 instead of −1.67 Mg C ha⁻¹ yr⁻¹), the fringing reefs lost inorganic C on 6 of 9 and their mean F is −1.20 (printed −1.3). The presets keep the workbook’s values.';
+
+/** SM6: construction year and age (fringing reefs). */
+const FODRIE_SM6_AGE_FLAG =
+  'SM6 is listed as built in 2000 and annualised over 11 yr (ESM table S1; Dryad workbook), but the workbook’s raw-data sheets call it SG4-1997 and it was counted in 2010 like the 1997 reefs (FOD p.3). Over 13–14 yr its B_inorg and B_org would be 0.79–0.85 times as large.';
 
 /** Why the shell lost behind the net change (L_core) is an input in core mode (REEF_MODEL.md §2). */
 const CORE_GROSS_SHELL_FLAG =
@@ -167,31 +179,32 @@ const CORE_GROSS_SHELL_FLAG =
 const FODRIE_FLAGS = [
   'NC water chemistry (T, S, TA, DIC) is MISSING (FOD measured none): ψ is computed from wide user-set estuarine conditions (synthesis D2, B4).',
   'Hydrodynamics, wind and k are MISSING for the NC sites: realised vs exported splits are illustrative.',
-  'Per-reef B_inorg and B_org are figure readings [F]; exact values are on Dryad (doi:10.5061/dryad.7nd95).',
-  FODRIE_TEXT_FIGURE_CONFLICT,
+  FODRIE_LOSS_COUNT_FLAG,
   CORE_GROSS_SHELL_FLAG,
-  'Densities exist for 10 of 19 reefs; the ESM table S1 is not in the corpus.',
+  FODRIE_WORKBOOK_BASIS_FLAG,
+  'Live-oyster densities (2010 quadrats; ESM table S1) exist for 11 of 19 reefs: the 4 intertidal and 6 fringing reefs built in 1997, and SM6; no subtidal reef was counted. The printed density of the sink reefs (111 ± 19 per 0.25 m², FOD p.6) is the mean ± s.e. of the 7 counted fringing reefs, SM2 (a net source) included.',
 ];
 
 const FODRIE_CAVEATS = [
   'Accumulation is not burial: decade-old cores include the taphonomically active zone (FOD p.2; ext:reef_carbon A4 E6).',
   'One 10-cm core at each reef centre is scaled to a hectare of reef (not of landscape).',
   'Fodrie applies ψ = 0.6 (coral reefs, Ware et al. 1992) and credits net inorganic loss as dissolution (f_diss = 1, so the shell turnover behind the net change drops out) with no counterfactual dissolution of the planted shell (f_cf,shell = 0), and all organic accumulation (f_cf = 0, permanence 1).',
-  'The printed "95% CI" is about mean ± 2 SD of reefs, not a CI of the mean (synthesis H2).',
+  'The printed "95% CI" is mean ± 2 SD of reefs (reproduced from the Dryad values), not a CI of the mean (synthesis H2); the printed fringing s.e. (0.4) divides the SD by √10 although n = 9 (0.46).',
 ];
 
 function fodriePreset(setting: FodrieSetting): ReefScenario {
   const info = FODRIE_SETTINGS[setting];
   const reefs = fodrieReefs(setting);
+  const ages = reefs.map((r) => r.ageYears);
   const params = withOverrides(baseParams(), {
     A_reef: { value: 15, source: 'FOD p.2: experimental mounds 5 × 3 × 0.15 m' },
     ...UNKNOWN_WATER,
-    ...coreParams(reefs, `FOD p.5 Fig. 3b [F] (ext:reef_carbon A3b): ${info.label.toLowerCase()} reefs, n = ${reefs.length}`),
+    ...coreParams(reefs, `Dryad doi:10.5061/dryad.7nd95 [R], the data of FOD Fig. 3b (ext:reef_carbon A3b): ${info.label.toLowerCase()} reefs, n = ${reefs.length}`),
   });
   return {
     id: `fodrie2017-${setting}`,
     label: `Fodrie et al. 2017: ${info.label} (NC)`,
-    description: `North Carolina experimental reefs (${info.label.toLowerCase()}, n = ${info.n}, 11–14 yr old in 2011) in core-accounting mode: cored net inorganic and organic C accumulation → fluxes, with a per-reef bootstrap. Fodrie's own F = 0.6·B_inorg − B_org is shown next to the full carbonate ledger.`,
+    description: `North Carolina experimental reefs (${info.label.toLowerCase()}, n = ${info.n}, ${Math.min(...ages)}–${Math.max(...ages)} yr old when cored) in core-accounting mode: cored net inorganic and organic C accumulation → fluxes, with a per-reef bootstrap. Fodrie's own F = 0.6·B_inorg − B_org is shown next to the full carbonate ledger.`,
     mode: 'core',
     constantsPresetId: 'estuarine_millero2010',
     atmosphere: ATMOSPHERE_420,
@@ -203,12 +216,14 @@ function fodriePreset(setting: FodrieSetting): ReefScenario {
     core: {
       reefIds: reefs.map((r) => r.id),
       analogue: info.label,
-      source: `FOD p.5 Fig. 3 [F]; printed setting F ${info.F.mean} ± ${info.F.se} (mean ± s.e., n = ${info.n}; FOD p.1, p.6); initial cultch ${FODRIE_CONSTANTS.cultchMgCPerHa} Mg C ha⁻¹ (FOD p.6).`,
+      source: `Dryad doi:10.5061/dryad.7nd95 [R]: per-reef core stocks ÷ reef age, the data of FOD Fig. 3b; printed setting F ${info.F.mean} ± ${info.F.se} (mean ± s.e., n = ${info.n}; FOD p.1, p.6); initial cultch ${FODRIE_CONSTANTS.cultchMgCPerHa} Mg C ha⁻¹ (FOD p.6).`,
     },
     box: { areaFraction: 1e-4, note: 'Receiving-box area MISSING: the reef is assumed to cover 0.01% of the box (assumption; used only by L2 and the box-model run).' },
-    flags: FODRIE_FLAGS,
+    flags: setting === 'fringing' ? [...FODRIE_FLAGS, FODRIE_SM6_AGE_FLAG, FODRIE_SM7_SUM_FLAG] : [...FODRIE_FLAGS],
     caveats: FODRIE_CAVEATS,
-    sources: ['Fodrie et al. (2017) Proc. R. Soc. B 284:20170891 (FOD); synthesis C6, D2; docs/literature/reef_carbon.md A3.'],
+    sources: [
+      'Fodrie et al. (2017) Proc. R. Soc. B 284:20170891 (FOD) and the authors’ Dryad workbook (doi:10.5061/dryad.7nd95); synthesis C6, D2; docs/literature/reef_carbon.md A3.',
+    ],
   };
 }
 
@@ -221,7 +236,7 @@ function teamPreset(): ReefScenario {
   const params = withOverrides(baseParams(), {
     A_reef: { value: 15, status: 'MA', source: 'Team reef footprint MISSING; FOD mound size used (FOD p.2)' },
     ...UNKNOWN_WATER,
-    ...coreParams(reefs, 'FOD p.5 Fig. 3b [F]: subtidal sandflat + saltmarsh-fringing reefs pooled as the analogue (synthesis D12)'),
+    ...coreParams(reefs, 'Dryad doi:10.5061/dryad.7nd95 [R], the data of FOD Fig. 3b: subtidal sandflat + saltmarsh-fringing reefs pooled as the analogue (synthesis D12)'),
   });
   return {
     id: 'team-template',
@@ -236,14 +251,17 @@ function teamPreset(): ReefScenario {
     switches: { ...DEFAULT_SWITCHES, teamAlgorithm: true, teamProvenance: 'reef-formed', psiFodrie: 'computed', cultchProvenance: 'imported' },
     water: { temperature: { kind: 'cosine' }, salinity: { kind: 'param' }, carbonate: { kind: 'pco2Offset' } },
     season: { kind: 'temperature' },
-    core: { reefIds: reefs.map((r) => r.id), analogue: 'FOD subtidal sandflat + saltmarsh-fringing', source: 'FOD p.5 Fig. 3 [F]; synthesis D12.' },
+    core: { reefIds: reefs.map((r) => r.id), analogue: 'FOD subtidal sandflat + saltmarsh-fringing', source: 'Dryad doi:10.5061/dryad.7nd95 [R] (the data of FOD Fig. 3); synthesis D12.' },
     box: { areaFraction: 1e-4, note: 'Receiving-box area MISSING: the reef is assumed to cover 0.01% of the box (assumption; used only by L2 and the box-model run).' },
     flags: [
       'ALL site inputs are MISSING (synthesis D12): water chemistry (two carbonate parameters, T, S, nutrients) through a full year; depth, currents, residence time, wind; oyster density, size and growth; planted-shell mass and mineralogy; sediment OC and inorganic-C cores with dating or reef age; denitrification, sulfate reduction, AVS and pyrite; macroalgae.',
       'Extrapolation: FOD settings were sandy or mudflat with grain size unquantified; the team sites are clay or fine sediment (synthesis H3).',
       'The team algorithm credits part of the elevated inorganic C as removal; no corpus source supports that (synthesis F21). Its chemistry value is shown for each provenance option.',
-      FODRIE_TEXT_FIGURE_CONFLICT,
+      FODRIE_LOSS_COUNT_FLAG,
       CORE_GROSS_SHELL_FLAG,
+      FODRIE_WORKBOOK_BASIS_FLAG,
+      FODRIE_SM6_AGE_FLAG,
+      FODRIE_SM7_SUM_FLAG,
     ],
     caveats: [...FODRIE_CAVEATS],
     sources: ['Team write-ups TW1 §1.0 and TW2 (opening); synthesis D12, F21, F22; Fodrie et al. (2017).'],

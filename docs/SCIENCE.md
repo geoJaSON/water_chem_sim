@@ -486,8 +486,9 @@ PL03 p.304–305).
   counterfactual fate of imported shell; gross shell production behind a core's net inorganic change.
 - Macroalgae: NPP, C:N:P and fate (T23 cites Atkinson & Smith 1983 without values).
 - Special phases: Ksp of amorphous CaCO₃ and brucite.
-- Supplementary data not in the corpus: FOD ESM S1 and Dryad doi:10.5061/dryad.7nd95; T23 Dryad
-  doi:10.5061/dryad.37pvmcvrq; WAL Appendix A1; UNZ, CHEN, HOO, HE24 and SHA supplements.
+- Supplementary data not in the corpus: T23 Dryad doi:10.5061/dryad.37pvmcvrq; WAL Appendix A1; UNZ, CHEN, HOO,
+  HE24 and SHA supplements. (FOD's Dryad workbook doi:10.5061/dryad.7nd95 and ESM table S1 now supply the per-reef
+  values, ages and densities.)
 
 Reef parameters with status MA (synthesis C1–C7): f_live; τ_res (Shinnecock); U₁₀ and k; nutrients; ρ_NG; m_s;
 adult mortality; E_N; B_dep; ε_bur; f_cf; pathway split; D_N; SRR; f_pyr; dissolution versus Ω; f_diss; planted shell
@@ -532,8 +533,9 @@ the 0.03 and the counter-pump sentence, but not that preceding sentence.
 **F4. ψ = 0.6 is a usable constant.** Side: method. Who: FOD p.3 (after Ware et al. 1992); HE24 p.2. Test: ψ computed for
 the site; Monte Carlo with ψ recomputed. Supports if site ψ ≈ 0.6. Refutes if it differs materially. Evidence: **0.6 is at
 the low end.** Estuarine grid at 420 µatm (S 15–35, TA 1500–2300, 5–25 °C; Millero 2010): 0.638–0.893. Shinnecock water
-0.676 (25.3 °C) to 0.819 (5 °C). Fodrie's F at ψ = 0.676: intertidal 8.25 (7.10 at 0.6), subtidal −1.06, fringing −1.35
-Mg C ha⁻¹ yr⁻¹: a larger ψ enlarges the intertidal source and slightly deepens the other two sinks.
+0.676 (25.3 °C) to 0.819 (5 °C). Fodrie's F at ψ = 0.676 (Dryad per-reef means): intertidal 8.22 (7.07 at 0.6),
+subtidal −1.05, fringing −1.41 Mg C ha⁻¹ yr⁻¹: a larger ψ enlarges the intertidal source and slightly deepens the other
+two sinks.
 
 **F5. Calcification CO₂ goes to the air at the same time as calcification.** Side: source. Who: HE24 p.2
 ("simultaneously releasing 0.6 mol of CO₂ into the atmosphere"). Test: pulse, realised vs exported (Time & exchange).
@@ -606,9 +608,9 @@ calcification (net ≈ 0 over the cycle). Dissolution kinetics are MISSING; Pern
 **F15. Subtidal and fringing reefs are net sinks; intertidal reefs are sources (FOD p.1, p.6).** Side: sink. Test: Fodrie
 preset by setting (D2). Evidence: **mixed.** The printed "95% CI" of both sink settings include 0 (≈ ±2 SD of reefs);
 t-based CI of the mean: intertidal 4.2 to 10.0, subtidal −2.7 to 0.7, fringing −2.2 to −0.4 (of the two sink settings
-only the fringing mean excludes 0; the intertidal source mean excludes it too); about 42 % of the fringing
-sink is cultch-loss credit (without it, −0.90 subtidal and −0.74 fringing); natural reefs were slight sources (FOD p.6);
-ψ was fixed.
+only the fringing mean excludes 0; the intertidal source mean excludes it too); about 44 % of the fringing
+sink is cultch-loss credit (without it, −0.92 subtidal and −0.76 fringing; Dryad per-reef means); natural reefs were
+slight sources (FOD p.6); ψ was fixed.
 
 **F16. Reef calcification drives the T23 deficits (T23 p.1, p.10) vs too large for local calcification (critique §2).**
 Side: method. Test: transit-time kernel, three-tracer closure. Evidence: **unresolved.** Mean ΔTA −30.4 µmol kg⁻¹ (18
@@ -655,7 +657,7 @@ local factors (PER p.8); reefs are mixed (PER p.4 counts FOD as both); no reef s
 PER p.8 (shellfish "are sources of CO₂, even when the whole ecosystem is considered"); Pernet also reports Fodrie's
 reefs as either sources or sinks (PER p.4). Listed as an overreach to avoid (ext:reef_carbon A7.12;
 ext:chem_fundamentals).
-Evidence: **overreach**: with ψ = 0.676 Fodrie's subtidal and fringing means stay negative (−1.06 and −1.35,
+Evidence: **overreach**: with ψ = 0.676 Fodrie's subtidal and fringing means stay negative (−1.05 and −1.41,
 + = source).
 
 ---
@@ -738,7 +740,7 @@ correct removal condition is x > p(2 − 1/β), not x > 2p (H18).
 | H3 | Team sites are clay; FOD sandy or mudflat, grain size unquantified | flag FOD presets as an extrapolation | FOD p.5, p.7; TW1 |
 | H4 | T23 Redfield TA +18 / −14 vs +17 / −15 | registry uses +17 / −15 | T23 p.5 |
 | H5 | CHEN applies the nitrate coefficient with NH₄Cl fertiliser | N-source switch, NH₄⁺ default for D3 | CHEN p.6–7 |
-| H6 | FOD carbon factor 0.111 × 0.95 understates inorganic C by 5–8 % (C/CaCO₃ = 0.1200) | offer 0.1055, 0.111, 0.114 | FOD p.3 |
+| H6 | FOD's printed carbon factor 0.111 × 0.95 understates inorganic C by 5–8 % (C/CaCO₃ = 0.1200); the Dryad workbook applies 0.11 of the CaCO₃ mass | cored values stay on 0.11; offer 0.111 and 0.114, rescaled from 0.11 | FOD p.3; Dryad |
 | H7 | TW1 §1.1.4 quotes Zeebe's 0.03 (closed-system CO₂* rise) and the counter-pump sentence but omits Zeebe's statement that CaCO₃ production tends to increase atmospheric CO₂; the 0.03 must not be read as the CO₂ released (ψ) | closed-system rise and ψ shown side by side | ZEE p.146; TW1 §1.1.4 |
 | H8 | Fixed ψ 0.6 vs computed 0.64–0.89 (estuarine, air); in-situ ψ (0.67–0.93) ≠ equilibrium ψ (0.66–0.71) for T23 waters | compute ψ at the equilibration state | synthesis B4 |
 | H9 | pCO₂-neutral threshold stated as ≈1; computed s = 1.10–1.25 at the air | compute and draw s | A2, F2 |

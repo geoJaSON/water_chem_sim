@@ -153,7 +153,7 @@ describe('claims and Minor Point numbers', () => {
     expect(facts.tau.o2High).toBeCloseTo(4.17, 2);
     expect(facts.tau.o2Low).toBeCloseTo(1.67, 2);
   });
-  it('Fodrie: t-CI of the mean 4.2–10.0, −2.7–0.7, −2.2–−0.4; F at ψ 0.6 reproduces the printed means', () => {
+  it('Fodrie: t-CI of the mean 4.2–10.0, −2.7–0.7, −2.2–−0.4; F at ψ 0.6 from the Dryad means reproduces the printed means', () => {
     const r = Object.fromEntries(facts.fodrie.rows.map((x) => [x.setting.id, x]));
     expect(r.intertidal.tCI.lower).toBeCloseTo(4.16, 1);
     expect(r.intertidal.tCI.upper).toBeCloseTo(10.04, 1);
@@ -161,10 +161,13 @@ describe('claims and Minor Point numbers', () => {
     expect(r.subtidal.tCI.upper).toBeCloseTo(0.72, 1);
     expect(r.fringing.tCI.lower).toBeCloseTo(-2.22, 1);
     expect(r.fringing.tCI.upper).toBeCloseTo(-0.38, 1);
-    expect(r.intertidal.fAtFodriePsi).toBeCloseTo(7.1, 1);
-    expect(r.subtidal.fAtFodriePsi).toBeCloseTo(-1.04, 2);
-    expect(r.fringing.fAtFodriePsi).toBeCloseTo(-1.28, 2);
-    expect(facts.fodrie.fringingCreditShare).toBeCloseTo(0.42, 2);
+    expect(r.intertidal.fAtFodriePsi).toBeCloseTo(7.0695, 3);
+    expect(r.subtidal.fAtFodriePsi).toBeCloseTo(-1.0368, 3);
+    expect(r.fringing.fAtFodriePsi).toBeCloseTo(-1.3383, 3);
+    expect(facts.fodrie.fringingCreditShare).toBeCloseTo(0.4357, 3);
+    // without the dissolution credit F = −B_org: −0.92 (subtidal) and −0.76 (fringing)
+    expect(r.subtidal.fNoDissolutionCredit).toBeCloseTo(-0.9151, 3);
+    expect(r.fringing.fNoDissolutionCredit).toBeCloseTo(-0.7553, 3);
     expect(facts.fodrie.breakEvenDissolution.mean).toBeCloseTo(0.445, 2);
     expect(facts.fodrie.breakEvenDissolution.upper).toBeCloseTo(0.485, 2);
     expect(facts.fodrie.breakEvenDissolution.lower).toBeCloseTo(0.398, 2);

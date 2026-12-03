@@ -1,6 +1,6 @@
 {
   "generatedBy": "tests/engine.pyco2sys.test.ts",
-  "generatedAt": "2026-12-03T00:02:51.113Z",
+  "generatedAt": "2026-12-03T01:49:52.421Z",
   "reference": "PyCO2SYS 1.8.3.4 via validation/pyco2sys_reference.py",
   "tolerances": {
     "constantsAndTotals": "relative <= 1e-10",

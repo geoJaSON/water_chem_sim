@@ -21,7 +21,7 @@ Written for the water-chemistry simulator (modules 1–4). Extraction date: 2026
   - **Derived:** computed here from printed numbers, with the formula shown. Some derived values use standard atomic weights (C 12.011; CaCO3 100.087; CO2 44.0095 g mol⁻¹). These weights are general chemistry, not numbers from the papers.
 - **Sign convention (Fodrie).** F > 0 means a CO2 source to the atmosphere; F < 0 means a sink. Fodrie's "CO2-related flux" is written **F**. Net inorganic-C and organic-C accumulation rates are written **B_inorg** and **B_org** (Mg C ha⁻¹ yr⁻¹).
 - **Quoting.** For copyright reasons, the "Anchor" columns give a locator (section, paragraph or figure) plus the number **as printed**, not a sentence quote. The whole file contains only one short verbatim phrase, the contested claim in C2.
-- **Missing supplementary data.** These are not in the project folder: Fodrie's ESM (table S1, figs S1–S6) and raw data (Dryad doi:10.5061/dryad.7nd95), and Waldbusser's Appendix (Ecological Archives E094-076-A1: TA–salinity polynomial, Table A1). Values that live only there could not be extracted.
+- **Supplementary data.** Fodrie's raw-data workbook (Dryad doi:10.5061/dryad.7nd95) and ESM (table S1 and the text of figs S1–S6) were read on 2026-12-02 (A3b); the workbook itself is not stored in the project. Waldbusser's Appendix (Ecological Archives E094-076-A1: TA–salinity polynomial, Table A1) is still missing; values that live only there could not be extracted.
 
 ---
 
@@ -46,7 +46,7 @@ Fodrie FJ, Rodriguez AB, Gittman RK, Grabowski JH, Lindquist NL, Peterson CH, Pi
 - Sediment beneath each reef served as the "no-reef" control (a before–after design, p. 2).
 
 **Other measurements.**
-- Live-oyster density: random 0.25 m² quadrats on the 10 reefs built in 1997 (pp. 2–3).
+- Live-oyster density: random 0.25 m² quadrats on the 10 reefs built in 1997 (pp. 2–3). (The workbook has four 2010 quadrats on each of 11 reefs: those ten and SM6, listed as built in 2000; A3b.)
 - Vertical accretion: terrestrial laser scanning (Riegl LMS-Z210ii, resolution better than 1.5 cm; endpoint method against NAVD88) (p. 3).
 - Natural-reef ages: radiocarbon dating of articulated oysters at each reef base (WHOI; CALIB 7.1; 95% calibrated ranges; BP relative to AD 1950) (p. 2).
 - Statistics: regressions with model order chosen by AIC, then ANOVA across the three settings with Fisher's post hoc test (pp. 3–4).
@@ -63,15 +63,15 @@ Fodrie FJ, Rodriguez AB, Gittman RK, Grabowski JH, Lindquist NL, Peterson CH, Pi
    - **No test of either sink mean against zero is reported.**
 3. **Organic-C accumulation in decade-old reefs was 0.3–2.7 Mg org-C ha⁻¹ yr⁻¹.** The paper calls this equivalent to recognised blue-carbon sinks (global mean 1.23 Mg org-C ha⁻¹ yr⁻¹, refs 4 and 28) (pp. 4–5).
 4. **Organic C was nearly absent in sediment beneath reefs** (the pre-reef control). The paper concludes that reef presence was essential for long-term organic burial in these sandy settings (p. 5, Fig. 1).
-5. **Both carbon pools rose with oyster density, along a curve** (Fig. 3a; R² = 0.59–0.61; density data for 10 of 19 reefs). Reefs that were net sinks typically had fewer than 200 live oysters per 0.25 m² (Fig. 3 caption, p. 5).
+5. **Both carbon pools rose with oyster density, along a curve** (Fig. 3a; R² = 0.59–0.61; density data for 10 of 19 reefs; table S1 and the workbook list 11, A3b). Reefs that were net sinks typically had fewer than 200 live oysters per 0.25 m² (Fig. 3 caption, p. 5).
 6. **Organic and inorganic burial moved together on sandflats but not on marsh edges.**
    - Sandflat reefs: among reefs R² = 0.81, p = 0.004; within reefs R² = 0.35, p < 0.001. The intertidal reefs drove this.
    - Saltmarsh-fringing reefs: no relationship. Fig. 3b gives R² = 0.02, p = 0.722; the text gives R² ≤ 0.08, p ≫ 0.05 (pp. 5–6).
 7. **Carbon composition by weight differed by setting.** Intertidal sandflat: 86% inorganic, 14% organic. Fringing and subtidal: 68% organic, 32% inorganic (p. 6).
 8. **Most subtidal and fringing reefs lost inorganic C.** Net inorganic C fell in 3 of 3 subtidal and 8 of 9 fringing reefs, because cultch dissolution slightly outpaced new shell production and burial. Initial cultch was 102.8 Mg inorg-C ha⁻¹ (p. 6).
-   - **Text and figure disagree (checked 2026-12).** The Fig. 3b readings in A3b give a loss on 2 of 3 subtidal reefs (S-3 +0.4, consistent with its plotted F ≈ −0.3) and 6 of 9 fringing reefs (gains +0.2, +0.2, +4.1). The Dryad values (doi:10.5061/dryad.7nd95) would settle which is right.
+   - **The data disagree with the text (Dryad, checked 2026-12-02).** The per-reef values (A3b) show a net loss on 2 of 3 subtidal reefs (SF9 gained +0.44 Mg C ha⁻¹ yr⁻¹) and 7 of 9 fringing reefs (SM2 +4.03 and SM3 +0.19 gained; SM9 lost 0.009), as Fig. 3b shows. The printed counts, 3 of 3 and 8 of 9, equal the numbers of net-sink reefs (F < 0).
 9. **The authors' explanation is oyster growth form.**
-   - Sink reefs carried thin veneers of live oysters (111 ± 19 per 0.25 m²). These deposited organic matter without long-term shell accumulation.
+   - Sink reefs carried thin veneers of live oysters (111 ± 19 per 0.25 m²). These deposited organic matter without long-term shell accumulation. (In the workbook the 111 ± 19 is the 7 counted fringing reefs, SM2, a net source, included; no subtidal reef was counted. A3b.)
    - Intertidal sandflat reefs carried tightly cemented clusters (874 ± 159 per 0.25 m²) under lower predation and bioerosion (ref 27), so their shell was preserved (p. 6).
 10. **The fastest-accreting reefs were the largest sources.** Maximum accretion was 3.85 cm yr⁻¹ (p. 6). For sandflat reefs, F vs accretion gave R² = 0.89, p < 0.001.
     - The figure shows apparent thresholds at a substrate elevation of −70 cm NAVD88 and an accretion rate of about 1.0 cm yr⁻¹ (p. 5).
@@ -124,7 +124,7 @@ Fodrie FJ, Rodriguez AB, Gittman RK, Grabowski JH, Lindquist NL, Peterson CH, Pi
 | F19 | Live-oyster density on sink reefs | 111 ± 19 | oysters per 0.25 m² | ± undefined (s.e. likely); n not stated | Subtidal sandflat and fringing reefs pooled | 6 | Results ¶3: "111 ± 19" |
 | F20 | Live-oyster density, intertidal sandflat | 874 ± 159 | individuals per 0.25 m² | as F19 | Tightly cemented clusters | 6 | Results ¶3: "874 ± 159" |
 | F21 | Density below which reefs were typically sinks | <200 | live oysters per 0.25 m² | typical, not a strict cut-off | With ψ = 0.6 | 5 | Fig. 3 caption (a): "200" |
-| F22 | F, intertidal sandflat | +7.1 ± 1.2 | Mg C ha⁻¹ yr⁻¹ | Mean ± s.e.; n = 7; printed "95% CI" 1.0 to 13.1 | Experimental reefs, 11–14 yr old | 1, 5, 6 | Abstract; Fig. 3 caption (c); Results ¶3: "7.1 ± 1.2" |
+| F22 | F, intertidal sandflat | +7.1 ± 1.2 | Mg C ha⁻¹ yr⁻¹ | Mean ± s.e.; n = 7; printed "95% CI" 1.0 to 13.1 | Experimental reefs, 10–14 yr old (workbook ages, A3b) | 1, 5, 6 | Abstract; Fig. 3 caption (c); Results ¶3: "7.1 ± 1.2" |
 | F23 | F, subtidal sandflat | −1.0 ± 0.4 | Mg C ha⁻¹ yr⁻¹ | Mean ± s.e.; n = 3; "95% CI" −2.4 to 0.3 (**includes 0**) | Same | 1, 5, 6 | same: "−1.0 ± 0.4"; "−2.4–0.3" |
 | F24 | F, saltmarsh-fringing | −1.3 ± 0.4 | Mg C ha⁻¹ yr⁻¹ | Mean ± s.e.; n = 9; "95% CI" −4.1 to 1.4 (**includes 0**) | Same | 1, 5, 6 | same: "−1.3 ± 0.4"; "−4.1–1.4" |
 | F25 | F, natural reefs over their lifetime | 0.06 to 0.83 | Mg C ha⁻¹ yr⁻¹ | Range of 3 reefs | About 250 to about 4000 yr old | 6 | Results ¶6: "0.06–0.83" |
@@ -175,36 +175,60 @@ Fodrie FJ, Rodriguez AB, Gittman RK, Grabowski JH, Lindquist NL, Peterson CH, Pi
 | F70 | Warming over the last century (context) | ≈0.7 | °C | — | | 8 | Discussion ¶6 |
 | F71 | Statistical α levels | 0.01 (homoscedasticity F-tests); 0.05 (ANOVA) | — | — | | 4 | Methods 2a, last ¶ |
 
-### A3b. Per-reef values read from Fig. 3 (p. 5). Approximate; get exact values from Dryad.
+### A3b. Per-reef values from the Dryad workbook (exact)
 
-Sandflat reefs are matched across panels using F, since each F value is distinct. The fringing reefs cannot be matched reliably, so each panel is listed separately. Here F_calc = 0.6·B_inorg − B_org, computed from the Fig. 3b readings. It agrees with the F plotted in Figs 3d and 3e to within 0.1, which confirms that the plotted quantity is exactly 0.6·B_inorg − B_org.
+**Source.** The authors' workbook "reef_carbon_sequestration_publication 20170425.xlsx" (Dryad doi:10.5061/dryad.7nd95; 574,546 bytes, MD5 cd612b8095557cca604129aa90f74329; "all raw data and calculations"), read 2026-12-02. Sheets used: 'Restor Summ .6 Correct' (per-reef stocks, ages, rates, F and the setting summaries), 'Reef Names' (the same table as ESM table S1: year built, setting, elevation, accretion, density, the Grabowski et al. reef name, coordinates), 'Restor Size Summary' (ages), 'Restor Oyster Densities' (quadrats) and 'Nat Summ .6 Correct' (natural reefs). These replace the Fig. 3 readings of earlier versions, kept in the last column. The values are in `src/data/fodrie2017.ts` (tag [R]).
 
-| Setting / reef | B_inorg (Fig. 3b) | B_org (Fig. 3b) | F_calc | F plotted (3d/3e) | Substrate elevation, cm NAVD88 (3d) | Accretion, cm yr⁻¹ (3e) |
-|---|---|---|---|---|---|---|
-| Intertidal I-1 | 21.8 | 2.6 | 10.5 | 10.4 | −66 | 3.85 |
-| Intertidal I-2 | 21.0 | 2.65 | 9.95 | 9.85 | −55.5 | 3.85 |
-| Intertidal I-3 | 18.1 | 1.78 | 9.1 | 9.05 | −50 | 2.7 |
-| Intertidal I-4 | 17.2 | 2.45 | 7.9 | 7.85 | −50 | 3.35 |
-| Intertidal I-5 | 13.8 | 2.43 | 5.85 | 5.8 | −52 | 3.3 |
-| Intertidal I-6 | 8.1 | 1.39 | 3.5 | 3.45 | −67.5 | 2.5 |
-| Intertidal I-7 | 6.5 | 0.86 | 3.0 | 3.0 | −51.5 | 1.12 |
-| Subtidal S-1 | −0.8 | 1.21 | −1.7 | −1.7 | −73 | −0.5 |
-| Subtidal S-2 | −0.3 | 0.92 | −1.1 | −1.1 | −76 | 0.38 |
-| Subtidal S-3 | 0.4 | 0.57 | −0.3 | −0.3 | −73 | 0.5 |
+**How the workbook computes.** It differs from the Methods text (p. 3) in two places:
+- Inorganic C per 5-cm section = 0.11 × the CaCO3 mass (shell > 2 mm plus the CaCO3 of the < 2 mm fraction) × 122.442 cores m⁻² (one 10-cm core). The Methods print 0.95 × 0.111 = 0.1055; the sheet 'Inorg-Org Shell C' notes "Could use 11%". The planted cultch is 0.11 × 93,440 g shell m⁻² ("4 bushels") = 102.79 Mg C ha⁻¹.
+- Organic C per section = the CHN organic C of the < 2 mm sediment. The shell organic C of the Methods (0.0136 × 0.36 of the shell weight) is not included.
+- Stocks are summed over the reef sections (sections below the reef base are marked and left out); net inorganic C = total − 102.79. B = stock ÷ the reef's age. F = 0.6·B_inorg − B_org per reef; the setting means and s.e. are summary cells of the same sheet.
 
-Units: B and F in Mg C ha⁻¹ yr⁻¹.
+| Reef (workbook label) | Setting | Built | Age (yr) | Organic C stock | Net inorganic C stock | B_inorg | B_org | F | Elevation (cm NAVD88) | Accretion (cm yr⁻¹) | Density (per 0.25 m², 2010) | Former reading: label (B_inorg, B_org) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SF1 (MF1-1997) | intertidal | 1997 | 14 | 25.07 | 253.73 | 18.123 | 1.791 | 9.083 | −50.0 | 2.71 | 483.75 | I-3 (18.1, 1.78) |
+| SF2 (MF1-2000) | intertidal | 2000 | 11 | 27.06 | 189.08 | 17.189 | 2.460 | 7.853 | −50.0 | 3.36 | – | I-4 (17.2, 2.45) |
+| SF3 (MF2-2000) | intertidal | 2000 | 11 | 29.46 | 230.04 | 20.912 | 2.678 | 9.869 | −55.3 | 3.85 | – | I-2 (21.0, 2.65) |
+| SF4 (MF2-1997) | intertidal | 1997 | 13 | 34.00 | 283.02 | 21.771 | 2.615 | 10.448 | −66.0 | 3.85 | 1018 | I-1 (21.8, 2.6) |
+| SF5 (MF4-2000) | intertidal | 2000 | 11 | 26.85 | 150.59 | 13.690 | 2.441 | 5.773 | −52.2 | 3.32 | – | I-5 (13.8, 2.43) |
+| SF6 (MF3-1997) | intertidal | 1997 | 13 | 18.22 | 104.99 | 8.076 | 1.401 | 3.444 | −67.4 | 2.52 | 785.5 | I-6 (8.1, 1.39) |
+| SF7 (MF4-1997) | intertidal | 1997 | 13 | 11.41 | 84.37 | 6.490 | 0.878 | 3.016 | −51.7 | 1.15 | 1209.25 | I-7 (6.5, 0.86) |
+| SF8 (MF3-2000) | subtidal | 2000 | 10 | 9.39 | −2.43 | −0.243 | 0.939 | −1.085 | −76.0 | 0.40 | – | S-2 (−0.3, 0.92) |
+| SF9 (SUB2) | subtidal | 2000 | 11 | 6.44 | 4.82 | 0.438 | 0.585 | −0.322 | −73.0 | 0.55 | – | S-3 (0.4, 0.57) |
+| SF10 (SUB1) | subtidal | 2000 | 11 | 13.44 | −8.84 | −0.804 | 1.221 | −1.704 | −73.0 | −0.45 | – | S-1 (−0.8, 1.21) |
+| SM1 (SG3-1997) | fringing | 1997 | 14 | 11.73 | −10.00 | −0.714 | 0.838 | −1.267 | −58.0 | 0.29 | 185.25 | F-6 (−0.6, 0.82) |
+| SM2 (SM4-1997) | fringing | 1997 | 14 | 9.99 | 56.37 | 4.026 | 0.714 | 1.702 | −47.0 | 0.43 | 162 | F-9 (4.1, 0.7) |
+| SM3 (SM1-1997) | fringing | 1997 | 13 | 6.43 | 2.49 | 0.192 | 0.495 | −0.380 | −38.0 | −0.69 | 47.25 | F-8 (0.2, 0.48) |
+| SM4 (SG1-2000) | fringing | 2000 | 11 | 15.96 | −17.44 | −1.585 | 1.451 | −2.402 | −67.0 | 0.82 | – | F-4 (−1.6, 1.44) |
+| SM5 (SG2-2000) | fringing | 2000 | 11 | 11.02 | −18.61 | −1.692 | 1.001 | −2.017 | −62.0 | 0.00 | – | F-5 (−1.6, 0.99) |
+| SM6 (SG4-1997) | fringing | 2000* | 11 | 2.78 | −44.19 | −4.017 | 0.253 | −2.664 | −69.0 | 0.82 | 88 | F-1 (−4.0, 0.25) |
+| SM7 (SM3-1997)† | fringing | 1997 | 13 | 7.14 | −24.22 | −1.863 | 0.549 | −1.667 | −68.0 | 0.31 | 71.5 | F-3 (−1.8, 0.54) |
+| SM8 (SG2-1997) | fringing | 1997 | 14 | 9.28 | −43.15 | −3.082 | 0.663 | −2.512 | −58.0 | 0.29 | 84.25 | F-2 (−3.0, 0.65) |
+| SM9 (SG1-1997) | fringing | 1997 | 14 | 11.66 | −0.13 | −0.009 | 0.833 | −0.838 | −67.3 | 0.37 | 140.75 | F-7 (0.2, 0.82) |
 
-**Saltmarsh-fringing reefs (n = 9), each panel separately:**
-- Fig. 3b (B_inorg, B_org): (−4.0, 0.25), (−3.0, 0.65), (−1.8, 0.54), (−1.6, 1.44), (−1.6, 0.99), (−0.6, 0.82), (0.2, 0.82), (0.2, 0.48), (4.1, 0.70).
-- Fig. 3d (elevation, F): (−69, −2.7), (−68, −1.65), (−67.5, −0.8), (−67, −2.45), (−62, −2.0), (−58, −1.25), (−58, −2.5), (−47, +1.7), (−38, −0.35).
-- Fig. 3e (accretion, F): (−0.72, −0.35), (−0.05, −2.0), (0.25, −2.45), (0.27, −1.3), (0.28, −1.65), (0.3, −0.8), (0.38, +1.7), (0.78, −2.3), (0.78, −2.6).
-- One fringing reef is a net source, at about +1.7.
+Units: stocks in Mg C ha⁻¹ of reef footprint; B and F in Mg C ha⁻¹ yr⁻¹. The workbook label is the Grabowski et al. (2002) reef name with its construction year, as the raw-data sheets use it.
 
-**Natural reefs (Fig. 3b), read from figure:**
-- Natural sandflat ≈ (2.2, 0.43).
-- Natural saltmarsh ≈ (2.2, 0.52).
-- Relic subtidal ≈ (0.3, 0.08).
-- These give F_calc of about 0.8–0.9, 0.8 and 0.1, consistent with the printed range 0.06–0.83.
+\* SM6 is listed as built in 2000 (table S1) and annualised over 11 yr, but every raw-data sheet labels it SG4-1997 and it has a 2010 density count, which the Methods report for the 1997 reefs only (p. 3). Over 13–14 yr its B values would be 0.79–0.85 times as large.
+
+† SM7's inorganic total, K13 = SUM(D87:D90) in 'Restor Summ .6 Correct', leaves out its top 5-cm section (row 86, 26.53 Mg C ha⁻¹), which its organic total includes; every other reef's total covers all its sections. With that section SM7's net change is +2.31 Mg C ha⁻¹ (B_inorg +0.178, F −0.443) instead of −24.22 (−1.863, −1.667). The values above are as archived and as plotted in Fig. 3b.
+
+**What the exact values settle or show:**
+- **The p. 6 count (A2 item 8).** Net inorganic C fell on 2 of 3 subtidal reefs (SF9 gained +0.44 Mg C ha⁻¹ yr⁻¹) and 7 of 9 fringing reefs (SM2 +4.03 and SM3 +0.19 gained; SM9 lost only 0.13 Mg C ha⁻¹ in 14 yr). The text's "three out of three" and "eight out of nine" equal the numbers of net-sink reefs (F < 0). The figure readings gave 2 of 3 and 6 of 9 (F-7 = SM9 was read as +0.2).
+- **The readings.** Except F-7, the Fig. 3b readings were within 0.12 Mg C ha⁻¹ yr⁻¹ of the exact B values. The fringing reefs, which could not be matched across the figure panels, are now matched.
+- **Ages.** The workbook divides by 10, 11, 13 or 14 yr (1, 8, 5 and 5 reefs): 13–14 yr for the 1997 reefs and 10–11 yr for the 2000 reefs. Earlier versions derived 14 and 11 yr (2011 − construction year; A3c). The ESM Fig. S6 caption says the reefs "evolved over 10-13 years".
+- **Densities.** Four quadrats per reef, in June and December 2010, so the "2010" of Fig. 3a is right. Table S1 and the workbook give counts for 11 reefs: the ten 1997 reefs and SM6; no subtidal reef was counted. The printed 874 ± 159 and 111 ± 19 (p. 6) are means ± s.e. over reefs: the workbook gives 874.1 ± 156.3 for the 4 intertidal reefs and 111.3 ± 19.4 for the 7 counted fringing reefs, which include SM2, a net source. The text attributes the 111 ± 19 to the subtidal and fringing sink reefs.
+- **SM7 (†).** With its top section counted, fringing reefs lost inorganic C on 6 of 9, their mean B_inorg is −0.745 and their mean F −1.202 (printed −1.3); the subtidal + fringing pool gives F −1.161. The app keeps the archived values and flags this.
+- **Setting statistics.** The printed means and "95% CI" (mean ± 2 SD) are reproduced (A3c). The printed fringing s.e. (0.4) is the workbook's SD/√10 although n = 9; SD/√9 = 0.46. The printed 86% / 14% composition (p. 6) is the workbook's net-inorganic / organic split over all 10 sandflat reefs (intertidal and subtidal), 86.5% / 13.5%.
+
+**Natural reefs** ('Nat Summ .6 Correct'): whole-core stocks (no cultch) ÷ the ages the workbook uses.
+
+| Reef | Age used (yr) | Organic C stock | Inorganic C stock | B_inorg | B_org | F | Former reading (B_inorg, B_org) |
+|---|---|---|---|---|---|---|---|
+| Natural sandflat | 122.5 | 55.41 | 260.80 | 2.129 | 0.452 | 0.825 | (2.2, 0.43) |
+| Natural saltmarsh-fringing | 109 | 56.94 | 236.95 | 2.174 | 0.522 | 0.782 | (2.2, 0.52) |
+| Relic subtidal | 2606.5 | 236.34 | 642.29 | 0.246 | 0.091 | 0.057 | (0.3, 0.08) |
+
+The F values reproduce the printed range 0.06–0.83 (p. 6). The ages do not follow the dates on p. 2 (sandflat reef base 45–263 cal yr BP, fringing 0–245, relic 4147–4436): the sandflat reef is given 245/2 = 122.5 yr (the fringing reef's range), the fringing reef (263 − 45)/2 = 109 yr (half the width of the sandflat reef's range, whose midpoint is 154) and the relic reef 4291.5 − 1685 = 2606.5 yr (its base date minus the 1558–1812 cal yr BP date, F47). These three F values give 0.555 ± 0.249 (mean ± s.e.), not the printed 0.5 ± 0.3 (p. 1).
 
 **Fig. 3f, read from figure.** The "upper estimate" line runs from about −4.8×10⁸ Mg C at 100% dissolution to about +4.5×10⁸ at 0%, crossing zero near 48–50%. The "lower estimate" line runs from about −4.4×10⁸ to about +2.9×10⁸, crossing zero near 40%.
 
@@ -220,23 +244,23 @@ Units: B and F in Mg C ha⁻¹ yr⁻¹.
   - Relic reef: about 2–38, mostly 5–25.
 - The printed text summary ("2 to 6" org-C; "approx. 25" inorg-C) is a generalisation of these profiles.
 
-### A3c. Derived values (computed here from printed numbers)
+### A3c. Derived values (computed here from printed numbers and the Dryad values of A3b)
 
 | Quantity | Value | How it was derived |
 |---|---|---|
-| Densities per m² | 3496 ± 636 m⁻² (intertidal); 444 ± 76 m⁻² (sink reefs); sink threshold <800 m⁻² | Printed values per 0.25 m² × 4 |
-| Experimental reef ages at sampling | 14 yr (1997 reefs); 11 yr (2000 reefs) | 2011 − construction year |
-| Effective shell-to-C factor used | 0.95 × 0.111 = 0.1055 g C g⁻¹ shell | E4 |
+| Densities per m² | 3496 ± 636 m⁻² (intertidal); 444 ± 76 m⁻² (sink reefs); sink threshold <800 m⁻² | Printed values per 0.25 m² × 4 (the ± is the s.e. over the 4 intertidal and the 7 counted fringing reefs; A3b) |
+| Experimental reef ages at sampling | 13–14 yr (1997 reefs); 10–11 yr (2000 reefs) | The workbook's per-reef ages [R] (A3b); earlier derived as 2011 − construction year (14 and 11 yr) |
+| Shell-to-C factor | Printed: 0.95 × 0.111 = 0.1055 g C g⁻¹ shell. Applied in the workbook: 0.11 g C g⁻¹ CaCO3 [R] | E4; A3b |
 | Stoichiometric alternative | 0.95 × 0.1200 = 0.114 (if shell is 95% CaCO3), or 0.111 if 11.1% is already per whole shell | 12.011 / 100.087 = 0.1200 |
-| Bias in inorganic C (and the source term) | 5–8% low | 0.111/0.1055 = 1.053; 0.114/0.1055 = 1.081 |
-| Group means reproduced | Intertidal 7.11; subtidal −1.04; fringing −1.28 Mg C ha⁻¹ yr⁻¹ | From A3b readings, F_calc averaged (printed 7.1, −1.0, −1.3) |
-| What the printed "95% CI" means | Mean ± about 2 SD of individual reefs, **not** a CI of the mean | From A3b readings (Fig. 3d): intertidal 7.06 ± 2(3.02) = 1.0 to 13.1; subtidal −1.03 ± 2(0.70) = −2.4 to 0.4; fringing −1.33 ± 2(1.39) = −4.1 to 1.4. All match the printed intervals |
-| t-based 95% CI of the group **mean** | Intertidal 4.3 to 9.9; subtidal **−2.8 to 0.7 (includes 0)**; fringing −2.4 to −0.3 | From A3b readings, t(6) = 2.447, t(2) = 4.303, t(8) = 2.306. Approximate; recompute from Dryad |
-| Share of the sink that comes from net inorganic loss | Fringing: 0.6 × (−0.90) = −0.54 of −1.28 (**≈42%**). Subtidal: −0.14 of −1.04 (≈13%) | Mean B_inorg from A3b readings |
-| Mean accumulation inputs from A3b | Intertidal B_inorg 15.2, B_org 2.02; subtidal −0.23, 0.90; fringing −0.90, 0.74 | Mg C ha⁻¹ yr⁻¹ |
-| Intertidal net carbonate accumulation | ≈127 mol CaCO3 m⁻² yr⁻¹ ≈ 12.7 kg CaCO3 m⁻² yr⁻¹ of reef footprint | 15.2 Mg C ha⁻¹ yr⁻¹ ÷ 12.011, × 100.087. **Net of dissolution, not gross calcification** |
-| The same per live oyster | ≈3.6 g CaCO3 per oyster per yr | 12.7 kg ÷ 3496 m⁻². Very rough |
-| Cultch bulk density | 102.8 Mg C ha⁻¹ ÷ 0.15 m = 68.5 kg C m⁻³ ≈ 650 kg shell m⁻³ | Using Fodrie's 0.1055 factor |
+| Bias in inorganic C (and the source term) | Printed factor 5–8% low; the workbook's 0.11 is 3.5% below 0.114 and 8% below 0.120 | 0.111/0.1055 = 1.053; 0.114/0.1055 = 1.081; 0.114/0.11 = 1.036; 0.120/0.11 = 1.091 |
+| Group means reproduced | Intertidal 7.070; subtidal −1.037; fringing −1.338 Mg C ha⁻¹ yr⁻¹ | Per-reef F of A3b averaged, equal to the workbook's summary cells (printed 7.1, −1.0, −1.3). The figure readings gave 7.11, −1.04, −1.28 |
+| What the printed "95% CI" means | Mean ± 2 SD of individual reefs, **not** a CI of the mean | From the A3b values: intertidal 7.07 ± 2(3.03) = 1.00 to 13.13; subtidal −1.04 ± 2(0.69) = −2.42 to 0.35; fringing −1.34 ± 2(1.38) = −4.10 to 1.42. All match the printed intervals (to 0.1) |
+| t-based 95% CI of the group **mean** | Intertidal 4.27 to 9.87; subtidal **−2.76 to 0.68 (includes 0)**; fringing −2.40 to −0.28 | From the A3b values: s.e. 1.146, 0.400, 0.460; t(6) = 2.447, t(2) = 4.303, t(8) = 2.306. The printed fringing s.e. (0.4) is the workbook's SD/√10, although n = 9 |
+| Share of the sink that comes from net inorganic loss | Fringing: 0.6 × (−0.972) = −0.583 of −1.338 (**≈44%**). Subtidal: −0.122 of −1.037 (≈12%) | Mean B_inorg of the A3b values |
+| Mean accumulation inputs from A3b | Intertidal B_inorg 15.18, B_org 2.04; subtidal −0.20, 0.92; fringing −0.97, 0.76 | Mg C ha⁻¹ yr⁻¹ (Dryad) |
+| Intertidal net carbonate accumulation | ≈126 mol CaCO3 m⁻² yr⁻¹ ≈ 12.65 kg CaCO3 m⁻² yr⁻¹ of reef footprint | 15.18 Mg C ha⁻¹ yr⁻¹ ÷ 12.011, × 100.087. **Net of dissolution, not gross calcification** |
+| The same per live oyster | ≈3.6 g CaCO3 per oyster per yr | 12.65 kg ÷ 3496 m⁻². Very rough |
+| Cultch bulk density | 102.8 Mg C ha⁻¹ ÷ 0.15 m = 68.5 kg C m⁻³ ≈ 650 kg shell m⁻³ | Using Fodrie's 0.1055 factor. The workbook's cultch mass, 93,440 g shell m⁻² in 0.15 m, gives 623 kg shell m⁻³ [R] |
 | Natural-reef stocks in the top 1 m (TAZ excluded) | ≈93 Mg org-C ha⁻¹ and ≈348 Mg inorg-C ha⁻¹; organic share 21% (matches F52). Extant-reef figures give 93 and 347 | F60 ÷ 3.989×10⁶ ha; F61 ÷ 3.989×10⁶ ha; F65 ÷ 2.375×10⁶ ha |
 | Global disturbance reproduced | Mean: 3.71 − 0.6 × 13.9 = −4.63×10⁸ Mg C (printed −4.61). Upper: 4.51 − 0.6 × 15.5 = −4.79×10⁸. Lower: 2.91 − 0.6 × 12.2 = −4.41×10⁸ | These match the Fig. 3f end points |
 | Break-even dissolution fraction | f* = C_org/(0.6·C_inorg) = 0.445 (mean), 0.485 (upper), 0.398 (lower) | Text says ">50%". Exact: 3.71/(0.6 × 13.9) = 0.4448; 4.51/(0.6 × 15.5) = 0.4849; 2.91/(0.6 × 12.2) = 0.3975 |
@@ -272,7 +296,8 @@ Units: B and F in Mg C ha⁻¹ yr⁻¹.
   - On p. 3 the paper also says shell is about 11.1% inorganic C, meaning per gram of whole shell.
   - If 0.111 is per gram of whole shell, multiplying by 0.95 counts the non-carbonate fraction twice; the factor should be 0.111.
   - If 0.111 is per gram of CaCO3, the value should be 0.120, giving 0.95 × 0.120 = 0.114.
-  - Either way, the factor used (0.1055) is **5–8% low**, so inorganic C and the source term are understated by that proportion. This is a systematic error but small next to the between-reef spread.
+  - Either way, the printed factor (0.1055) is **5–8% low**, so inorganic C and the source term would be understated by that proportion. This is a systematic error but small next to the between-reef spread.
+  - The workbook does not apply 0.1055: it takes 0.11 of the CaCO3 mass (A3b), 3.5% below 0.114 and 8% below 0.120.
 - **E4 with a negative (final − cultch).** When a reef lost inorganic C, E4 gives negative venting, i.e. a ψ-credited CO2 drawdown.
   - This is chemically valid only if the missing CaCO3 **dissolved** in water that then equilibrated with the atmosphere.
   - A core cannot tell dissolution apart from physical loss (fragments carried off the reef or out of the core footprint). Physical loss creates no local TA and no CO2 uptake.
@@ -283,7 +308,7 @@ Units: B and F in Mg C ha⁻¹ yr⁻¹.
      - TA produced by anaerobic remineralisation of biodeposits that did **not** remain (denitrification; sulfate reduction with sulfide buried as pyrite or FeS) would **increase** the sink.
      - Re-oxidation of reduced species would decrease it.
   - The organic C in shell, 0.0136 × 0.36 = 0.49% of shell mass, is consistent with the "<0.5%" stated on p. 3.
-- **E6 for experimental reefs measures accumulation, not burial.** The cores integrate the **whole** reef, including the TAZ: the Fig. 1 caption describes mid-reef maxima within the TAZ. Yet the paper defines burial as material below the TAZ (p. 2). By the paper's own definition, the 11–14-year rates are accumulation rates, not long-term burial rates.
+- **E6 for experimental reefs measures accumulation, not burial.** The cores integrate the **whole** reef, including the TAZ: the Fig. 1 caption describes mid-reef maxima within the TAZ. Yet the paper defines burial as material below the TAZ (p. 2). By the paper's own definition, the 10–14-year rates are accumulation rates, not long-term burial rates.
 
 **Derived identity for the simulator (not in the paper).** Let r ≡ (∂DIC/∂TA) at constant pCO2, T and S.
 - A small CaCO3 precipitation δ moves the water to (TA − 2δ, DIC − δ).
@@ -314,7 +339,7 @@ Units: B and F in Mg C ha⁻¹ yr⁻¹.
 - Vectors: CaCO3 precipitation (ΔTA, ΔDIC) = (−2, −1) per mol; dissolution (+2, +1).
 - Organic production: (≈0 plus a nutrient term, −1). Burial is production with no matching remineralisation.
 - Add a **burial-accounting calculator ("Fodrie mode")**.
-  - Inputs: B_inorg and B_org (Mg C ha⁻¹ yr⁻¹); ψ (default 0.6); shell-to-C factor (default 0.95 × 0.111, with alternatives 0.114 and 0.111).
+  - Inputs: B_inorg and B_org (Mg C ha⁻¹ yr⁻¹); ψ (default 0.6); shell-to-C factor (default: the 0.11 the cored values were computed with; the Methods print 0.95 × 0.111; alternatives 0.114 and 0.111, rescaled from 0.11).
   - Output: F = ψ·B_inorg − B_org.
   - Show next to it a **full carbonate accounting**: the same fluxes applied as TA/DIC vectors, with CO2 exchange computed by modules 1 and 3.
 - Add optional pathway toggles for remineralising biodeposits: aerobic; denitrification; sulfate reduction with and without pyrite burial. This shows how the TA side-effects omitted by Fodrie can move F in either direction.
@@ -327,15 +352,15 @@ Units: B and F in Mg C ha⁻¹ yr⁻¹.
 
 **Module 4 (reef box model)**
 
-Presets for North Carolina experimental reefs (11–14 yr old in 2011):
+Presets for North Carolina experimental reefs (10–14 yr old when cored; per-reef values in A3b):
 
 | Preset | Density | F (Mg C ha⁻¹ yr⁻¹) | B_inorg | B_org | Accretion (cm yr⁻¹) | Substrate (cm NAVD88) |
 |---|---|---|---|---|---|---|
-| Intertidal sandflat | 874 ± 159 per 0.25 m² | +7.1 ± 1.2 (interval 1.0 to 13.1) | ≈6.5 to 21.8 | ≈0.86 to 2.65 | ≈1.1 to 3.85 | ≈ −68 to −50 |
-| Subtidal sandflat | 111 ± 19 (pooled with fringing) | −1.0 ± 0.4 (interval −2.4 to 0.3) | ≈ −0.8 to 0.4 | ≈0.57 to 1.21 | ≈ −0.5 to 0.5 | ≈ −76 to −73 |
-| Saltmarsh-fringing | 111 ± 19 (pooled) | −1.3 ± 0.4 (interval −4.1 to 1.4) | ≈ −4.0 to 4.1 | ≈0.25 to 1.44 | ≈ −0.7 to 0.8 | ≈ −69 to −38 |
+| Intertidal sandflat | 874 ± 159 per 0.25 m² (4 reefs counted) | +7.1 ± 1.2 (interval 1.0 to 13.1) | 6.49 to 21.77 | 0.88 to 2.68 | 1.15 to 3.85 | −67.4 to −50 |
+| Subtidal sandflat | none counted (FOD p.6 prints 111 ± 19 for the sink reefs) | −1.0 ± 0.4 (interval −2.4 to 0.3) | −0.80 to 0.44 | 0.59 to 1.22 | −0.45 to 0.55 | −76 to −73 |
+| Saltmarsh-fringing | 111 ± 19 (the 7 counted reefs) | −1.3 ± 0.4 (interval −4.1 to 1.4) | −4.02 to 4.03 | 0.25 to 1.45 | −0.69 to 0.82 | −69 to −38 |
 
-Ranges marked ≈ are read from the figure.
+Ranges are those of the Dryad per-reef values (A3b).
 
 Other presets:
 - **Natural NC reefs:** lifetime F 0.06 to 0.83 (0.5 ± 0.3); organic C is 21% of the stock; top-metre stocks about 93 Mg org-C ha⁻¹ and about 348 Mg inorg-C ha⁻¹ (derived).
@@ -356,22 +381,22 @@ Model structure:
 
 | ID | Inputs | Expected output | Source |
 |---|---|---|---|
-| V-F1 | F = 0.6·B_inorg − B_org with (B_inorg, B_org) = (15.2, 2.02), (−0.23, 0.90), (−0.90, 0.74) | 7.1, −1.0, −1.3 | Fodrie p. 6; inputs read from Fig. 3b |
-| V-F2 | (21.8, 2.6), (6.5, 0.86), (−4.0, 0.25) | 10.5, 3.0, −2.65 (Figs 3d/3e show ≈10.4, ≈3.0, ≈ −2.7) | Fig. 3 |
+| V-F1 | F = 0.6·B_inorg − B_org with the setting means of A3b, (B_inorg, B_org) = (15.18, 2.04), (−0.20, 0.92), (−0.97, 0.76) | 7.07, −1.04, −1.34 (printed 7.1, −1.0, −1.3) | Fodrie p. 6; Dryad (A3b) |
+| V-F2 | Reefs SF4 (21.771, 2.615), SF7 (6.490, 0.878), SM6 (−4.017, 0.253) | 10.4476, 3.0164, −2.6635 (the workbook's F column) | Dryad (A3b) |
 | V-F3 | C_org = 3.71×10⁸ Mg, C_inorg = 1.39×10⁹ Mg, ψ = 0.6, f_diss = 1 | −4.6×10⁸ Mg C (printed −4.61×10⁸), i.e. −16.9×10⁸ Mg CO2 | p. 6 |
 | V-F4 | Same inputs, f_diss = 0 | +3.71×10⁸ Mg C (mean), +4.51×10⁸ (upper CI, printed) | p. 6 |
 | V-F5 | Upper pair (4.51×10⁸, 1.55×10⁹) and lower pair (2.91×10⁸, 1.22×10⁹) | f_diss = 1: −4.79 and −4.41 (×10⁸). Zero crossing at f* ≈ 0.485 and 0.398 | Fig. 3f |
 | V-F6 | Global stocks ÷ habitat area | 93 Mg org-C ha⁻¹; 348 Mg inorg-C ha⁻¹; 21% organic | p. 6 |
-| V-F7 | Default shell-to-C conversion | 0.1055 g C g⁻¹ (Fodrie) vs 0.114 (stoichiometric if 95% CaCO3): about 8% difference in B_inorg | p. 3 |
+| V-F7 | Default shell-to-C conversion | 0.11 g C g⁻¹ (the workbook; the Methods print 0.1055) vs 0.114 (stoichiometric if 95% CaCO3): about 3.6% difference in B_inorg (8% from the printed factor) | p. 3; A3b |
 
 ## A7. Caveats, disputes and weaknesses
 
 1. **No chemistry, so ψ is unverified.** ψ = 0.6 comes from a coral-reef paper and is applied unchanged to temperate estuarine reefs, intertidal and subtidal alike. ψ depends on T, S, TA, DIC and pCO2. The error in F scales with (ψ_true − 0.6)·B_inorg, which matters most for the intertidal reefs, where B_inorg reaches about 22 Mg C ha⁻¹ yr⁻¹.
 2. **The "95% CI" values are spreads between reefs** (about mean ± 2 SD; derived, A3c), **not uncertainty in the mean.** Two consequences:
-   - Individual subtidal and fringing reefs can be sources (one fringing reef is, at about +1.7).
-   - With n = 3, a t-based CI for the subtidal mean (about −2.8 to 0.7, derived) **includes zero**. The fringing mean is only just below zero (about −2.4 to −0.3, derived).
+   - Individual subtidal and fringing reefs can be sources (one fringing reef, SM2, is, at +1.70).
+   - With n = 3, a t-based CI for the subtidal mean (−2.76 to 0.68, derived from the Dryad values) **includes zero**. The fringing mean is only just below zero (−2.40 to −0.28, derived).
    - No test against zero is reported. Fodrie's own intervals for both "sink" settings include zero.
-3. **Much of the fringing-reef sink is credit for losing cultch.** About 40% of the fringing-reef sink (derived from the A3b readings) is the ψ credit for **net inorganic-C loss**, mostly cultch. Three problems:
+3. **Much of the fringing-reef sink is credit for losing cultch.** About 44% of the fringing-reef sink (derived from the Dryad values, A3c) is the ψ credit for **net inorganic-C loss**, mostly cultch. Three problems:
    - Cores cannot separate dissolution from physical export of shell.
    - The credit assumes the alkalinity equilibrated with the air.
    - Cultch is a finite one-off pool, often of shell harvested elsewhere, whose formation CO2 was emitted earlier.
@@ -390,10 +415,10 @@ Model structure:
    - The "100% preservation" case uses the **upper** CI (4.51), while the "100% dissolution" case uses the **mean** (−4.61). These are asymmetric.
    - The text's break-even (">50%") is higher than the 40–48% (0.398–0.485) implied by its own numbers (derived).
 10. **Smaller reporting issues.**
-    - Density is labelled "2010" in Fig. 3a, but sampling is described as "during 2011".
-    - Density data exist for only 10 of 19 reefs, and the ± on the densities is not defined.
+    - Density is labelled "2010" in Fig. 3a, but sampling is described as "during 2011". The workbook's quadrats are from June and December 2010.
+    - Density data exist for only 10 of 19 reefs (the text; table S1 and the workbook have 11, with SM6), and the ± on the densities is not defined in the paper (the workbook: s.e. over reefs).
     - One 10-cm core at each reef's centre is scaled to a per-hectare value, so within-reef spatial variation is not captured.
-11. **The shell-to-C factor understates inorganic C by about 5–8%** (A4).
+11. **The printed shell-to-C factor understates inorganic C by about 5–8%** (A4); the 0.11 the workbook applies, by 3.5–8%.
 12. **Neutrality: overreach on both sides.**
     - **Overreach by proponents:** treating carbon stored in shell as an atmospheric CO2 sink (the paper explicitly corrects this, p. 2); citing −1.0 or −1.3 as proven sinks without noting that the intervals include zero and the uncertainties above; extrapolating decadal organic accumulation to permanent removal.
     - **Overreach by critics:** claiming all oyster reefs must be CO2 sources because calcification releases CO2. On the paper's own accounting, organic burial exceeded 0.6 × net inorganic burial on subtidal and fringing reefs. Other overreaches: applying ψ to **gross** calcification while ignoring dissolution and regeneration; using 1 mol CO2 per mol CaCO3 (the unbuffered stoichiometry) instead of ψ; dismissing organic burial outright, since its counterfactual is equally unmeasured.
@@ -756,8 +781,45 @@ All three papers support this structure:
 
 ## D3. Cross-paper consistency checks (derived, approximate)
 
-- **Cultch turnover.** With Waldbusser's shell half-life of 3–10 yr, cultch with **no** new production would lose 53–96% of its mass in 11–14 yr (1 − 0.5^(t/t½)). Fodrie's fringing reefs show **net** inorganic changes of only about −0.9 Mg C ha⁻¹ yr⁻¹ on average (read from figure), about 10–12% of the 102.8 Mg C ha⁻¹ of cultch over 11–14 yr. The worst reef (about −4.0 Mg C ha⁻¹ yr⁻¹) lost about 43–54%. Fodrie's results therefore require either longer half-lives for dredged or buried cultch (consistent with Waldbusser's shell-legacy point) or substantial new shell production. **Simulator test:** cultch decay plus new production should reproduce Fodrie's net B_inorg ranges for subtidal and fringing reefs.
-- **Areal carbonate rates.** Waldbusser's precolonial calcification works out to about 4.2–8.4 kg CaCO3 m⁻² of reef per yr (derived; gross, bay-wide average reef). Fodrie's intertidal sandflat reefs show **net** carbonate accumulation of about 12.7 kg CaCO3 m⁻² yr⁻¹ on average, and about 18 at most (derived from readings, per reef footprint). These numbers are not directly comparable (gross vs net; different systems, reef definitions and area bases), but they set plausible bounds for module 4 defaults.
+- **Cultch turnover.** With Waldbusser's shell half-life of 3–10 yr, cultch with **no** new production would lose 50–96% of its mass in 10–14 yr (1 − 0.5^(t/t½)). Fodrie's fringing reefs show **net** inorganic changes of only −0.97 Mg C ha⁻¹ yr⁻¹ on average (Dryad, A3b), a mean net loss of 11.0 Mg C ha⁻¹, 10.7% of the 102.79 Mg C ha⁻¹ of cultch. The largest net losses, SM6 (44.2 Mg C ha⁻¹ in 11 yr) and SM8 (43.2 in 14 yr), are 43% and 42%. Fodrie's results therefore require either longer half-lives for dredged or buried cultch (consistent with Waldbusser's shell-legacy point) or substantial new shell production. **Simulator test:** cultch decay plus new production should reproduce Fodrie's net B_inorg ranges for subtidal and fringing reefs.
+  - **Bound on the shell lost behind the net change (L_core).** The per-reef ages (A3b) give the cultch-loss cap at a 3-yr half-life, C₀(1 − 0.5^(t/3))/t: 7.05 Mg C ha⁻¹ yr⁻¹ at 14 yr (5 reefs), 7.52 at 13 yr (5), 8.61 at 11 yr (8) and 9.26 at 10 yr (1); losing all the cultch gives 7.34, 7.91, 9.35 and 10.28. At t½ 10 yr: 4.56, 4.70, 4.99 and 5.14. The lower limit is the net loss, max(0, −B_inorg): 0 to 4.02 (SM6). The simulator keeps 0–7.05 for every reef, the smallest per-reef cap.
+  - **Densities do not bound it.** They would bound the new shell only with a per-oyster shell production for these reefs, which is not reported. The 2010 quadrat "oyster mass" (11.5–42.9 kg per 0.25 m²) works out to 33–56 g per live oyster on the intertidal reefs and 82–370 g on the fringing reefs, so it probably includes shell that is not live oyster and cannot separate new shell from cultch.
+  - **Estimate from the cores (2026-12-02; reported, not used by the simulator).** Each core's reef sections end at the marked base of the cultch; the sections below it (marked "*") are substrate. Taking the bottom 15 cm of each reef's sections as the planted layer (the mounds stood 15 cm high after settling, with 102.79 Mg C ha⁻¹ of cultch on the same 0.11 basis as the sections), the cultch lost is 102.79 minus the inorganic C in those 15 cm, and the inorganic C above them is new shell retained. Mg C ha⁻¹ and Mg C ha⁻¹ yr⁻¹ (÷ the reef's age):
+
+    | Reef | Setting | Age (yr) | Reef in core (cm) | Inorganic C in the reef sections | In the bottom 15 cm | Cultch lost, bottom 15 cm (Mg C ha⁻¹) | Per year | Per year, layer 10–20 cm | Net loss per year (minimum) | New shell above the layer, per year |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | SF1 | intertidal | 14 | 55 | 356.52 | 99.81 | 2.98 | 0.21 | 0.00–2.50 | 0.00 | 18.34 |
+    | SF2 | intertidal | 11 | 40 | 291.87 | 148.82 | none resolvable (−46.03) | 0 | 0.00–0.14 | 0.00 | 13.00 |
+    | SF3 | intertidal | 11 | 55 | 332.83 | 71.38 | 31.41 | 2.86 | 0.00–6.33 | 0.00 | 23.77 |
+    | SF4 | intertidal | 13 | 50 | 385.81 | 106.19 | none resolvable (−3.40) | 0 | 0.00–2.45 | 0.00 | 21.51 |
+    | SF5 | intertidal | 11 | 50 | 253.38 | 40.44 | 62.35 | 5.67 | 3.22–6.59 | 0.00 | 19.36 |
+    | SF6 | intertidal | 13 | 40 | 207.78 | 76.98 | 25.81 | 1.99 | 0.00–4.73 | 0.00 | 10.06 |
+    | SF7 | intertidal | 13 | 35 | 187.16 | 88.53 | 14.26 | 1.10 | 0.00–4.50 | 0.00 | 7.59 |
+    | SF8 | subtidal | 10 | 25 | 100.36 | 63.78 | 39.01 | 3.90 | 1.30–7.46 | 0.24 | 3.66 |
+    | SF9 | subtidal | 11 | 25 | 107.61 | 71.02 | 31.77 | 2.89 | 1.27–5.69 | 0.00 | 3.33 |
+    | SF10 | subtidal | 11 | 25 | 93.95 | 51.38 | 51.41 | 4.67 | 3.38–5.76 | 0.80 | 3.87 |
+    | SM1 | fringing | 14 | 30 | 92.79 | 41.98 | 60.81 | 4.34 | 2.68–5.41 | 0.71 | 3.63 |
+    | SM2 | fringing | 14 | 30 | 159.16 | 78.68 | 24.11 | 1.72 | 0.00–3.40 | 0.00 | 5.75 |
+    | SM3 | fringing | 13 | 20 | 105.28 | 90.06 | 12.73 | 0.98 | 0.00–3.21 | 0.00 | 1.17 |
+    | SM4 | fringing | 11 | 20 | 85.35 | 48.86 | 53.93 | 4.90 | 1.59–6.90 | 1.59 | 3.32 |
+    | SM5‡ | fringing | 11 | 15 | 84.18 | 84.18 | 18.61 | 1.69 | 1.69–4.16 | 1.69 | 0.00 |
+    | SM6§ | fringing | 11 | 15 | 58.60 | 58.60 | 44.19 | 4.02 | 4.02–5.84 | 4.02 | 0.00 |
+    | SM7† | fringing | 13 | 25 | 105.10 | 47.97 | 54.82 | 4.22 | 1.86–6.31 | 1.86 | 4.39 |
+    | SM8 | fringing | 14 | 25 | 59.64 | 14.69 | 88.10 | 6.29 | 4.37–6.84 | 3.08 | 3.21 |
+    | SM9‡ | fringing | 14 | 25 | 102.66 | 72.91 | 29.88 | 2.13 | 1.20–4.98 | 0.01 | 2.12 |
+
+    Setting means of the cultch lost per year (bottom 15 cm; "none resolvable" counted as 0): intertidal 1.69, subtidal 3.82, fringing 3.37 Mg C ha⁻¹ yr⁻¹; largest SM8, 6.29. Every estimate lies inside the simulator's 0–7.05 and, by construction, at or above the reef's net loss (equal to it where the reef sections are only 15 cm thick, SM5 and SM6). With a 10-cm layer only SF8 exceeds 7.05 (7.46, below its own 10-yr cap of 9.26). The deterministic L_core, the median of 0–7.05, is 3.53.
+
+    Assumptions and uncertainties:
+    - **Only the planted cultch is seen.** L_core also counts new shell lost after it formed, which a core cannot show, so if the layer is right L_core is at least these values.
+    - **New shell and fines in the layer.** Spat settled on the cultch from the first year and fine CaCO3 filled its pores; both count here as cultch remaining, so the loss is underestimated. On SF2 and SF4 the bottom 15 cm holds more than was planted (148.8 and 106.2), so the method gives no estimate there.
+    - **Layer thickness.** Compaction under the new growth would leave the cultch in less than 15 cm (the bottom 15 cm then includes newer material, and the loss is underestimated); mixing would spread it. The 10–20 cm column brackets ±5 cm, the section size. The thick intertidal reefs are the most sensitive.
+    - **The base.** It was picked from the core photos (FOD Fig. S4). Cultch pushed below it counts as lost: the sections below the base hold under 1.7 Mg C ha⁻¹, except SM5 (9.2) and SM9 (11.9) (‡), worth 0.83 and 0.85 Mg C ha⁻¹ yr⁻¹ of their estimates.
+    - **Planted amount and sampling.** One value for every reef (0.11 × 93,440 g shell m⁻², "4 bushels"); each 10% error in it moves the loss by 0.7–1.0 Mg C ha⁻¹ yr⁻¹. One 10-cm core at the mound centre.
+    - **The 0.11 factor** applies to the cultch and to the sections alike, so it cancels in the difference; another factor rescales every value in proportion, as the shell-to-C switch does.
+    - § SM6: its reef sections are only 15 cm, so the estimate equals its net loss. If it was built in 1997 (its raw-data label), it would be 3.16–3.40 per year.
+    - † SM7: its reef sections hold 105.10 with the top 5 cm, which the workbook's total leaves out (78.57; A3b). The layer estimate is unaffected; its minimum is 1.86 as archived and 0 with the top section.
+- **Areal carbonate rates.** Waldbusser's precolonial calcification works out to about 4.2–8.4 kg CaCO3 m⁻² of reef per yr (derived; gross, bay-wide average reef). Fodrie's intertidal sandflat reefs show **net** carbonate accumulation of about 12.65 kg CaCO3 m⁻² yr⁻¹ on average, and 18.1 at most (SF4; derived from the Dryad values, per reef footprint). These numbers are not directly comparable (gross vs net; different systems, reef definitions and area bases), but they set plausible bounds for module 4 defaults.
 
 ## D4. Data gaps not filled by these three papers (source elsewhere; do not invent)
 
@@ -768,7 +830,7 @@ All three papers support this structure:
 - Water chemistry (TA, DIC, pH, pCO2, T, S) at the Fodrie NC sites, needed for a site-specific ψ.
 - Hydrodynamics, residence time, wind and gas-transfer data for any of these sites (module 3).
 - Macroalgae: not addressed in any of the three papers.
-- Exact per-reef data: Fodrie's Dryad archive and ESM table S1 (ages, densities). TA–S polynomial coefficients: Waldbusser Appendix A1.
+- TA–S polynomial coefficients: Waldbusser Appendix A1. (Fodrie's exact per-reef data, ages and densities are now in A3b.)
 
 ## D5. Neutrality checklist (what these papers do and do not show)
 

@@ -17,6 +17,8 @@ Deterministic defaults, mol C m⁻² yr⁻¹ of reef footprint, + = removal, com
 | Fodrie fringing | +5.97 | −7.50 | as subtidal |
 | Team site template | +5.61 | −8.36 | as subtidal |
 
+Later the same day the Fodrie presets switched from Fig. 3b readings to the exact per-reef values in the authors' Dryad workbook (doi:10.5061/dryad.7nd95). L4 after that change: intertidal −100.37, subtidal −11.08, fringing −7.00, team template −8.02 (Fodrie's F: 7.070, −1.037, −1.338, −1.263 Mg C ha⁻¹ yr⁻¹, + = source). No sign changed; the details are in the doc comments of `src/data/fodrie2017.ts`.
+
 Monte Carlo P(L4 > 0), 1000 draws: subtidal 0.83 → 0.19, fringing 0.85 → 0.36, team template 0.84 → 0.32, SR1 0.30 → 0.36. Under Fodrie’s own assumptions (f_diss = 1, f_cf,shell = 0, f_cf = 0) the ledger gives +9.0 (subtidal) and +11.9 (fringing); Fodrie’s F itself is unchanged. The sign at the defaults is set by MISSING inputs held at the middle of their ranges, above all L_core (shell lost behind the net inorganic change, uniform 0–7.05 Mg C ha⁻¹ yr⁻¹ from ext:reef_carbon D3), with f_diss and f_cf,shell; the Sensitivity view names L_core as the input that flips the sign. **The L_core range is an assumption for the team to review before anyone quotes these defaults.**
 
 ## Open issues kept after the fixes

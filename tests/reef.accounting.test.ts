@@ -44,12 +44,13 @@ describe('published bookkeeping (validation targets)', () => {
 });
 
 describe('Fodrie et al. 2017 by setting', () => {
-  it('the printed "95% CI" is the reef-level interval (≈ mean ± 2 SD), not a CI of the mean', () => {
-    for (const st of ['intertidal', 'subtidal'] as const) {
+  it('the printed "95% CI" is the reef-level interval (mean ± 2 SD of the Dryad values), not a CI of the mean', () => {
+    for (const st of ['intertidal', 'subtidal', 'fringing'] as const) {
       const s = fodrieSettingStatistics(fodrieReefs(st));
       const printed = FODRIE_SETTINGS[st].printedInterval;
-      expect(Math.abs(s.reefInterval[0] - printed[0])).toBeLessThan(0.1);
-      expect(Math.abs(s.reefInterval[1] - printed[1])).toBeLessThan(0.1);
+      // printed to 0.1: within half its last digit
+      expect(Math.abs(s.reefInterval[0] - printed[0])).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(s.reefInterval[1] - printed[1])).toBeLessThanOrEqual(0.05);
     }
     // n = 7: the t-CI of the mean is narrower than the reef-level interval; n = 3 (t₂ = 4.30): it is wider and includes 0
     const it7 = fodrieSettingStatistics(fodrieReefs('intertidal'));
@@ -57,10 +58,24 @@ describe('Fodrie et al. 2017 by setting', () => {
     const sub = fodrieSettingStatistics(fodrieReefs('subtidal'));
     expect(sub.meanCI95[0]).toBeLessThan(0);
     expect(sub.meanCI95[1]).toBeGreaterThan(0);
-    // fringing: the figure readings give −4.07 to 1.50 against the printed −4.1 to 1.4 (readings are approximate)
+    // fringing: the data-based s.e. is 0.46 (the printed 0.4 divides the SD by √10, n = 9); the t-CI still excludes 0
     const fr = fodrieSettingStatistics(fodrieReefs('fringing'));
-    expect(Math.abs(fr.reefInterval[0] - -4.1)).toBeLessThan(0.15);
-    expect(Math.abs(fr.reefInterval[1] - 1.4)).toBeLessThan(0.15);
+    expect(fr.seF).toBeCloseTo(0.4603, 3);
+    expect(fr.meanCI95[0]).toBeCloseTo(-2.3997, 3);
+    expect(fr.meanCI95[1]).toBeCloseTo(-0.2769, 3);
+  });
+
+  it('setting means of the Dryad values reproduce the printed F (7.1, −1.0, −1.3) and the workbook’s own means', () => {
+    const it7 = fodrieSettingStatistics(fodrieReefs('intertidal'));
+    const sub = fodrieSettingStatistics(fodrieReefs('subtidal'));
+    const fr = fodrieSettingStatistics(fodrieReefs('fringing'));
+    // workbook 'Restor Summ .6 Correct' AE23, AE26, AE29 (stocks rounded to 0.0001 here)
+    expect(it7.meanF).toBeCloseTo(7.069513, 4);
+    expect(sub.meanF).toBeCloseTo(-1.036794, 4);
+    expect(fr.meanF).toBeCloseTo(-1.338292, 4);
+    expect([it7.meanBInorg, it7.meanBOrg].map((x) => +x.toFixed(4))).toEqual([15.1788, 2.0378]);
+    expect([sub.meanBInorg, sub.meanBOrg].map((x) => +x.toFixed(4))).toEqual([-0.2028, 0.9151]);
+    expect([fr.meanBInorg, fr.meanBOrg].map((x) => +x.toFixed(4))).toEqual([-0.9717, 0.7553]);
   });
 
   it('P(F < 0) across reefs: all intertidal reefs are sources, all subtidal and 8 of 9 fringing reefs sinks (ψ 0.6)', () => {
@@ -69,11 +84,10 @@ describe('Fodrie et al. 2017 by setting', () => {
     expect(fodrieSettingStatistics(fodrieReefs('fringing')).fractionSinks).toBeCloseTo(8 / 9, 14);
   });
 
-  it('about 40% of the fringing-reef sink is the ψ credit for net inorganic loss (synthesis 6; ext:reef_carbon A3c)', () => {
+  it('about 44% of the fringing-reef sink is the ψ credit for net inorganic loss (synthesis C6; ext:reef_carbon A3c)', () => {
     const s = fodrieSettingStatistics(fodrieReefs('fringing'));
     const share = (0.6 * s.meanBInorg) / fodrieFlux(s.meanBInorg, s.meanBOrg);
-    expect(share).toBeGreaterThan(0.38);
-    expect(share).toBeLessThan(0.45);
+    expect(share).toBeCloseTo(0.4357, 3);
   });
 
   it('unit conversion Mg C ha⁻¹ ↔ mol C m⁻² (100 g C m⁻² per Mg C ha⁻¹)', () => {
@@ -109,7 +123,7 @@ describe('accounting views', () => {
     expect(a.stock.inorganicStored).toBeGreaterThan(0);
     // … Fodrie's F is a source (positive) …
     expect(a.fodrie.FFixed).toBeGreaterThan(0);
-    expect(a.fodrie.FFixed).toBeCloseTo(7.1, 1);
+    expect(a.fodrie.FFixed).toBeCloseTo(7.0695, 3);
     // … and the chemistry ledger agrees on the direction (negative = release)
     expect(r.atmospheric.L4).toBeLessThan(0);
     expect(a.fodrie.FComputed).toBeGreaterThan(a.fodrie.FFixed); // computed ψ > 0.6 here
@@ -119,7 +133,7 @@ describe('accounting views', () => {
     const s = reefPreset('fodrie2017-subtidal');
     const options = scenarioEngineOptions(s);
     const r = runReefModel({ scenario: s, options, atmosphere: ATM });
-    expect(r.accounting.fodrie.FFixed).toBeCloseTo(-1.04, 2);
+    expect(r.accounting.fodrie.FFixed).toBeCloseTo(-1.0368, 3);
     // Fodrie's assumptions: all lost shell dissolves, no counterfactual for the planted shell or the organic C
     const fod = runReefModel({ scenario: fixedScenario(s, { f_diss: 1, f_shell_cf_diss: 0, f_cf: 0 }), options, atmosphere: ATM });
     expect(fod.atmospheric.L4).toBeGreaterThan(0);

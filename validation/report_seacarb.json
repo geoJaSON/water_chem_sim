@@ -1,6 +1,6 @@
 {
   "generatedBy": "tests/engine.seacarb.test.ts",
-  "generatedAt": "2026-12-03T00:02:51.320Z",
+  "generatedAt": "2026-12-03T01:49:52.823Z",
   "reference": "seacarb 3.4.3 (R) via validation/seacarb_reference.R: harmonized and stock seacarb",
   "tolerances": {
     "constants": "relative ≤ 1e-12 vs harmonized seacarb (constants and salt totals)",

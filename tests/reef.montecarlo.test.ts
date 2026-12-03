@@ -165,8 +165,9 @@ describe('sampling', () => {
     const m = createSampler(resampled, createRng(1));
     const draws = Array.from({ length: 2000 }, () => m.next().B_inorg);
     const meanOfMeans = draws.reduce((a, b) => a + b, 0) / draws.length;
-    expect(Math.abs(meanOfMeans - 15.214)).toBeLessThan(0.3);
-    expect(Math.min(...draws)).toBeGreaterThan(6.5);
+    const settingMean = reefs.reduce((a, r) => a + r.bInorg, 0) / reefs.length; // 15.179 (Dryad)
+    expect(Math.abs(meanOfMeans - settingMean)).toBeLessThan(0.3);
+    expect(Math.min(...draws)).toBeGreaterThanOrEqual(Math.min(...reefs.map((r) => r.bInorg)));
   });
 
   it('a fixed share keeps its value; the drawn shares fill the remainder (pathways and macroalgal fates)', () => {
