@@ -178,6 +178,18 @@ the others at their medians); sign-flip table (P(removal) with the parameter in 
 
 ## 7. Anomaly tools (`src/models/reef/anomaly.ts`)
 
+**Compare event explanations** uses the 18 Table 5 reef-minus-control contrasts. The two reaction budgets fit
+nonnegative amounts of shell formation and either aerobic respiration (at fixed TA) or Redfield production
+(on nitrate or ammonium). When an exact fit needs a negative amount, the view reports the nearest feasible
+fit with equal weights for TA and DIC. Oxygen is held out of both fits. The displayed residual is observed
+minus predicted. Conservative mixing uses control and independently supplied endmember salinities to solve
+for the mass fraction. Its oxygen prediction requires both source waters' dissolved oxygen concentrations.
+
+Each pair stores its own nutrient supply, mixing endmember and optional oxygen override. An estimated ΔAOU
+from Tomasetti et al. Figure 8b can be replaced using local discrete `carbchem.csv` observations or a manual
+entry. Estimated shell formation time uses the transit-time kernel's assumed calcification rate. The event
+comparison assesses consistency with a sampling event and makes no estimate of annual air–sea carbon flux.
+
 - Transit-time kernel (critique G4-1, synthesis E16): ΔTA = −2·G_season/(M_CaCO₃·h·ρ)·(L/u) and the matching ΔDIC,
   ΔpH, ΔΩ via the engine, over distributions of u, h, L, seasonal multiplier. Every input stays inside its physical
   limits, in the kernel and over the whole range of its Monte Carlo distribution (u, h, L, m_s > 0; G ≥ 0; the

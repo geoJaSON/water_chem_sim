@@ -77,6 +77,39 @@ export const TOMASETTI_TABLE5: TomasettiSample[] = [
 export const TOMASETTI_CITATION =
   'Tomasetti et al. (2023) Global Change Biology 29:6572–6590, Table 5 (doi:10.1111/gcb.16960). Raw data: Dryad doi:10.5061/dryad.37pvmcvrq.';
 
+export const TOMASETTI_AOU_CITATION =
+  'Tomasetti et al. (2023), Fig. 8b, p. 6583 (doi:10.1111/gcb.16960). Reef minus control ΔAOU digitized from plotted markers, rounded to 0.1 µmol/kg. Absolute site oxygen concentrations are unavailable from this figure.';
+
+/**
+ * Columns are SR1 (triangles) and SR2 (circles). The x-axis is reef minus control apparent oxygen utilization
+ * in µmol/kg; positive means greater apparent oxygen use at the reef. These are graphical estimates, not
+ * Table 5 or raw Dryad readings, and the displayed decimal place does not express measurement uncertainty.
+ *
+ * Reproduction: in the publisher PDF (page 12, printed p. 6583), Fig. 8b x ticks −60 and +60 have centers at
+ * 371.057 and 540.967 pt from the left. Read the center of each marker's complete vector outline, including
+ * overlapping markers. The y ticks −1.25 and +1.25 are 248.830 and 73.197 pt from the top. Match each shape's
+ * ΔΩcalcite to the nearest reef–SC difference from Table 5. All 18 have one-to-one nearest matches within 0.003.
+ * For the closest SR2 pair (Jul 16 afternoon / Jul 27 morning), the plotted ordinates are −0.268 / −0.258,
+ * the Table 5 differences −0.27 / −0.26, and PyCO2SYS on the Table 5 chemistry gives −0.2652 / −0.2608.
+ * The graphical estimates reproduce the reported median (~1.2) and count below zero (7 of 18).
+ */
+const FIGURE_8B_DELTA_AOU: Record<string, readonly [number, number]> = {
+  '7/16 08:30': [-22.7, -30.5],
+  '7/16 14:45': [6.7, 3.0],
+  '7/26 17:30': [3.7, 1.2],
+  '7/27 02:30': [6.7, 1.2],
+  '7/27 06:15': [5.8, 0.5],
+  '8/10 05:15': [49.1, 55.1],
+  '8/11 05:15': [-1.2, -10.2],
+  '8/20 13:45': [-9.2, 1.4],
+  '9/10 06:15': [-22.2, -22.6],
+};
+
+export function tomasettiFigureDeltaAou(event: string, site: TomasettiSite): number | null {
+  if (site === 'SC') return null;
+  return FIGURE_8B_DELTA_AOU[event]?.[site === 'SR1' ? 0 : 1] ?? null;
+}
+
 /** Reef − control pairs (SR1 − SC and SR2 − SC at each of the 9 events). */
 export function tomasettiPairs(): { event: string; reef: TomasettiSample; control: TomasettiSample }[] {
   const out: { event: string; reef: TomasettiSample; control: TomasettiSample }[] = [];

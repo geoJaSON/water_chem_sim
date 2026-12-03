@@ -4,6 +4,7 @@
  * Tomasetti et al. (2023) Table 5 (src/data/tomasetti2023.ts). Anomalies are reef − control.
  */
 import type { EngineOptions } from '../../../engine';
+import { TOMASETTI_AOU_CITATION, tomasettiFigureDeltaAou, tomasettiPairs } from '../../../data/tomasetti2023';
 import {
   TRANSIT_INPUT_LIMITS,
   defaultTransitDists,
@@ -24,6 +25,8 @@ import {
 } from '../../../models/reef';
 import { airCO2, makeWaterState, type Atmosphere } from '../../../processes';
 import { isRecord } from '../../lib/storage';
+import { restoreEventBudgetSettings, type EventBudgetSettings } from './eventBudgetSettings';
+import type { ImportedEventOxygen } from './eventOxygenCsv';
 import { DIST_LABEL, decodeDist, distBoundsProblem, distSummary, parseParamText, sameDist, withinBounds, type DistBounds } from './state';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -325,10 +328,19 @@ export function isocapnicReference(base: { alkalinity: number; temperature: numb
   return { pCO2: air.pCO2Equilibrium, psi, beta, slope: 1 / beta };
 }
 
-/** E16 (f): ΔAOU for the 7/27 02:30 SR1 pair is the critique's value (Table 5 has no oxygen). */
-export const AOU_DEFAULTS: Record<string, { value: string; source: string }> = {
-  '7/27 02:30 SR1': { value: '6.7', source: 'CRIT G5b-2, E19 (synthesis E16 f): ΔAOU +6.7 µmol kg⁻¹ for this pair' },
-};
+const EVENT_PAIRS = tomasettiPairs().map(({ event, reef }) => pairKey({ event, reef: reef.site }));
+const DEFAULT_PAIR = '7/27 02:30 SR1';
+
+/** A display estimate from the published figure. Raw local observations can supersede it. */
+export function figureOxygen(pair: Pick<PairAnomaly, 'event' | 'reef'>) {
+  const aou = tomasettiFigureDeltaAou(pair.event, pair.reef);
+  return aou === null ? null : { value: String(aou), source: TOMASETTI_AOU_CITATION };
+}
+
+export interface EventOxygenFile {
+  name: string;
+  pairs: Record<string, ImportedEventOxygen>;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Persistence of the anomaly-tool inputs
@@ -340,7 +352,10 @@ export interface AnomalyToolsState {
   n: string;
   seed: string;
   pair: string;
-  aou: string;
+  /** User-entered oxygen and budgets belong only to the reef/control pair where they were entered. */
+  aouByPair: Record<string, string>;
+  eventBudgets: Record<string, EventBudgetSettings>;
+  oxygenFile: EventOxygenFile | null;
   rq: string;
   salinitySlope: string;
   slack: { L: string; U0: string };
@@ -353,8 +368,10 @@ export function defaultAnomalyState(): AnomalyToolsState {
     dists: null,
     n: '2000',
     seed: '1',
-    pair: '7/27 02:30 SR1',
-    aou: AOU_DEFAULTS['7/27 02:30 SR1'].value,
+    pair: DEFAULT_PAIR,
+    aouByPair: {},
+    eventBudgets: {},
+    oxygenFile: null,
     rq: '1',
     salinitySlope: '46.6',
     slack: { L: '5', U0: '5' },
@@ -409,13 +426,34 @@ export function restoreAnomalyState(raw: unknown): { state: AnomalyToolsState; w
   }
   const s = isRecord(raw.slack) ? raw.slack : {};
   const p = isRecord(raw.prism) ? raw.prism : {};
+  const pair = typeof raw.pair === 'string' && EVENT_PAIRS.includes(raw.pair) ? raw.pair : d.pair;
+  const aouByPair: Record<string, string> = {};
+  const eventBudgets: Record<string, EventBudgetSettings> = {};
+  const filePairs: Record<string, ImportedEventOxygen> = {};
+  const file = isRecord(raw.oxygenFile) ? raw.oxygenFile : null;
+  for (const key of EVENT_PAIRS) {
+    if (isRecord(raw.aouByPair) && typeof raw.aouByPair[key] === 'string') aouByPair[key] = raw.aouByPair[key];
+    if (isRecord(raw.eventBudgets) && isRecord(raw.eventBudgets[key])) eventBudgets[key] = restoreEventBudgetSettings(raw.eventBudgets[key]);
+    const oxygen = file && isRecord(file.pairs) ? file.pairs[key] : null;
+    if (isRecord(oxygen) && typeof oxygen.deltaAOU === 'number' && Number.isFinite(oxygen.deltaAOU)) {
+      const control = oxygen.controlOxygen;
+      filePairs[key] = { deltaAOU: oxygen.deltaAOU, controlOxygen: typeof control === 'number' && Number.isFinite(control) && control >= 0 ? control : null };
+    }
+  }
+  // Older saves carried one editable AOU and prefilled only the July 27 SR1 critique estimate.
+  if (raw.aouByPair === undefined && pair === raw.pair && typeof raw.aou === 'string' && raw.aou.trim() !== '' &&
+      !(pair === DEFAULT_PAIR && raw.aou === '6.7')) {
+    aouByPair[pair] = raw.aou;
+  }
   const state: AnomalyToolsState = {
     kernel,
     dists,
     n: str(raw.n, d.n),
     seed: str(raw.seed, d.seed),
-    pair: str(raw.pair, d.pair),
-    aou: str(raw.aou, d.aou),
+    pair,
+    aouByPair,
+    eventBudgets,
+    oxygenFile: file && typeof file.name === 'string' && Object.keys(filePairs).length ? { name: file.name, pairs: filePairs } : null,
     rq: str(raw.rq, d.rq),
     salinitySlope: str(raw.salinitySlope, d.salinitySlope),
     slack: { L: str(s.L, d.slack.L), U0: str(s.U0, d.slack.U0) },

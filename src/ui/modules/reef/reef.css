@@ -1096,3 +1096,71 @@
     outline: 2px solid CanvasText;
   }
 }
+
+/* Event observations and competing explanations */
+#rf-event-budgets { scroll-margin-top: 48px; }
+#rf-event-budgets .field__unit { flex-shrink: 0; }
+
+.rf-budget__observed {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-budget__observed > div {
+  padding: 8px 12px;
+  border-left: 1px solid var(--rule);
+}
+
+.rf-budget__observed > div:first-child { border-left: 0; }
+.rf-budget__observed dt { color: var(--ink-2); font-size: var(--fs-xs); }
+.rf-budget__observed dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin: 0;
+  color: var(--ink);
+  font: 500 var(--fs-xl)/1.35 var(--font-instrument);
+}
+.rf-budget__observed dd span { color: var(--muted); font: 400 var(--fs-xs)/1.2 var(--font-ui); }
+
+.rf-budget__cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+.rf-budget__case {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.rf-budget__case h4 { margin: 0; font-size: var(--fs-md); color: var(--ink); }
+.rf-budget__case p, .rf-budget__contact { margin: 0; }
+.rf-budget__status { color: var(--muted); font-size: var(--fs-xs); }
+.rf-budget__reason { color: var(--ink-2); }
+.rf-budget__table { font-variant-numeric: tabular-nums; }
+.rf-budget__requirements { margin: 0; font-size: var(--fs-xs); }
+.rf-budget__requirements > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
+.rf-budget__requirements dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rf-budget__supply { margin: 0; padding-left: 16px; font-size: var(--fs-xs); }
+.rf-budget__nitrogen { max-width: 230px; }
+.rf-budget__fields { display: grid; gap: 8px; margin-top: 8px; color: var(--ink-2); font-size: var(--fs-sm); }
+.rf-budget__fields p { margin: 0; }
+.rf-budget__contact { padding-left: 10px; border-left: 2px solid var(--rule-strong); font-size: var(--fs-sm); }
+
+@media (max-width: 520px) {
+  .rf-budget__observed > div { padding: 8px 4px; }
+  .rf-budget__observed dd { display: block; font-size: var(--fs-lg); }
+  .rf-budget__observed dd span { display: block; }
+}

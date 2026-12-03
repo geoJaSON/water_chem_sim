@@ -213,6 +213,23 @@ describe('the distribution editor keeps every input inside its physical limits',
 describe('stored and imported anomaly-tool inputs', () => {
   const defaults = defaultKernelDists();
 
+  it('restores event-specific assumptions and keeps the oxygen override attached to its original pair', () => {
+    const pair = '7/27 02:30 SR1';
+    const other = '7/27 02:30 SR2';
+    const restored = restoreAnomalyState({
+      pair, aou: '12.5',
+      eventBudgets: { [other]: { nitrogen: 'ammonium', mixDIC: '2100' } },
+      oxygenFile: { name: 'carbchem.csv', pairs: { [other]: { deltaAOU: 0, controlOxygen: 202 }, other: { deltaAOU: 100 } } },
+    }).state;
+    expect(restored.aouByPair).toEqual({ [pair]: '12.5' });
+    expect(restored.eventBudgets[other]).toMatchObject({ nitrogen: 'ammonium', mixDIC: '2100' });
+    expect(restored.eventBudgets[pair]).toBeUndefined();
+    expect(restored.oxygenFile?.pairs).toEqual({ [other]: { deltaAOU: 0, controlOxygen: 202 } });
+    expect(restoreAnomalyState(JSON.parse(JSON.stringify(restored))).state).toEqual(restored);
+    expect(restoreAnomalyState({ pair, aou: '6.7' }).state.aouByPair).toEqual({});
+    expect(restoreAnomalyState({ pair: other, aouByPair: { [other]: '' } }).state.aouByPair[other]).toBe('');
+  });
+
   it('a distribution outside the limits restores as the default, with a warning naming the input', () => {
     const raw = { ...defaultAnomalyState(), dists: { ...defaults, currentCmPerS: { kind: 'uniform', min: -20, max: 20 } } };
     const r = restoreAnomalyState(JSON.parse(JSON.stringify(raw)));

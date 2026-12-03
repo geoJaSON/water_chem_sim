@@ -6,13 +6,12 @@
  */
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { EngineOptions } from '../../../engine';
-import { TURNING_PARCEL_FACTOR, salinityCorrectedTA, slackWaterResidence, threeTracerClosure, tidalPrismCurrent, type Dist } from '../../../models/reef';
+import { TURNING_PARCEL_FACTOR, salinityCorrectedTA, slackWaterResidence, threeTracerClosure, tidalPrismCurrent, type Dist, type PairAnomaly, type TransitKernelResult } from '../../../models/reef';
 import { Histogram, LineChart } from '../../charts';
 import { Callout, Explain, NumberField, Segmented } from '../../components';
-import { attempt } from '../../lib/errors';
+import { attempt, type Attempt } from '../../lib/errors';
 import { formatNumber } from '../../lib/format';
 import {
-  AOU_DEFAULTS,
   BASE_ORDER,
   KERNEL_DIST_BOUNDS,
   KERNEL_DIST_ORDER,
@@ -26,6 +25,7 @@ import {
   defaultKernelDists,
   defaultKernelForm,
   fixedKernelValues,
+  figureOxygen,
   isocapnicReference,
   kernelAt,
   kernelCentralValues,
@@ -41,6 +41,9 @@ import {
   type KernelValues,
 } from './anomalyModel';
 import { Card, KeyValues } from './common';
+import { EventBudgetComparison } from './EventBudgetComparison';
+import { EventOxygenImport } from './EventOxygenImport';
+import { defaultEventBudgetSettings } from './eventBudgetSettings';
 import { REEF_GLOSSARY } from './glossary';
 import { DistEditor } from './ParamPanel';
 import { parseParamText } from './state';
@@ -48,15 +51,17 @@ import { fmtSigned, pct } from './units';
 
 const num = (t: string) => parseParamText(t, false);
 
-function KernelCard({ s, set, options, refs }: { s: AnomalyToolsState; set: (p: Partial<AnomalyToolsState>) => void; options: EngineOptions; refs: { label: string; dTA: number }[] }) {
-  const parsed = useMemo(() => parseKernelForm(s.kernel), [s.kernel]);
+function KernelCard({ s, set, options, refs, parsed, point }: {
+  s: AnomalyToolsState; set: (p: Partial<AnomalyToolsState>) => void; options: EngineOptions;
+  refs: { label: string; dTA: number }[]; parsed: ReturnType<typeof parseKernelForm>; point: Attempt<TransitKernelResult> | null;
+}) {
   const deferred = useDeferredValue(parsed.input);
-  const point = useMemo(() => (deferred ? attempt(() => kernelAt(deferred, options)) : null), [deferred, options]);
   const sweep = useMemo(() => (deferred ? attempt(() => currentSweep(deferred, options)) : null), [deferred, options]);
   const setField = (k: KernelField, v: string) => set({ kernel: { ...s.kernel, [k]: v } });
   const times = point?.ok ? contactTimes(point.value.rate, refs) : [];
   return (
     <Card
+      id="rf-event-transit"
       title={
         <>
           Transit-time kernel <Explain entry={REEF_GLOSSARY.transit} />
@@ -516,13 +521,82 @@ function SlopesCard({ obs, base, atmosphere, options }: { obs: ReturnType<typeof
   );
 }
 
-function ClosureCard({ obs, s, set }: { obs: ReturnType<typeof observed>; s: AnomalyToolsState; set: (p: Partial<AnomalyToolsState>) => void }) {
-  const pair = obs.pairs.find((p) => pairKey(p) === s.pair) ?? obs.pairs[0];
+function EventAnalysis({ pairs, s, onChange, transit }: {
+  pairs: PairAnomaly[];
+  s: AnomalyToolsState;
+  onChange: (update: (prev: AnomalyToolsState) => AnomalyToolsState) => void;
+  transit: TransitKernelResult | null;
+}) {
+  const pair = pairs.find((p) => pairKey(p) === s.pair) ?? pairs[0];
   const key = pairKey(pair);
-  const aou = num(s.aou);
-  const rq = num(s.rq);
-  const res = Number.isFinite(aou) && rq > 0 ? threeTracerClosure(pair.dTA, pair.dDIC, aou, rq) : null;
-  const def = AOU_DEFAULTS[key];
+  const reference = figureOxygen(pair);
+  const imported = s.oxygenFile?.pairs[key];
+  const sourceText = imported
+    ? `Paired oxygen observations from ${s.oxygenFile!.name}.`
+    : reference?.source ?? 'No oxygen value on file for this pair.';
+  const overridden = s.aouByPair[key] !== undefined;
+  const aouText = s.aouByPair[key] ?? (imported ? String(Number(imported.deltaAOU.toFixed(4))) : reference?.value ?? '');
+  const parsedAou = num(aouText);
+  const parsedRq = num(s.rq);
+  const aou = !overridden && imported ? imported.deltaAOU : Number.isFinite(parsedAou) ? parsedAou : null;
+  const rq = parsedRq > 0 ? parsedRq : null;
+  return (
+    <>
+      <EventBudgetComparison
+        pair={pair}
+        aou={aou}
+        aouSource={aou === null ? 'missing' : overridden ? 'entered' : imported ? 'file' : 'reference'}
+        controlOxygen={imported?.controlOxygen}
+        rq={rq}
+        transit={transit}
+        settings={s.eventBudgets[key] ?? defaultEventBudgetSettings()}
+        onSettings={(settings) => onChange((prev) => ({ ...prev, eventBudgets: { ...prev.eventBudgets, [key]: settings } }))}
+      >
+        <div className="rf-grid3">
+          <label className="field">
+            <span className="field__label">Sampling event and reef (EDT)</span>
+            <select className="select" value={key} onChange={(e) => {
+              const next = e.target.value;
+              onChange((prev) => ({ ...prev, pair: next }));
+            }}>
+              {pairs.map((p) => <option key={pairKey(p)} value={pairKey(p)}>{p.event} · {p.reef} − SC</option>)}
+            </select>
+          </label>
+          <div>
+            <NumberField
+              label="ΔAOU (reef − control)"
+              unit="µmol/kg"
+              value={aouText}
+              onChange={(v) => onChange((prev) => ({ ...prev, aouByPair: { ...prev.aouByPair, [key]: v } }))}
+              error={aouText.trim() && aou === null ? 'Enter a number.' : null}
+              hint={overridden ? 'Your oxygen input for this pair.' : sourceText}
+            />
+            {overridden && (
+              <button type="button" className="btn btn--small btn--quiet" onClick={() => onChange((prev) => {
+                const overrides = { ...prev.aouByPair };
+                delete overrides[key];
+                return { ...prev, aouByPair: overrides };
+              })}>{imported ? 'Use oxygen from file' : reference ? 'Use figure estimate' : 'Clear oxygen override'}</button>
+            )}
+          </div>
+          <NumberField
+            label="Respiratory quotient"
+            unit="mol CO₂/mol O₂"
+            value={s.rq}
+            onChange={(v) => onChange((prev) => ({ ...prev, rq: v }))}
+            error={rq === null ? 'Enter a value greater than zero.' : null}
+            hint="CO₂ produced per O₂ consumed during aerobic respiration."
+          />
+        </div>
+        <EventOxygenImport file={s.oxygenFile} onChange={(oxygenFile) => onChange((prev) => ({ ...prev, oxygenFile }))} />
+      </EventBudgetComparison>
+      <ClosureCard pair={pair} aou={aou} rq={rq} />
+    </>
+  );
+}
+
+function ClosureCard({ pair, aou, rq }: { pair: PairAnomaly; aou: number | null; rq: number | null }) {
+  const res = aou !== null && rq !== null ? threeTracerClosure(pair.dTA, pair.dDIC, aou, rq) : null;
   return (
     <Card
       title={
@@ -530,36 +604,8 @@ function ClosureCard({ obs, s, set }: { obs: ReturnType<typeof observed>; s: Ano
           Three-tracer closure <Explain entry={REEF_GLOSSARY.threeTracer} />
         </>
       }
-      lede="ΔTA = −2c + a, ΔDIC = −c + r + a, ΔAOU = r/RQ: calcification c, aerobic respiration r and an anaerobic 1:1 TA:DIC source a (µmol kg⁻¹). Table 5 has no oxygen, so ΔAOU is an input."
+      lede={`For ${pairKey(pair)} (EDT), solve ΔTA = −2c + a, ΔDIC = −c + r + a and ΔAOU = r/RQ. Here c is calcification, r is aerobic respiration and a is an assumed 1:1 anaerobic TA and DIC source (µmol/kg). This diagnostic attributes the entire selected ΔAOU to respiration. The event comparison above accounts for the change in oxygen saturation with temperature and salinity.`}
     >
-      <div className="rf-grid3">
-        <label className="field">
-          <span className="field__label">Pair</span>
-          <select
-            className="select"
-            value={key}
-            onChange={(e) => {
-              const k = e.target.value;
-              set({ pair: k, aou: AOU_DEFAULTS[k]?.value ?? '' });
-            }}
-          >
-            {obs.pairs.map((p) => (
-              <option key={pairKey(p)} value={pairKey(p)}>
-                {pairKey(p)} (ΔTA {formatNumber(p.dTA, { sig: 4 })}, ΔDIC {formatNumber(p.dDIC, { sig: 4 })})
-              </option>
-            ))}
-          </select>
-        </label>
-        <NumberField
-          label="ΔAOU (reef − control)"
-          unit="µmol kg⁻¹"
-          value={s.aou}
-          onChange={(v) => set({ aou: v })}
-          error={s.aou.trim() === '' ? null : Number.isFinite(aou) ? null : 'Enter a number.'}
-          hint={def ? def.source : 'MISSING for this pair: enter a measured value (e.g. from the sondes or the Dryad data).'}
-        />
-        <NumberField label="RQ" unit="mol CO₂ / mol O₂" value={s.rq} onChange={(v) => set({ rq: v })} error={rq > 0 ? null : 'Must be > 0.'} hint="E16 f uses 1; oysters < 1 (CRIT G4-2)." />
-      </div>
       {res ? (
         <KeyValues
           items={[
@@ -569,7 +615,7 @@ function ClosureCard({ obs, s, set }: { obs: ReturnType<typeof observed>; s: Ano
           ]}
         />
       ) : (
-        <p className="field__hint">Enter ΔAOU to close the budget for this pair.</p>
+        <p className="field__hint">Enter a valid ΔAOU and respiratory quotient in the event comparison above.</p>
       )}
       <p className="rf-table__foot">
         A large positive a means that aerobic respiration, as constrained by ΔAOU, cannot reconcile ΔTA and ΔDIC: the budget then closes only with a TA-and-DIC
@@ -606,10 +652,8 @@ export function AnomalyTools({
   const set = (p: Partial<AnomalyToolsState>) => setS((prev) => ({ ...prev, ...p }));
   const obs = useMemo(() => attempt(() => observed(options)), [options]);
   const refs = useMemo(() => (obs.ok ? obs.value.references : []), [obs]);
-  const base = useMemo(() => {
-    const parsed = parseKernelForm(s.kernel);
-    return parsed.input ? { alkalinity: parsed.input.base.alkalinity, temperature: parsed.input.base.temperature, salinity: parsed.input.base.salinity } : null;
-  }, [s.kernel]);
+  const parsed = useMemo(() => parseKernelForm(s.kernel), [s.kernel]);
+  const point = useMemo(() => parsed.input ? attempt(() => kernelAt(parsed.input!, options)) : null, [parsed, options]);
   return (
     <div className="rf-anomaly">
       <div className="rf-constants">
@@ -630,14 +674,14 @@ export function AnomalyTools({
           {obs.error}
         </Callout>
       ) : null}
-      <KernelCard s={s} set={set} options={options} refs={refs} />
+      {obs.ok && <EventAnalysis pairs={obs.value.pairs} s={s} onChange={setS} transit={point?.ok ? point.value : null} />}
+      <KernelCard s={s} set={set} options={options} refs={refs} parsed={parsed} point={point} />
       <KernelMcCard s={s} set={set} options={options} refs={refs} />
       <ChecksCard s={s} set={set} />
       {obs.ok ? (
         <>
           <PairsCard obs={obs.value} s={s} set={set} />
-          <SlopesCard obs={obs.value} base={base} atmosphere={atmosphere} options={options} />
-          <ClosureCard obs={obs.value} s={s} set={set} />
+          <SlopesCard obs={obs.value} base={parsed.input?.base ?? null} atmosphere={atmosphere} options={options} />
         </>
       ) : null}
     </div>

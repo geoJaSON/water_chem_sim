@@ -35,6 +35,7 @@
 
 .app-header__brand {
   display: flex;
+  flex: 1 1 480px;
   align-items: center;
   gap: 16px;
   min-width: 0;
@@ -45,7 +46,7 @@
 .app-logo {
   display: block;
   flex: none;
-  height: 52px;
+  height: 48px;
   width: auto;
   border-radius: var(--radius);
   background: var(--logo-plate);
